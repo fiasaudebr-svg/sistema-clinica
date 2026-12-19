@@ -4,8 +4,22 @@
 <h1>{{ agendamento.paciente.nome }}</h1>
 <p class="sub">{{ agendamento.inicio|date:"d/m/Y H:i" }} · {{ agendamento.convenio|default:"Particular" }}</p>
 <div class="colunas">
-<form method="post" class="caixa">{% csrf_token %}
+<form method="post" class="caixa" id="form-evolucao">{% csrf_token %}
+  <div class="ferramentas">
+    {% if modelos %}
+    <label>Modelo
+      <select id="modelo"><option value="">— escolher —</option>
+        {% for m in modelos %}<option value="{{ m.id }}">{{ m.nome }}</option>{% endfor %}
+      </select></label>
+    {% for m in modelos %}<template id="modelo-{{ m.id }}">{{ m.texto }}</template>{% endfor %}
+    {% endif %}
+    <button type="button" class="botao pequeno secundario" id="ditar" hidden>🎤 Ditar</button>
+    {% if ia_ativa %}<button type="button" class="botao pequeno" id="organizar">✨ Organizar com IA</button>{% endif %}
+    <span class="sub" id="estado-ferramentas"></span>
+  </div>
+  <div id="pendencias" class="aviso warning" hidden></div>
   {{ form.as_p }}
+  {% if com_certificado %}<p class="sub">Ao finalizar, a evolução é assinada com o seu certificado ICP-Brasil (digite a senha acima).</p>{% endif %}
   <div class="acoes">
     <button class="botao secundario" name="salvar">Salvar rascunho</button>
     <button class="botao destaque" name="finalizar" onclick="return confirm('Depois de finalizada a evolução não pode ser alterada. Finalizar?')">Finalizar atendimento</button>
@@ -18,4 +32,72 @@
   {% empty %}<p class="sub">Primeiro atendimento.</p>{% endfor %}
 </aside>
 </div>
+<script>
+(function () {
+  const texto = document.querySelector('#form-evolucao textarea[name="texto"]');
+  const estado = document.getElementById('estado-ferramentas');
+  if (!texto) return;
+
+  // Modelos de evolução
+  const modelo = document.getElementById('modelo');
+  if (modelo) modelo.addEventListener('change', function () {
+    const t = document.getElementById('modelo-' + this.value);
+    if (!t) return;
+    if (texto.value.trim() && !confirm('Inserir o modelo no fim do texto atual?')) { this.value = ''; return; }
+    texto.value = (texto.value.trim() ? texto.value.trim() + '\n\n' : '') + t.innerHTML.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    this.value = '';
+    texto.focus();
+  });
+
+  // Ditado por voz (Chrome/Edge). O áudio é tratado pelo navegador; só o texto fica no sistema.
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ditar = document.getElementById('ditar');
+  if (Reconhecimento) {
+    ditar.hidden = false;
+    const rec = new Reconhecimento();
+    rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = false;
+    let ouvindo = false;
+    rec.onresult = function (ev) {
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        if (ev.results[i].isFinal) {
+          const frase = ev.results[i][0].transcript.trim();
+          texto.value += (texto.value && !texto.value.endsWith('\n') ? ' ' : '') + frase;
+        }
+      }
+    };
+    rec.onend = function () { if (ouvindo) rec.start(); };
+    rec.onerror = function (ev) { estado.textContent = 'Microfone: ' + ev.error; };
+    ditar.addEventListener('click', function () {
+      ouvindo = !ouvindo;
+      if (ouvindo) { rec.start(); ditar.textContent = '⏹ Parar ditado'; estado.textContent = 'Ouvindo…'; }
+      else { rec.stop(); ditar.textContent = '🎤 Ditar'; estado.textContent = ''; }
+    });
+  }
+
+  // Organizar com IA
+  const organizar = document.getElementById('organizar');
+  if (organizar) organizar.addEventListener('click', async function () {
+    if (!texto.value.trim()) { estado.textContent = 'Escreva ou dite algo antes.'; return; }
+    organizar.disabled = true; estado.textContent = 'Organizando…';
+    const dados = new FormData();
+    dados.append('texto', texto.value);
+    dados.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    try {
+      const r = await fetch('{% url "organizar_evolucao" agendamento.id %}', { method: 'POST', body: dados });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erro || 'Erro');
+      if (confirm('Substituir o texto pelo rascunho organizado? (Confira antes de finalizar.)')) {
+        texto.value = j.texto;
+      }
+      const pend = document.getElementById('pendencias');
+      if (j.pontos_a_completar && j.pontos_a_completar.length) {
+        pend.hidden = false;
+        pend.textContent = 'Faltou: ' + j.pontos_a_completar.join('; ');
+      } else { pend.hidden = true; }
+      estado.textContent = 'Pronto. Revise o texto.';
+    } catch (e) { estado.textContent = e.message; }
+    organizar.disabled = false;
+  });
+})();
+</script>
 {% endblock %}

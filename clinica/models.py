@@ -33,6 +33,20 @@ class Convenio(models.Model):
         "versão TISS aceita", max_length=10, blank=True,
         help_text="Confirme com a operadora qual versão ela aceita no portal (ex.: 4.01.00).",
     )
+    # Webservice TISS (só para operadoras que oferecem; peça os endereços à operadora)
+    ws_url_lote = models.URLField(
+        "webservice: envio de lote", blank=True,
+        help_text="Endereço do serviço tissLoteGuias da operadora. Em branco = envio pelo portal.",
+    )
+    ws_url_solicitacao = models.URLField(
+        "webservice: solicitação de procedimento", blank=True,
+        help_text="Endereço do serviço tissSolicitacaoProcedimento (pedido de autorização online).",
+    )
+    ws_login = models.CharField("webservice: login do prestador", max_length=60, blank=True)
+    ws_senha = models.CharField(
+        "webservice: senha do prestador", max_length=120, blank=True,
+        help_text="Vai no cabeçalho TISS (loginSenhaPrestador). Só administradores veem.",
+    )
     ativo = models.BooleanField(default=True)
 
     class Meta:
@@ -66,6 +80,12 @@ class Profissional(models.Model):
     cbo = models.CharField("código CBO", max_length=10, blank=True, help_text="Usado no XML TISS.")
     agendamento_online = models.BooleanField(
         "aparece no agendamento online", default=True,
+    )
+    sala = models.CharField(max_length=30, blank=True, help_text="Aparece no painel de chamada. Ex.: Sala 2")
+    certificado = models.FileField(
+        "certificado digital A1 (.pfx)", upload_to="certificados/", blank=True,
+        help_text="Certificado ICP-Brasil do profissional para assinar o prontuário. "
+                  "A senha NÃO é guardada: é pedida a cada assinatura.",
     )
     ativo = models.BooleanField(default=True)
 
@@ -172,6 +192,14 @@ class Paciente(models.Model):
     consentimento_lgpd_em = models.DateTimeField(
         "aceitou o termo de dados em", null=True, blank=True,
     )
+    aceita_mensagens = models.BooleanField(
+        "aceita mensagens da clínica", default=False,
+        help_text="Aniversário, pesquisa e convites para voltar. Lembretes de consulta não dependem disso.",
+    )
+    mensagens_bloqueadas_em = models.DateTimeField(
+        "pediu para não receber mensagens em", null=True, blank=True,
+        help_text="Preenchido quando o paciente responde SAIR no WhatsApp. Bloqueia todas as mensagens automáticas.",
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
@@ -180,6 +208,10 @@ class Paciente(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def primeiro_nome(self):
+        return self.nome.split()[0] if self.nome else ""
 
     @property
     def cpf_formatado(self):
@@ -204,6 +236,8 @@ class DocumentoPaciente(models.Model):
     arquivo = models.FileField(upload_to=caminho_documento)
     nome_original = models.CharField(max_length=200, blank=True)
     enviado_em = models.DateTimeField(auto_now_add=True)
+    dados_extraidos = models.JSONField("dados lidos pela IA", null=True, blank=True)
+    extraido_em = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-enviado_em"]
@@ -254,6 +288,7 @@ class Agendamento(models.Model):
     confirmado_em = models.DateTimeField(null=True, blank=True)
     chegada_em = models.DateTimeField("chegada", null=True, blank=True)
     lembrete_enviado_em = models.DateTimeField("lembrete WhatsApp enviado em", null=True, blank=True)
+    chamado_em = models.DateTimeField("chamado no painel em", null=True, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -382,6 +417,24 @@ class ListaEspera(models.Model):
 # ---------------------------------------------------------------------------
 # 4. Atendimento
 # ---------------------------------------------------------------------------
+class ModeloEvolucao(models.Model):
+    """Textos prontos para acelerar a evolução (avaliação, sessão, escalas)."""
+    nome = models.CharField(max_length=100)
+    especialidade = models.ForeignKey(
+        Especialidade, on_delete=models.CASCADE, null=True, blank=True,
+        help_text="Em branco = aparece para todas as especialidades.",
+    )
+    texto = models.TextField(help_text="Use ___ para marcar onde o profissional completa.")
+
+    class Meta:
+        ordering = ["especialidade__nome", "nome"]
+        verbose_name = "modelo de evolução"
+        verbose_name_plural = "modelos de evolução"
+
+    def __str__(self):
+        return self.nome
+
+
 class Evolucao(models.Model):
     """
     Registro do atendimento feito pelo profissional.
@@ -393,6 +446,11 @@ class Evolucao(models.Model):
     procedimentos = models.ManyToManyField(Procedimento, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
     finalizada_em = models.DateTimeField(null=True, blank=True)
+    # Assinatura digital ICP-Brasil (CMS/PKCS#7 destacada sobre o conteúdo canônico)
+    conteudo_assinado = models.TextField(blank=True, editable=False)
+    assinatura_p7s = models.TextField("assinatura (PKCS#7, base64)", blank=True, editable=False)
+    assinada_por = models.CharField(max_length=255, blank=True, editable=False)
+    assinada_em = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "evolução"
@@ -435,6 +493,7 @@ class Guia(models.Model):
     EM_LOTE = "em_lote"
     ENVIADA = "enviada"
     GLOSADA = "glosada"
+    EM_RECURSO = "em_recurso"
     PAGA = "paga"
     STATUS = [
         (PENDENTE, "Pendente de conferência"),
@@ -442,6 +501,7 @@ class Guia(models.Model):
         (EM_LOTE, "Em lote"),
         (ENVIADA, "Enviada"),
         (GLOSADA, "Glosada"),
+        (EM_RECURSO, "Em recurso"),
         (PAGA, "Paga"),
     ]
 
@@ -458,6 +518,10 @@ class Guia(models.Model):
     numero_carteirinha = models.CharField(max_length=30, blank=True)
     status = models.CharField(max_length=20, choices=STATUS, default=PENDENTE)
     lote = models.ForeignKey(Lote, on_delete=models.SET_NULL, null=True, blank=True, related_name="guias")
+    recurso = models.ForeignKey(
+        "RecursoGlosa", on_delete=models.SET_NULL, null=True, blank=True, related_name="guias",
+    )
+    justificativa_recurso = models.TextField("justificativa do recurso", blank=True)
     autorizacao = models.ForeignKey(
         Autorizacao, on_delete=models.SET_NULL, null=True, blank=True, related_name="guias",
     )
@@ -514,3 +578,130 @@ class ItemGuia(models.Model):
     @property
     def valor_total(self):
         return self.valor_unitario * self.quantidade
+
+
+
+class RecursoGlosa(models.Model):
+    convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT, related_name="recursos")
+    numero = models.PositiveIntegerField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+    xml = models.TextField(blank=True)
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    protocolo = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        unique_together = [("convenio", "numero")]
+        verbose_name = "recurso de glosa"
+        verbose_name_plural = "recursos de glosa"
+
+    def __str__(self):
+        return f"Recurso {self.numero} - {self.convenio}"
+
+    @property
+    def valor_recursado(self):
+        return sum((g.valor_glosado or 0 for g in self.guias.all()), 0)
+
+
+class SolicitacaoAutorizacao(models.Model):
+    """Pedido de autorização ao convênio (guia de solicitação SP/SADT)."""
+    RASCUNHO, ENVIADA, AUTORIZADA, NEGADA, EM_ANALISE = "rascunho", "enviada", "autorizada", "negada", "em_analise"
+    STATUS = [(RASCUNHO, "Rascunho"), (ENVIADA, "Enviada"), (EM_ANALISE, "Em análise"),
+              (AUTORIZADA, "Autorizada"), (NEGADA, "Negada")]
+
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="solicitacoes")
+    convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT)
+    profissional = models.ForeignKey(Profissional, on_delete=models.PROTECT)
+    procedimento = models.ForeignKey(Procedimento, on_delete=models.PROTECT)
+    quantidade = models.PositiveIntegerField("sessões pedidas", default=10)
+    indicacao_clinica = models.TextField("indicação clínica")
+    cid = models.CharField("CID", max_length=10, blank=True)
+    medico_solicitante = models.CharField("médico solicitante", max_length=120, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS, default=RASCUNHO)
+    xml = models.TextField(blank=True)
+    resposta = models.TextField(blank=True)
+    protocolo = models.CharField(max_length=50, blank=True)
+    autorizacao = models.OneToOneField(Autorizacao, on_delete=models.SET_NULL, null=True, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criada_em"]
+        verbose_name = "solicitação de autorização"
+        verbose_name_plural = "solicitações de autorização"
+
+    def __str__(self):
+        return f"Solicitação {self.pk} - {self.paciente}"
+
+
+class Cobranca(models.Model):
+    """Cobrança de atendimento particular (Pix pelo Asaas, ou recebimento manual)."""
+    PENDENTE, PAGA, CANCELADA = "pendente", "paga", "cancelada"
+    STATUS = [(PENDENTE, "Pendente"), (PAGA, "Paga"), (CANCELADA, "Cancelada")]
+    FORMAS = [("pix", "Pix"), ("dinheiro", "Dinheiro"), ("cartao", "Cartão"), ("outro", "Outro")]
+
+    agendamento = models.OneToOneField(
+        Agendamento, on_delete=models.PROTECT, null=True, blank=True, related_name="cobranca",
+    )
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="cobrancas")
+    descricao = models.CharField(max_length=200)
+    valor = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=10, choices=STATUS, default=PENDENTE)
+    forma = models.CharField(max_length=10, choices=FORMAS, default="pix")
+    asaas_id = models.CharField(max_length=60, blank=True, db_index=True)
+    pix_copia_cola = models.TextField(blank=True)
+    pix_qrcode = models.TextField("QR code Pix (imagem base64)", blank=True)
+    pago_em = models.DateTimeField(null=True, blank=True)
+    # Nota fiscal de serviço
+    nf_status = models.CharField("nota fiscal", max_length=30, blank=True)
+    nf_id = models.CharField(max_length=60, blank=True)
+    nf_numero = models.CharField(max_length=30, blank=True)
+    nf_url = models.URLField(blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criada_em"]
+        verbose_name = "cobrança"
+
+    def __str__(self):
+        return f"{self.descricao} - R$ {self.valor}"
+
+
+class PesquisaSatisfacao(models.Model):
+    agendamento = models.OneToOneField(Agendamento, on_delete=models.CASCADE, related_name="pesquisa")
+    token = models.CharField(max_length=64, unique=True, default=gerar_token, editable=False)
+    nota = models.PositiveSmallIntegerField(null=True, blank=True, help_text="0 a 10")
+    comentario = models.TextField(blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    respondida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-criada_em"]
+        verbose_name = "pesquisa de satisfação"
+        verbose_name_plural = "pesquisas de satisfação"
+
+
+class EnvioAutomatico(models.Model):
+    """
+    Registro de tudo que o sistema mandou sozinho (WhatsApp, e-mail).
+    A "chave" impede mandar a mesma coisa duas vezes (ex.: "falta:123").
+    """
+    ENVIADO, SIMULADO, FALHA, RECEBIDO = "enviado", "simulado", "falha", "recebido"
+    STATUS = [(ENVIADO, "Enviado"), (SIMULADO, "Simulado (sem configuração)"), (FALHA, "Falha"),
+              (RECEBIDO, "Resposta recebida")]
+
+    tipo = models.CharField(max_length=30, db_index=True)
+    chave = models.CharField(max_length=120, unique=True)
+    canal = models.CharField(max_length=10, default="whatsapp")
+    destino = models.CharField(max_length=120, blank=True)
+    paciente = models.ForeignKey(Paciente, on_delete=models.SET_NULL, null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS)
+    detalhe = models.TextField(blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        verbose_name = "envio automático"
+        verbose_name_plural = "envios automáticos"
+
+    def __str__(self):
+        return f"{self.tipo} → {self.destino} ({self.status})"

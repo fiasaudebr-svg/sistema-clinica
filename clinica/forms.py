@@ -4,7 +4,7 @@ from django import forms
 from django.conf import settings
 from django.db.models import Q
 
-from .models import Convenio, Evolucao, Guia, Procedimento
+from .models import Convenio, Evolucao, Guia, Procedimento, SolicitacaoAutorizacao
 from .servicos import cpf_valido, so_numeros
 
 EXTENSOES_PERMITIDAS = {".pdf", ".jpg", ".jpeg", ".png", ".heic"}
@@ -48,6 +48,11 @@ class CadastroPacienteForm(forms.Form):
         label="Autorizo a clínica a usar meus dados e documentos para agendamento, "
               "atendimento e cobrança do convênio, conforme a LGPD.",
     )
+    aceita_mensagens = forms.BooleanField(
+        required=False,
+        label="Quero receber mensagens da clínica pelo WhatsApp (pesquisa de satisfação, aniversário, "
+              "avisos). Posso sair quando quiser respondendo SAIR.",
+    )
 
     def clean_cpf(self):
         cpf = so_numeros(self.cleaned_data["cpf"])
@@ -78,6 +83,12 @@ class CadastroPacienteForm(forms.Form):
 
 
 class EvolucaoForm(forms.ModelForm):
+    senha_certificado = forms.CharField(
+        label="Senha do certificado digital", required=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+        help_text="Necessária para assinar e finalizar. Não fica guardada.",
+    )
+
     class Meta:
         model = Evolucao
         fields = ["texto", "procedimentos"]
@@ -87,8 +98,10 @@ class EvolucaoForm(forms.ModelForm):
             "procedimentos": forms.CheckboxSelectMultiple,
         }
 
-    def __init__(self, *args, especialidade=None, **kwargs):
+    def __init__(self, *args, especialidade=None, com_certificado=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if not com_certificado:
+            del self.fields["senha_certificado"]
         qs = Procedimento.objects.all()
         if especialidade:
             qs = qs.filter(Q(especialidade=especialidade) | Q(especialidade__isnull=True))
@@ -129,6 +142,25 @@ class ListaEsperaForm(forms.Form):
 
 class ImportarRetornoForm(forms.Form):
     arquivo = forms.FileField(
-        label="Arquivo CSV do demonstrativo",
-        help_text="Colunas: guia ; valor pago ; valor glosado ; motivo",
+        label="Demonstrativo (XML TISS ou CSV)",
+        help_text="XML do portal da operadora, ou CSV com: guia ; valor pago ; valor glosado ; motivo",
     )
+
+
+class SolicitacaoForm(forms.ModelForm):
+    class Meta:
+        model = SolicitacaoAutorizacao
+        fields = ["paciente", "convenio", "profissional", "procedimento", "quantidade", "cid",
+                  "medico_solicitante", "indicacao_clinica"]
+        widgets = {"indicacao_clinica": forms.Textarea(attrs={"rows": 3})}
+
+
+class RespostaSolicitacaoForm(forms.Form):
+    status = forms.ChoiceField(choices=[("autorizada", "Autorizada"), ("negada", "Negada"),
+                                        ("em_analise", "Em análise")])
+    senha = forms.CharField(required=False, max_length=20)
+    numero_guia_operadora = forms.CharField(label="Nº da guia (operadora)", required=False, max_length=20)
+    validade = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    quantidade = forms.IntegerField(label="Sessões autorizadas", required=False, min_value=1)
+    protocolo = forms.CharField(required=False, max_length=50)
+    observacao = forms.CharField(label="Observação", required=False, max_length=500)

@@ -5,16 +5,26 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import FileResponse, Http404, HttpResponse
+from django.db.models import Q as models_q
+import json
+
+from django.conf import settings
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from . import servicos
-from .forms import CadastroPacienteForm, EvolucaoForm, GuiaForm, ImportarRetornoForm, ListaEsperaForm
+from . import automacoes, servicos
+from .forms import (
+    CadastroPacienteForm, EvolucaoForm, GuiaForm, ImportarRetornoForm, ListaEsperaForm,
+    RespostaSolicitacaoForm, SolicitacaoForm,
+)
+from .integracoes import asaas, ia, tiss, whatsapp
 from .models import (
-    Agendamento, Autorizacao, Convenio, DocumentoPaciente, Especialidade, Evolucao, Guia,
-    ListaEspera, Lote, Paciente, Profissional,
+    Agendamento, Autorizacao, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico, Especialidade,
+    Evolucao, Guia, ListaEspera, Lote, ModeloEvolucao, Paciente, PesquisaSatisfacao, Profissional,
+    RecursoGlosa, SolicitacaoAutorizacao,
 )
 
 # Grupos de acesso (criados pelo comando "dados_exemplo" ou pelo admin)
@@ -135,6 +145,11 @@ def agendar_dados(request, profissional_id, horario):
             except servicos.HorarioIndisponivel as erro:
                 messages.error(request, str(erro))
                 return redirect("agendar_horario", profissional_id=profissional.id)
+            if agendamento.convenio_id is None and settings.ASAAS["cobrar_online"]:
+                try:
+                    servicos.criar_cobranca(agendamento)
+                except ValueError:
+                    pass  # sem valor cadastrado: a recepção cobra no dia
             return redirect("agendamento_pronto", token=agendamento.token)
     else:
         form = CadastroPacienteForm()
@@ -162,6 +177,7 @@ def confirmar_pelo_paciente(request, token):
                 messages.success(request, "Presença confirmada. Até lá!")
             elif acao == "cancelar" and agendamento.pode_cancelar():
                 servicos.mudar_status(agendamento, "cancelar")
+                automacoes.ao_cancelar(agendamento)
                 messages.info(request, "Agendamento cancelado. Se quiser, marque outro horário.")
         except ValueError as erro:
             messages.error(request, str(erro))
@@ -197,6 +213,7 @@ def agenda_dia(request):
         a.autorizacao_info = None
         if a.status not in (Agendamento.CANCELADO, Agendamento.ATENDIDO, Agendamento.FALTOU):
             a.autorizacao_info = servicos.situacao_autorizacao(a)
+        a.cobranca_info = Cobranca.objects.filter(agendamento=a).first() if a.convenio_id is None else None
 
     return render(request, "clinica/agenda_dia.html", {
         "dia": dia,
@@ -222,8 +239,12 @@ def agenda_acao(request, pk):
         messages.error(request, str(erro))
     else:
         if acao == "cancelar" and agendamento.inicio > timezone.now():
+            avisado = automacoes.ao_cancelar(agendamento)
             espera = servicos.lista_espera_para(agendamento.profissional, agendamento.inicio).count()
-            if espera:
+            if avisado and avisado.envio_status == EnvioAutomatico.ENVIADO:
+                messages.success(request, f"Vaga oferecida automaticamente pelo WhatsApp a {avisado.nome} "
+                                          f"(1º da lista de espera).")
+            elif espera:
                 messages.info(
                     request,
                     f"Horário liberado. Há {espera} pessoa(s) na lista de espera para "
@@ -296,23 +317,8 @@ def relatorios(request):
     dados = servicos.relatorio(inicio, fim)
 
     if request.GET.get("formato") == "csv":
-        import csv
-        resposta = HttpResponse(content_type="text/csv; charset=utf-8")
+        resposta = HttpResponse(servicos.relatorio_csv(dados), content_type="text/csv; charset=utf-8")
         resposta["Content-Disposition"] = f'attachment; filename="relatorio_{inicio}_{fim}.csv"'
-        resposta.write("\ufeff")  # para o Excel abrir com acentos
-        w = csv.writer(resposta, delimiter=";")
-        w.writerow(["Profissional", "Agendamentos", "Atendidos", "Faltas", "% faltas",
-                    "Cancelados", "Marcados online", "Média por dia"])
-        for l in dados["por_profissional"]:
-            w.writerow([l["nome"], l["total"], l["atendidos"], l["faltas"],
-                        str(l["taxa_faltas"]).replace(".", ","), l["cancelados"], l["online"],
-                        str(l["media_dia"]).replace(".", ",")])
-        w.writerow([])
-        w.writerow(["Convênio", "Guias", "Faturado", "Pago", "Glosado", "% glosa", "A receber"])
-        for c in dados["por_convenio"]:
-            w.writerow([c["nome"], c["guias"]] + [
-                f"{c[k]:.2f}".replace(".", ",") for k in ("faturado", "pago", "glosado")
-            ] + [str(c["taxa_glosa"]).replace(".", ","), f"{c['a_receber']:.2f}".replace(".", ",")])
         return resposta
 
     return render(request, "clinica/relatorios.html", {"inicio": inicio, "fim": fim, **dados})
@@ -326,7 +332,38 @@ def ficha_paciente(request, pk):
         .prefetch_related("guias").order_by("-data_autorizacao")[:20]
     return render(request, "clinica/ficha_paciente.html", {
         "paciente": paciente, "historico": historico, "autorizacoes": autorizacoes_paciente,
+        "ia_ativa": ia.ativa(), "solicitacoes": paciente.solicitacoes.select_related("convenio")[:10],
+        "cobrancas": paciente.cobrancas.all()[:10],
     })
+
+
+@require_POST
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def documento_ia(request, pk):
+    """Ler o documento com IA, ou aplicar ao cadastro o que a IA leu."""
+    doc = get_object_or_404(DocumentoPaciente, pk=pk)
+    paciente = doc.paciente
+    if request.POST.get("acao") == "aplicar":
+        dados = doc.dados_extraidos or {}
+        mudou = []
+        if dados.get("numero_carteirinha"):
+            paciente.numero_carteirinha = dados["numero_carteirinha"][:30]
+            mudou.append("carteirinha")
+        if dados.get("validade_carteirinha"):
+            try:
+                paciente.validade_carteirinha = datetime.strptime(dados["validade_carteirinha"], "%Y-%m-%d").date()
+                mudou.append("validade")
+            except ValueError:
+                pass
+        paciente.save()
+        messages.success(request, "Atualizado no cadastro: " + (", ".join(mudou) or "nada a aplicar") + ".")
+    else:
+        try:
+            ia.ler_documento(doc)
+            messages.success(request, "Documento lido. Confira os dados antes de aplicar.")
+        except ia.IAErro as erro:
+            messages.error(request, str(erro))
+    return redirect("ficha_paciente", pk=paciente.pk)
 
 
 @grupo_requerido(RECEPCAO, PROFISSIONAL, FATURAMENTO)
@@ -370,6 +407,38 @@ def meus_atendimentos(request):
     })
 
 
+@require_POST
+@grupo_requerido(PROFISSIONAL)
+def chamar_paciente(request, pk):
+    prof = _profissional_logado(request)
+    agendamento = get_object_or_404(Agendamento, pk=pk)
+    if prof is None or agendamento.profissional_id != prof.id:
+        raise PermissionDenied
+    try:
+        servicos.chamar_paciente(agendamento)
+        messages.success(request, f"{agendamento.paciente.nome} chamado(a) no painel.")
+    except ValueError as erro:
+        messages.error(request, str(erro))
+    return redirect("meus_atendimentos")
+
+
+@require_POST
+@grupo_requerido(PROFISSIONAL)
+def organizar_evolucao(request, pk):
+    """Recebe o ditado e devolve o rascunho organizado pela IA (JSON)."""
+    prof = _profissional_logado(request)
+    agendamento = get_object_or_404(Agendamento, pk=pk)
+    if prof is None or agendamento.profissional_id != prof.id:
+        raise PermissionDenied
+    if not ia.ativa():
+        return JsonResponse({"erro": "IA não configurada (ANTHROPIC_API_KEY no .env)."}, status=400)
+    try:
+        resultado = ia.organizar_evolucao(request.POST.get("texto", ""), str(prof.especialidade))
+    except ia.IAErro as erro:
+        return JsonResponse({"erro": str(erro)}, status=400)
+    return JsonResponse(resultado)
+
+
 @grupo_requerido(PROFISSIONAL)
 def evoluir(request, pk):
     prof = _profissional_logado(request)
@@ -384,8 +453,10 @@ def evoluir(request, pk):
     if evolucao and evolucao.finalizada:
         return render(request, "clinica/evolucao_ver.html", {"evolucao": evolucao})
 
+    com_certificado = bool(prof.certificado)
     if request.method == "POST":
-        form = EvolucaoForm(request.POST, instance=evolucao, especialidade=prof.especialidade)
+        form = EvolucaoForm(request.POST, instance=evolucao, especialidade=prof.especialidade,
+                            com_certificado=com_certificado)
         if form.is_valid():
             evolucao = form.save(commit=False)
             evolucao.agendamento = agendamento
@@ -394,7 +465,8 @@ def evoluir(request, pk):
             form.save_m2m()
             if "finalizar" in request.POST:
                 try:
-                    guia = servicos.finalizar_evolucao(evolucao)
+                    guia = servicos.finalizar_evolucao(
+                        evolucao, senha_certificado=form.cleaned_data.get("senha_certificado"))
                 except ValueError as erro:
                     messages.error(request, str(erro))
                     return redirect("evoluir", pk=pk)
@@ -406,15 +478,19 @@ def evoluir(request, pk):
             messages.info(request, "Rascunho salvo.")
             return redirect("evoluir", pk=pk)
     else:
-        form = EvolucaoForm(instance=evolucao, especialidade=prof.especialidade)
+        form = EvolucaoForm(instance=evolucao, especialidade=prof.especialidade,
+                            com_certificado=com_certificado)
 
     anteriores = (
         Evolucao.objects.filter(agendamento__paciente=agendamento.paciente, finalizada_em__isnull=False)
         .select_related("profissional", "agendamento")
         .order_by("-finalizada_em")[:10]
     )
+    modelos = ModeloEvolucao.objects.filter(
+        models_q(especialidade=prof.especialidade) | models_q(especialidade__isnull=True))
     return render(request, "clinica/evoluir.html", {
-        "form": form, "agendamento": agendamento, "anteriores": anteriores,
+        "form": form, "agendamento": agendamento, "anteriores": anteriores, "modelos": modelos,
+        "ia_ativa": ia.ativa(), "com_certificado": com_certificado,
     })
 
 
@@ -501,10 +577,27 @@ def ver_lote(request, pk):
             except ValueError as erro:
                 messages.error(request, str(erro))
             return redirect("ver_lote", pk=pk)
+        if acao == "webservice":
+            try:
+                protocolo = tiss.enviar_lote_webservice(lote)
+                messages.success(request, f"Lote enviado pelo webservice. Protocolo {protocolo}.")
+            except tiss.TissErro as erro:
+                messages.error(request, str(erro))
+            return redirect("ver_lote", pk=pk)
         if acao == "importar":
             importar_form = ImportarRetornoForm(request.POST, request.FILES)
             if importar_form.is_valid():
-                bruto = importar_form.cleaned_data["arquivo"].read()
+                arquivo = importar_form.cleaned_data["arquivo"]
+                bruto = arquivo.read()
+                if arquivo.name.lower().endswith(".xml") or bruto.lstrip()[:5] == b"<?xml":
+                    try:
+                        ok, erros = tiss.importar_demonstrativo_xml(bruto, convenio=lote.convenio)
+                    except tiss.TissErro as erro:
+                        ok, erros = 0, [str(erro)]
+                    messages.success(request, f"{ok} guia(s) atualizada(s).")
+                    for e in erros[:20]:
+                        messages.error(request, e)
+                    return redirect("ver_lote", pk=pk)
                 try:
                     texto = bruto.decode("utf-8-sig")
                 except UnicodeDecodeError:
@@ -532,3 +625,315 @@ def baixar_xml(request, pk):
     nome = f"lote_{lote.convenio.nome.replace(' ', '_')}_{lote.numero}.xml"
     resposta["Content-Disposition"] = f'attachment; filename="{nome}"'
     return resposta
+
+
+@grupo_requerido(PROFISSIONAL, RECEPCAO)
+def baixar_assinatura(request, pk, formato):
+    """Baixa o conteúdo assinado (.txt) ou a assinatura (.p7s) para conferir no validar.iti.gov.br."""
+    evolucao = get_object_or_404(Evolucao, pk=pk)
+    if not evolucao.assinatura_p7s:
+        raise Http404
+    prof = _profissional_logado(request)
+    if not request.user.is_superuser and (prof is None or prof.id != evolucao.profissional_id):
+        raise PermissionDenied
+    nome = f"evolucao_{evolucao.pk}"
+    if formato == "txt":
+        resposta = HttpResponse(evolucao.conteudo_assinado.encode("utf-8"), content_type="text/plain; charset=utf-8")
+        resposta["Content-Disposition"] = f'attachment; filename="{nome}.txt"'
+    elif formato == "p7s":
+        import base64
+        resposta = HttpResponse(base64.b64decode(evolucao.assinatura_p7s), content_type="application/pkcs7-signature")
+        resposta["Content-Disposition"] = f'attachment; filename="{nome}.txt.p7s"'
+    else:
+        raise Http404
+    return resposta
+
+
+# ===========================================================================
+# WEBHOOKS (chamados pelo WhatsApp e pelo Asaas, sem login)
+# ===========================================================================
+@csrf_exempt
+def webhook_whatsapp(request):
+    conf = settings.WHATSAPP
+    if request.method == "GET":
+        # Verificação feita pela Meta ao cadastrar o webhook.
+        if (conf["verify_token"] and request.GET.get("hub.mode") == "subscribe"
+                and request.GET.get("hub.verify_token") == conf["verify_token"]):
+            return HttpResponse(request.GET.get("hub.challenge", ""), content_type="text/plain")
+        return HttpResponseForbidden("token inválido")
+    if request.method != "POST":
+        return HttpResponse(status=405)
+    if conf["app_secret"]:
+        if not whatsapp.assinatura_valida(request.body, request.headers.get("X-Hub-Signature-256", "")):
+            return HttpResponseForbidden("assinatura inválida")
+    elif not settings.DEBUG:
+        return HttpResponseForbidden("WHATSAPP_APP_SECRET não configurado")
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+    for msg in whatsapp.extrair_mensagens(payload):
+        automacoes.tratar_mensagem_recebida(msg)
+    return HttpResponse("ok")
+
+
+@csrf_exempt
+@require_POST
+def webhook_asaas(request):
+    esperado = settings.ASAAS["webhook_token"]
+    if not esperado or request.headers.get("asaas-access-token") != esperado:
+        return HttpResponseForbidden("token inválido")
+    try:
+        evento = json.loads(request.body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+    asaas.processar_webhook(evento)
+    return JsonResponse({"ok": True})
+
+
+# ===========================================================================
+# PESQUISA DE SATISFAÇÃO (link público enviado ao paciente)
+# ===========================================================================
+def pesquisa(request, token):
+    pesquisa = get_object_or_404(PesquisaSatisfacao.objects.select_related("agendamento__profissional"), token=token)
+    if request.method == "POST" and pesquisa.respondida_em is None:
+        try:
+            nota = int(request.POST.get("nota", ""))
+        except ValueError:
+            nota = -1
+        if 0 <= nota <= 10:
+            pesquisa.nota = nota
+            pesquisa.comentario = request.POST.get("comentario", "")[:2000]
+            pesquisa.respondida_em = timezone.now()
+            pesquisa.save()
+            return redirect("pesquisa", token=token)
+        messages.error(request, "Escolha uma nota de 0 a 10.")
+    return render(request, "clinica/pesquisa.html", {"pesquisa": pesquisa, "notas": range(11)})
+
+
+# ===========================================================================
+# COBRANÇA PARTICULAR (Pix)
+# ===========================================================================
+@grupo_requerido(RECEPCAO)
+def cobrar(request, pk):
+    """Cria a cobrança do atendimento particular e abre a tela com o Pix."""
+    agendamento = get_object_or_404(Agendamento, pk=pk)
+    existente = Cobranca.objects.filter(agendamento=agendamento).first()
+    if existente:
+        return redirect("ver_cobranca", pk=existente.pk)
+    if request.method == "POST":
+        try:
+            valor = servicos._decimal(request.POST.get("valor", "")) or None
+            cobranca = servicos.criar_cobranca(agendamento, valor=valor)
+            return redirect("ver_cobranca", pk=cobranca.pk)
+        except ValueError as erro:
+            messages.error(request, str(erro))
+    return render(request, "clinica/cobrar.html", {"agendamento": agendamento})
+
+
+@grupo_requerido(RECEPCAO)
+def ver_cobranca(request, pk):
+    cobranca = get_object_or_404(Cobranca.objects.select_related("paciente", "agendamento"), pk=pk)
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        try:
+            if acao == "recebido":
+                servicos.registrar_recebimento(cobranca, request.POST.get("forma", "dinheiro"))
+                if settings.ASAAS["nfse_automatica"] and asaas.configurado():
+                    try:
+                        asaas.emitir_nfse(cobranca)
+                    except asaas.AsaasErro as erro:
+                        messages.warning(request, f"Nota fiscal não emitida: {erro}")
+                messages.success(request, "Pagamento registrado.")
+            elif acao == "gerar_pix":
+                asaas.criar_pix(cobranca)
+                messages.success(request, "Pix gerado.")
+            elif acao == "nota":
+                asaas.emitir_nfse(cobranca)
+                messages.success(request, "Nota fiscal solicitada.")
+            elif acao == "cancelar" and cobranca.status == Cobranca.PENDENTE:
+                if cobranca.asaas_id:
+                    asaas.cancelar(cobranca)
+                cobranca.status = Cobranca.CANCELADA
+                cobranca.save(update_fields=["status"])
+                messages.info(request, "Cobrança cancelada.")
+        except (ValueError, asaas.AsaasErro) as erro:
+            messages.error(request, str(erro))
+        return redirect("ver_cobranca", pk=pk)
+    texto = f"Olá, {cobranca.paciente.primeiro_nome}! Segue o Pix de R$ {cobranca.valor} ({cobranca.descricao})."
+    if cobranca.pix_copia_cola:
+        texto += f"\n\nPix copia e cola:\n{cobranca.pix_copia_cola}"
+    return render(request, "clinica/cobranca.html", {
+        "cobranca": cobranca, "asaas_ativo": asaas.configurado(), "formas": Cobranca.FORMAS,
+        "link_whatsapp": servicos.link_whatsapp_texto(cobranca.paciente.telefone, texto),
+    })
+
+
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def cobrancas(request):
+    status = request.GET.get("status", Cobranca.PENDENTE)
+    lista = Cobranca.objects.select_related("paciente")
+    if status:
+        lista = lista.filter(status=status)
+    return render(request, "clinica/cobrancas.html", {
+        "cobrancas": lista[:200], "status": status, "opcoes": Cobranca.STATUS,
+    })
+
+
+# ===========================================================================
+# MENSAGENS AUTOMÁTICAS (histórico)
+# ===========================================================================
+@grupo_requerido(RECEPCAO)
+def mensagens(request):
+    tipo = request.GET.get("tipo", "")
+    lista = EnvioAutomatico.objects.select_related("paciente")
+    if tipo:
+        lista = lista.filter(tipo=tipo)
+    tipos = EnvioAutomatico.objects.values_list("tipo", flat=True).distinct().order_by("tipo")
+    return render(request, "clinica/mensagens.html", {
+        "envios": lista[:300], "tipo": tipo, "tipos": tipos,
+        "whatsapp_ativo": whatsapp.conta_configurada(),
+    })
+
+
+# ===========================================================================
+# PAINEL DE CHAMADA (TV da sala de espera)
+# ===========================================================================
+@grupo_requerido(RECEPCAO, PROFISSIONAL)
+def painel(request):
+    return render(request, "clinica/painel.html", {"nome_clinica": settings.CLINICA["nome"]})
+
+
+@grupo_requerido(RECEPCAO, PROFISSIONAL)
+def painel_dados(request):
+    return JsonResponse({"chamadas": servicos.chamadas_do_painel()})
+
+
+# ===========================================================================
+# SOLICITAÇÃO DE AUTORIZAÇÃO À OPERADORA
+# ===========================================================================
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def solicitacoes(request):
+    lista = SolicitacaoAutorizacao.objects.select_related("paciente", "convenio", "procedimento")[:200]
+    return render(request, "clinica/solicitacoes.html", {"solicitacoes": lista})
+
+
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def nova_solicitacao(request):
+    inicial = {}
+    paciente_id = request.GET.get("paciente")
+    if paciente_id:
+        paciente = get_object_or_404(Paciente, pk=paciente_id)
+        inicial = {"paciente": paciente, "convenio": paciente.convenio}
+        # Se a IA já leu um pedido médico deste paciente, aproveita os dados.
+        doc = paciente.documentos.filter(dados_extraidos__isnull=False).order_by("-extraido_em").first()
+        if doc and doc.dados_extraidos:
+            d = doc.dados_extraidos
+            inicial.update({
+                "cid": (d.get("cid") or "")[:10],
+                "medico_solicitante": " - ".join(x for x in [d.get("medico_solicitante"), d.get("crm")] if x)[:120],
+                "quantidade": d.get("quantidade_sessoes") or 10,
+                "indicacao_clinica": d.get("procedimento_solicitado") or "",
+            })
+    if request.method == "POST":
+        form = SolicitacaoForm(request.POST)
+        if form.is_valid():
+            sol = form.save()
+            return redirect("ver_solicitacao", pk=sol.pk)
+    else:
+        form = SolicitacaoForm(initial=inicial)
+    return render(request, "clinica/solicitacao_nova.html", {"form": form})
+
+
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def ver_solicitacao(request, pk):
+    sol = get_object_or_404(SolicitacaoAutorizacao.objects.select_related("paciente", "convenio"), pk=pk)
+    resposta_form = RespostaSolicitacaoForm()
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        try:
+            if acao == "xml":
+                servicos.preparar_solicitacao(sol)
+                resposta = HttpResponse(sol.xml, content_type="application/xml")
+                resposta["Content-Disposition"] = f'attachment; filename="solicitacao_{sol.pk}.xml"'
+                return resposta
+            if acao == "webservice":
+                servicos.preparar_solicitacao(sol)
+                tiss.enviar_solicitacao_webservice(sol)
+                sol.refresh_from_db()
+                messages.success(request, f"Enviada. Situação: {sol.get_status_display()}.")
+            elif acao == "resposta":
+                resposta_form = RespostaSolicitacaoForm(request.POST)
+                if resposta_form.is_valid():
+                    dados = resposta_form.cleaned_data
+                    servicos.aplicar_resposta_solicitacao(sol, {
+                        "status": dados["status"], "senha": dados.get("senha", ""),
+                        "numero_guia_operadora": dados.get("numero_guia_operadora", ""),
+                        "validade": dados["validade"].isoformat() if dados.get("validade") else "",
+                        "quantidade": str(dados.get("quantidade") or ""),
+                        "protocolo": dados.get("protocolo", ""),
+                        "mensagens": [dados.get("observacao", "")] if dados.get("observacao") else [],
+                    })
+                    messages.success(request, "Resposta registrada.")
+                else:
+                    return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form})
+            return redirect("ver_solicitacao", pk=pk)
+        except (ValueError, tiss.TissErro) as erro:
+            messages.error(request, str(erro))
+            return redirect("ver_solicitacao", pk=pk)
+    return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form})
+
+
+# ===========================================================================
+# GLOSAS E RECURSOS
+# ===========================================================================
+@grupo_requerido(FATURAMENTO)
+def glosas(request):
+    conv_id = request.GET.get("convenio") or request.POST.get("convenio")
+    guias_glosadas = Guia.objects.filter(status=Guia.GLOSADA).select_related("paciente", "convenio")
+    if conv_id:
+        guias_glosadas = guias_glosadas.filter(convenio_id=conv_id)
+    if request.method == "POST":
+        selecionadas = request.POST.getlist("guias")
+        for g in guias_glosadas:
+            texto = request.POST.get(f"just_{g.pk}")
+            if texto is not None and texto != g.justificativa_recurso:
+                g.justificativa_recurso = texto[:2000]
+                g.save(update_fields=["justificativa_recurso"])
+        if request.POST.get("acao") == "recurso":
+            if not conv_id:
+                messages.error(request, "Escolha o convênio antes de gerar o recurso.")
+            else:
+                try:
+                    convenio = get_object_or_404(Convenio, pk=conv_id)
+                    recurso = servicos.criar_recurso(convenio, guias_glosadas.filter(pk__in=selecionadas))
+                    messages.success(request, f"Recurso {recurso.numero} gerado.")
+                    return redirect("ver_recurso", pk=recurso.pk)
+                except ValueError as erro:
+                    messages.error(request, str(erro))
+        else:
+            messages.success(request, "Justificativas salvas.")
+        return redirect(f"{request.path}?convenio={conv_id or ''}")
+    return render(request, "clinica/glosas.html", {
+        "guias": guias_glosadas, "convenios": Convenio.objects.filter(ativo=True), "conv_id": conv_id,
+        "recursos": RecursoGlosa.objects.select_related("convenio")[:20],
+    })
+
+
+@grupo_requerido(FATURAMENTO)
+def ver_recurso(request, pk):
+    recurso = get_object_or_404(RecursoGlosa.objects.select_related("convenio"), pk=pk)
+    if request.method == "POST":
+        if request.POST.get("acao") == "xml":
+            resposta = HttpResponse(recurso.xml, content_type="application/xml")
+            resposta["Content-Disposition"] = f'attachment; filename="recurso_{recurso.convenio.registro_ans}_{recurso.numero}.xml"'
+            return resposta
+        if request.POST.get("acao") == "enviado":
+            recurso.enviado_em = timezone.now()
+            recurso.protocolo = request.POST.get("protocolo", "")[:50]
+            recurso.save(update_fields=["enviado_em", "protocolo"])
+            messages.success(request, "Recurso marcado como enviado.")
+        return redirect("ver_recurso", pk=pk)
+    return render(request, "clinica/recurso.html", {
+        "recurso": recurso, "guias": recurso.guias.select_related("paciente"),
+    })

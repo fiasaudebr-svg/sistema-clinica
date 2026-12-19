@@ -1,0 +1,27 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'solicitacoes' %}" class="voltar">← Pedidos</a>
+<h1>Pedido de autorização · {{ sol.paciente.nome }}</h1>
+<div class="colunas">
+<div class="caixa">
+  <p>{{ sol.convenio }} · {{ sol.procedimento }} · {{ sol.quantidade }} sessões</p>
+  <p>Indicação: {{ sol.indicacao_clinica }}{% if sol.cid %} · CID {{ sol.cid }}{% endif %}</p>
+  {% if sol.medico_solicitante %}<p>Solicitante: {{ sol.medico_solicitante }}</p>{% endif %}
+  <p><span class="status {{ sol.status }}">{{ sol.get_status_display }}</span>{% if sol.protocolo %} · protocolo {{ sol.protocolo }}{% endif %}</p>
+  {% if sol.resposta %}<p class="sub">{{ sol.resposta|linebreaksbr }}</p>{% endif %}
+  {% if sol.autorizacao %}<p class="aviso success">Autorização criada: senha {{ sol.autorizacao.senha|default:"—" }} · {{ sol.autorizacao.sessoes_autorizadas }} sessões{% if sol.autorizacao.validade %} · até {{ sol.autorizacao.validade|date:"d/m/Y" }}{% endif %}.</p>{% endif %}
+  <form method="post" class="acoes">{% csrf_token %}
+    {% if sol.convenio.ws_url_solicitacao %}<button class="botao destaque" name="acao" value="webservice">Enviar pelo webservice</button>{% endif %}
+    <button class="botao secundario" name="acao" value="xml">Baixar XML (para enviar no portal)</button>
+  </form>
+</div>
+<aside class="caixa">
+  <h3>Registrar resposta da operadora</h3>
+  <p class="sub">Use quando a resposta vier pelo portal, telefone ou e-mail. Se autorizada, a autorização já é criada com senha e sessões.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="resposta">
+    {{ resposta_form.as_p }}
+    <button class="botao">Salvar resposta</button>
+  </form>
+</aside>
+</div>
+{% endblock %}

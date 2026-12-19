@@ -1,0 +1,41 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'cobrancas' %}" class="voltar">← Cobranças</a>
+<h1>Cobrança · {{ cobranca.paciente.nome }}</h1>
+<div class="colunas">
+<div class="caixa">
+  <p>{{ cobranca.descricao }}</p>
+  <p class="grande">R$ {{ cobranca.valor }}</p>
+  <p><span class="status {{ cobranca.status }}">{{ cobranca.get_status_display }}</span>
+    {% if cobranca.pago_em %} em {{ cobranca.pago_em|date:"d/m/Y H:i" }} ({{ cobranca.get_forma_display }}){% endif %}</p>
+  {% if cobranca.status == "pendente" %}
+    <form method="post" class="acoes">{% csrf_token %}
+      <select name="forma">{% for v, n in formas %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select>
+      <button class="botao destaque" name="acao" value="recebido">Recebido</button>
+      <button class="botao secundario" name="acao" value="cancelar" onclick="return confirm('Cancelar a cobrança?')">Cancelar cobrança</button>
+    </form>
+  {% endif %}
+  {% if cobranca.status == "paga" %}
+    <h3>Nota fiscal</h3>
+    {% if cobranca.nf_status %}<p>Situação: {{ cobranca.nf_status }}{% if cobranca.nf_numero %} · nº {{ cobranca.nf_numero }}{% endif %}{% if cobranca.nf_url %} · <a href="{{ cobranca.nf_url }}" target="_blank">abrir nota</a>{% endif %}</p>
+    {% elif asaas_ativo %}<form method="post">{% csrf_token %}<button class="botao" name="acao" value="nota">Emitir nota fiscal</button></form>
+    {% else %}<p class="sub">Configure o Asaas no .env para emitir a NFS-e automaticamente.</p>{% endif %}
+  {% endif %}
+</div>
+<aside class="caixa pix">
+  {% if cobranca.status == "pendente" %}
+    {% if cobranca.pix_qrcode %}<img src="data:image/png;base64,{{ cobranca.pix_qrcode }}" alt="QR Code Pix" width="240" height="240">{% endif %}
+    {% if cobranca.pix_copia_cola %}
+      <p class="sub">Pix copia e cola</p>
+      <textarea readonly rows="4" onclick="this.select()">{{ cobranca.pix_copia_cola }}</textarea>
+      <p class="sub">O pagamento é baixado sozinho quando o Asaas avisar.</p>
+    {% elif asaas_ativo %}
+      <form method="post">{% csrf_token %}<button class="botao" name="acao" value="gerar_pix">Gerar Pix</button></form>
+    {% else %}
+      <p class="sub">Sem Asaas configurado: receba pela chave Pix da clínica e clique em "Recebido".</p>
+    {% endif %}
+    <p><a class="botao whats" href="{{ link_whatsapp }}" target="_blank">Mandar pelo WhatsApp</a></p>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

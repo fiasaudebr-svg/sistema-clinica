@@ -3,23 +3,45 @@ Telas de cadastro (em /admin/). É aqui que se cadastram profissionais,
 horários, convênios, procedimentos e valores, e onde a recepção pode
 marcar um paciente que ligou ou mandou mensagem.
 """
+from django import forms
 from django.contrib import admin
 from django.utils import timezone
 from django.utils.html import format_html
 from django.urls import reverse
 
 from .models import (
-    Agendamento, Autorizacao, BloqueioAgenda, Convenio, DocumentoPaciente, Especialidade, Evolucao,
-    Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, Paciente, Procedimento, Profissional,
-    ValorConvenio,
+    Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico,
+    Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, Paciente,
+    PesquisaSatisfacao, Procedimento, Profissional, RecursoGlosa, SolicitacaoAutorizacao, ValorConvenio,
 )
+
+
+class ConvenioForm(forms.ModelForm):
+    class Meta:
+        model = Convenio
+        fields = "__all__"
+        widgets = {"ws_senha": forms.PasswordInput(render_value=True)}
 
 
 @admin.register(Convenio)
 class ConvenioAdmin(admin.ModelAdmin):
-    list_display = ["nome", "registro_ans", "codigo_prestador", "versao_tiss", "ativo"]
+    form = ConvenioForm
+    list_display = ["nome", "registro_ans", "codigo_prestador", "versao_tiss", "tem_webservice", "ativo"]
     list_filter = ["ativo"]
     search_fields = ["nome"]
+
+    def get_fieldsets(self, request, obj=None):
+        ws = ["ws_url_lote", "ws_url_solicitacao", "ws_login", "ws_senha"]
+        outros = [f for f in self.get_fields(request, obj) if f not in ws]
+        return [
+            (None, {"fields": outros}),
+            ("Webservice TISS (opcional: envio automático de lotes e pedidos de autorização)",
+             {"fields": ws, "classes": ["collapse"]}),
+        ]
+
+    @admin.display(description="webservice", boolean=True)
+    def tem_webservice(self, obj):
+        return bool(obj.ws_url_lote)
 
 
 @admin.register(Especialidade)
@@ -102,7 +124,11 @@ class AgendamentoAdmin(admin.ModelAdmin):
 
 @admin.register(Evolucao)
 class EvolucaoAdmin(admin.ModelAdmin):
-    list_display = ["agendamento", "profissional", "finalizada_em"]
+    list_display = ["agendamento", "profissional", "finalizada_em", "assinada"]
+
+    @admin.display(description="assinada (ICP-Brasil)", boolean=True)
+    def assinada(self, obj):
+        return bool(obj.assinatura_p7s)
     search_fields = ["agendamento__paciente__nome"]
 
     def get_readonly_fields(self, request, obj=None):
@@ -159,3 +185,49 @@ class LoteAdmin(admin.ModelAdmin):
     list_display = ["numero", "convenio", "criado_em", "enviado_em", "protocolo"]
     list_filter = ["convenio"]
     readonly_fields = ["xml"]
+
+
+@admin.register(ModeloEvolucao)
+class ModeloEvolucaoAdmin(admin.ModelAdmin):
+    list_display = ["nome", "especialidade"]
+    list_filter = ["especialidade"]
+
+
+@admin.register(SolicitacaoAutorizacao)
+class SolicitacaoAutorizacaoAdmin(admin.ModelAdmin):
+    list_display = ["paciente", "convenio", "procedimento", "quantidade", "status", "criada_em"]
+    list_filter = ["status", "convenio"]
+    search_fields = ["paciente__nome"]
+    autocomplete_fields = ["paciente"]
+    readonly_fields = ["xml", "resposta", "autorizacao"]
+
+
+@admin.register(RecursoGlosa)
+class RecursoGlosaAdmin(admin.ModelAdmin):
+    list_display = ["numero", "convenio", "criado_em", "enviado_em", "protocolo"]
+    list_filter = ["convenio"]
+    readonly_fields = ["xml"]
+
+
+@admin.register(Cobranca)
+class CobrancaAdmin(admin.ModelAdmin):
+    list_display = ["paciente", "descricao", "valor", "status", "forma", "pago_em", "nf_numero"]
+    list_filter = ["status", "forma"]
+    search_fields = ["paciente__nome", "asaas_id"]
+    readonly_fields = ["asaas_id", "pix_copia_cola", "pix_qrcode", "nf_id", "nf_status", "nf_numero", "nf_url"]
+
+
+@admin.register(PesquisaSatisfacao)
+class PesquisaSatisfacaoAdmin(admin.ModelAdmin):
+    list_display = ["agendamento", "nota", "respondida_em"]
+    readonly_fields = ["token"]
+
+
+@admin.register(EnvioAutomatico)
+class EnvioAutomaticoAdmin(admin.ModelAdmin):
+    list_display = ["criado_em", "tipo", "paciente", "destino", "status"]
+    list_filter = ["tipo", "status", "canal"]
+    search_fields = ["destino", "paciente__nome", "chave"]
+
+    def has_change_permission(self, request, obj=None):
+        return False

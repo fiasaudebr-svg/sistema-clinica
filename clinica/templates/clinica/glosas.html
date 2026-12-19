@@ -1,0 +1,25 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Glosas e recursos</h1>
+<form method="get" class="filtros">
+  <select name="convenio"><option value="">Todos os convênios</option>{% for c in convenios %}<option value="{{ c.id }}" {% if conv_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select>
+  <button class="botao pequeno">Ver</button>
+</form>
+<form method="post">{% csrf_token %}<input type="hidden" name="convenio" value="{{ conv_id|default:'' }}">
+<table class="tabela">
+<thead><tr><th></th><th>Guia</th><th>Paciente</th><th>Convênio</th><th>Glosado</th><th>Motivo</th><th>Justificativa do recurso</th></tr></thead>
+<tbody>
+{% for g in guias %}
+<tr><td><input type="checkbox" name="guias" value="{{ g.id }}"></td><td>{{ g.numero_guia_prestador }}</td><td>{{ g.paciente.nome }}</td><td>{{ g.convenio }}</td>
+<td>R$ {{ g.valor_glosado|floatformat:2 }}</td><td>{{ g.motivo_glosa }}</td>
+<td><textarea name="just_{{ g.id }}" rows="2" cols="40" placeholder="Ex.: procedimento autorizado, senha 12345; segue evolução assinada.">{{ g.justificativa_recurso }}</textarea></td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma guia glosada aguardando recurso.</td></tr>{% endfor %}
+</tbody></table>
+{% if guias %}<div class="acoes">
+  <button class="botao secundario" name="acao" value="salvar">Salvar justificativas</button>
+  <button class="botao destaque" name="acao" value="recurso">Gerar recurso das marcadas</button>
+</div>{% if not conv_id %}<p class="sub">Para gerar o recurso, filtre um convênio (cada recurso é de um convênio).</p>{% endif %}{% endif %}
+</form>
+<h2>Recursos gerados</h2>
+<ul>{% for r in recursos %}<li><a href="{% url 'ver_recurso' r.id %}">Recurso {{ r.numero }} · {{ r.convenio }}</a> · {{ r.criado_em|date:"d/m/Y" }}{% if r.enviado_em %} · enviado{% endif %}</li>{% empty %}<li>Nenhum.</li>{% endfor %}</ul>
+{% endblock %}

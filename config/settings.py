@@ -166,7 +166,68 @@ WHATSAPP = {
     "idioma": os.environ.get("WHATSAPP_TEMPLATE_IDIOMA", "pt_BR"),
     "versao_api": os.environ.get("WHATSAPP_VERSAO_API", "v21.0"),
     "horas_antes": int(os.environ.get("WHATSAPP_HORAS_ANTES", "24")),
+    # Lembrete com botões de resposta rápida ("Confirmo" / "Preciso remarcar") no modelo aprovado
+    "template_botoes": env_bool("WHATSAPP_TEMPLATE_BOTOES"),
+    # Webhook (respostas dos pacientes): token que você inventa e cadastra na Meta + App Secret do app
+    "verify_token": os.environ.get("WHATSAPP_VERIFY_TOKEN", ""),
+    "app_secret": os.environ.get("WHATSAPP_APP_SECRET", ""),
+    # Outros modelos aprovados na Meta (em branco = aquela automação fica desligada)
+    "templates": {
+        "vaga": os.environ.get("WHATSAPP_TEMPLATE_VAGA", ""),            # {{1}} nome {{2}} quando {{3}} link
+        "falta": os.environ.get("WHATSAPP_TEMPLATE_FALTA", ""),          # {{1}} nome {{2}} link
+        "autorizacao": os.environ.get("WHATSAPP_TEMPLATE_AUTORIZACAO", ""),  # {{1}} nome {{2}} aviso
+        "pesquisa": os.environ.get("WHATSAPP_TEMPLATE_PESQUISA", ""),    # {{1}} nome {{2}} link
+        "aniversario": os.environ.get("WHATSAPP_TEMPLATE_ANIVERSARIO", ""),  # {{1}} nome
+        "reativacao": os.environ.get("WHATSAPP_TEMPLATE_REATIVACAO", ""),    # {{1}} nome {{2}} link
+    },
 }
+
+# Automações de relacionamento
+AUTOMACAO = {
+    "vaga_automatica": env_bool("AUTO_VAGA", padrao=True),          # oferece a vaga ao 1º da lista ao cancelar
+    "pesquisa_horas_depois": int(os.environ.get("AUTO_PESQUISA_HORAS", "3")),
+    "reativacao_dias": int(os.environ.get("AUTO_REATIVACAO_DIAS", "90")),
+}
+
+# ---------------------------------------------------------------------------
+# Inteligência artificial (Claude, da Anthropic): leitura de documentos e
+# organização do ditado da evolução. Ligada quando ANTHROPIC_API_KEY existe.
+# ---------------------------------------------------------------------------
+IA = {
+    "ativa": bool(os.environ.get("ANTHROPIC_API_KEY")),
+    "modelo": os.environ.get("IA_MODELO", "claude-opus-5-5"),
+}
+
+# ---------------------------------------------------------------------------
+# Pix, cobrança e nota fiscal (Asaas: https://www.asaas.com)
+# ---------------------------------------------------------------------------
+ASAAS = {
+    "api_key": os.environ.get("ASAAS_API_KEY", ""),
+    # Sandbox para testar; em produção: https://api.asaas.com/v3
+    "url": os.environ.get("ASAAS_URL", "https://sandbox.asaas.com/api/v3"),
+    # Token que você define no painel do Asaas ao cadastrar o webhook
+    "webhook_token": os.environ.get("ASAAS_WEBHOOK_TOKEN", ""),
+    "cobrar_online": env_bool("COBRAR_PARTICULAR_ONLINE"),  # pede Pix ao marcar online (particular)
+    "nfse_automatica": env_bool("NFSE_AUTOMATICA"),
+    "nfse_servico": os.environ.get("NFSE_DESCRICAO_SERVICO", "Atendimento em saúde"),
+    "nfse_codigo_servico": os.environ.get("NFSE_CODIGO_SERVICO", ""),  # código municipal do serviço
+    "nfse_iss": os.environ.get("NFSE_ALIQUOTA_ISS", ""),
+}
+
+# ---------------------------------------------------------------------------
+# E-mail (relatório mensal). Sem EMAIL_HOST, o e-mail só aparece no terminal.
+# ---------------------------------------------------------------------------
+if os.environ.get("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ["EMAIL_HOST"]
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", padrao=True)
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("EMAIL_REMETENTE", "sistema@clinica.local")
+RELATORIO_EMAILS = [e.strip() for e in os.environ.get("RELATORIO_EMAILS", "").split(",") if e.strip()]
 
 # Avisos de autorização: quantos dias antes do vencimento e quantas sessões restantes
 AUTORIZACAO_AVISO_DIAS = 7

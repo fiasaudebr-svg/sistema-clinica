@@ -15,6 +15,9 @@
   <div class="numero"><span>Faturado (convênios)</span><strong>R$ {{ totais.faturado|floatformat:2 }}</strong></div>
   <div class="numero"><span>Recebido</span><strong>R$ {{ totais.pago|floatformat:2 }}</strong></div>
   <div class="numero"><span>Glosado</span><strong>R$ {{ totais.glosado|floatformat:2 }}</strong></div>
+  <div class="numero"><span>Particular recebido</span><strong>R$ {{ totais.particular_recebido|floatformat:2 }}</strong></div>
+  <div class="numero"><span>Particular pendente</span><strong>R$ {{ totais.particular_pendente|floatformat:2 }}</strong></div>
+  <div class="numero"><span>Satisfação (NPS)</span><strong>{% if totais.nps is not None %}{{ totais.nps }}{% else %}—{% endif %}</strong><small>{{ totais.pesquisas }} resposta(s){% if totais.nota_media is not None %} · média {{ totais.nota_media }}{% endif %}</small></div>
   <div class="numero"><span>Na lista de espera</span><strong>{{ totais.espera }}</strong></div>
 </div>
 
@@ -37,6 +40,11 @@
 {% empty %}<tr><td colspan="7">Nenhuma guia no período.</td></tr>{% endfor %}
 </tbody>
 </table>
+
+{% if comentarios %}
+<h2>O que os pacientes disseram</h2>
+<ul>{% for p in comentarios %}<li><strong>{{ p.nota }}/10</strong> · {{ p.agendamento.profissional.nome }} · “{{ p.comentario }}”</li>{% endfor %}</ul>
+{% endif %}
 
 {% if glosas %}
 <h2>Motivos de glosa mais comuns</h2>

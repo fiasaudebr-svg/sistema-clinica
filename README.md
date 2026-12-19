@@ -53,6 +53,45 @@ Substituto próprio para o Konsist Med (Atendimento + Faturamento), feito em Pyt
 - O paciente que não achou horário entra na lista pela página de agendamento
 - Ao cancelar um horário, a recepção é avisada de quem está esperando e manda a mensagem com um clique
 
+**Automações** — `python manage.py rotinas` (rode a cada 15 min; em produção é o serviço `rotinas`)
+Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fica em modo
+*simulado*: nada é enviado, mas a tela **Mensagens** (`/mensagens/`) mostra o que teria saído.
+
+| Automação | O que faz | Precisa de |
+|---|---|---|
+| Confirmação pelo WhatsApp | Lembrete com botões *Confirmo* / *Preciso remarcar*; a resposta muda a agenda sozinha. "SIM" também confirma; "SAIR" bloqueia mensagens | WhatsApp Business (Meta) + webhook |
+| Vaga para a lista de espera | Ao cancelar (recepção, paciente ou WhatsApp), o 1º da lista recebe a vaga | WhatsApp Business |
+| Depois de falta | Mensagem com link para remarcar | WhatsApp Business |
+| Autorização acabando | Avisa o paciente para trazer novo pedido médico | WhatsApp Business |
+| Pesquisa de satisfação | 3h depois do atendimento, nota 0–10 + comentário; NPS nos relatórios | WhatsApp Business |
+| Aniversário e "sentimos sua falta" | Só para quem marcou que aceita mensagens; reativação no máx. 1x a cada 6 meses | WhatsApp Business |
+| Relatório mensal | No dia 1º, e-mail com os números do mês e a planilha anexada | Servidor de e-mail (SMTP) |
+| Leitura de documentos com IA | Lê pedido médico / carteirinha enviados pelo paciente (CID, sessões, médico, validade). A recepção confere e aplica com um clique | Chave da Anthropic |
+| Notas fiscais | Emite a NFS-e quando o Pix é pago | Asaas |
+
+**Pix e cobrança particular** — botão *Cobrar* na agenda, `/cobrancas/`
+- Gera Pix (QR code + copia e cola) e baixa sozinho quando o paciente paga; botão para mandar no WhatsApp
+- Sem Asaas: registre o recebimento manualmente (Pix, dinheiro, cartão)
+- Opcional: pedir o Pix já no agendamento online (`COBRAR_PARTICULAR_ONLINE=1`)
+
+**Faturamento mais automático**
+- *Enviar pelo webservice* no lote, quando o convênio tem webservice TISS cadastrado (Cadastros → Convênios)
+- Importa o **XML do demonstrativo** de análise de conta: pago, glosa e motivo de cada guia
+- **Glosas** (`/faturamento/glosas/`): escreva a justificativa, marque as guias e gere o XML do recurso
+- **Pedido de autorização** (`/solicitacoes/`): gera o XML de solicitação, envia pelo webservice ou registra
+  a resposta do portal; quando autorizada, a autorização com senha e sessões é criada sozinha
+
+**Evolução mais rápida** — tela *Evoluir*
+- Modelos de texto por especialidade (Cadastros → Modelos de evolução)
+- 🎤 Ditar: fala e o texto aparece (Chrome/Edge, usa o microfone do navegador)
+- ✨ Organizar com IA: transforma o ditado em evolução técnica e lista o que faltou. O profissional sempre revisa
+- **Assinatura digital ICP-Brasil**: cadastre o certificado A1 (.pfx) do profissional em Cadastros → Profissionais.
+  Ao finalizar, ele digita a senha e a evolução é assinada (dá para conferir em validar.iti.gov.br)
+
+**Painel de chamada** — `/painel/` numa TV da sala de espera
+- O profissional clica *Chamar no painel*; aparece "Maria E. · Sala 2" e o nome é falado (clique *Ativar som* uma vez)
+- Só primeiro nome + inicial, por privacidade
+
 **Backup** — `python manage.py backup`
 - Banco + documentos num único arquivo, criptografado se `BACKUP_CHAVE` estiver no `.env`
 
@@ -80,12 +119,16 @@ Substituto próprio para o Konsist Med (Atendimento + Faturamento), feito em Pyt
    já com a senha da autorização.
 4. Como **faturamento**: confira a guia, gere o lote, baixe o XML, marque como enviado, registre
    quanto o convênio pagou (o que faltar vira glosa) e veja *Relatórios*.
-5. Simule os lembretes: `python manage.py enviar_lembretes --simular` (com o ambiente ativado).
+5. Rode as automações: `python manage.py rotinas` e abra **Mensagens** para ver o que seria enviado.
+6. Como **ana.fisio**: clique *Chamar no painel* e veja o `/painel/` em outra aba; escolha um modelo na evolução.
+7. Como **recepcao**: num atendimento particular clique *Cobrar*; abra *Solicitações* e crie um pedido de autorização.
+8. Como **faturamento**: registre um pagamento menor que o valor (vira glosa) e gere o recurso em *Glosas*.
 
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (33 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (65 testes) |
+| `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
 | `python manage.py enviar_lembretes --simular` | Mostra quem receberia o lembrete do WhatsApp |
 | `python manage.py backup` | Cópia do banco + documentos em `backups/` |
 | `python manage.py configurar_grupos` | Cria/atualiza os grupos Recepção, Profissional, Faturamento |
@@ -97,6 +140,8 @@ Substituto próprio para o Konsist Med (Atendimento + Faturamento), feito em Pyt
 |---|---|
 | `clinica/models.py` | As tabelas: pacientes, profissionais, agenda, evolução, guias, lotes |
 | `clinica/servicos.py` | As regras: horários livres, agendar, confirmar, finalizar evolução, gerar XML |
+| `clinica/automacoes.py` | Tudo o que roda sozinho (mensagens, respostas do WhatsApp, rotinas) |
+| `clinica/integracoes/` | Conexões externas: WhatsApp, IA, webservice TISS, Asaas (Pix/NFS-e), assinatura ICP-Brasil |
 | `clinica/views.py` | As telas (o que acontece em cada endereço) |
 | `clinica/templates/clinica/` | O HTML das telas |
 | `clinica/static/clinica/estilo.css` | Cores e layout |
@@ -145,7 +190,7 @@ Já está tudo preparado: `Dockerfile`, `docker-compose.yml` (PostgreSQL + HTTPS
 - Crie um PostgreSQL na plataforma, publique este projeto pelo `Dockerfile` e configure as
   mesmas variáveis do `.env.example` (`DATABASE_URL` vem do banco criado).
 - Crie um disco persistente montado em `/dados` (documentos dos pacientes e backups).
-- Para os lembretes, crie um "worker" com o comando `python manage.py enviar_lembretes --repetir 15`.
+- Para as automações, crie um "worker" com o comando `python manage.py rotinas --repetir 15`.
 
 **Antes de abrir para pacientes**
 - Rode `python manage.py check --deploy` com o `.env` de produção (não deve mostrar erros).
@@ -154,14 +199,40 @@ Já está tudo preparado: `Dockerfile`, `docker-compose.yml` (PostgreSQL + HTTPS
 
 **WhatsApp automático**
 1. Crie uma conta no Meta for Developers e um app com WhatsApp Business (número próprio da clínica).
-2. Crie e aprove um modelo de mensagem (categoria *Utilidade*) com 4 variáveis, por exemplo:
+2. Crie e aprove os modelos de mensagem (categoria *Utilidade*). O do lembrete tem 4 variáveis e,
+   de preferência, 2 botões de resposta rápida ("Confirmo" e "Preciso remarcar"):
    *"Olá, {{1}}! Seu atendimento com {{2}} está marcado para {{3}}. Confirme ou cancele: {{4}}"*
-3. Preencha no `.env`: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`.
-4. Teste com `python manage.py enviar_lembretes --simular` e depois sem `--simular`.
+   Os outros modelos (vaga, falta, autorização, pesquisa, aniversário, reativação) e as variáveis
+   de cada um estão descritos no `.env.example`.
+3. Preencha no `.env`: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE`
+   (e `WHATSAPP_TEMPLATE_BOTOES=1` se o modelo tem os botões).
+4. Respostas dos pacientes: em WhatsApp → Configuração → Webhook, cadastre
+   `https://SEU-DOMINIO/webhooks/whatsapp/`, invente um token e coloque o mesmo em `WHATSAPP_VERIFY_TOKEN`;
+   copie a *Chave secreta do aplicativo* para `WHATSAPP_APP_SECRET`; assine o campo `messages`.
+5. Teste com `python manage.py enviar_lembretes --simular` e depois `python manage.py rotinas`.
+
+**Pix e nota fiscal (Asaas)**
+1. Crie a conta no Asaas (comece pelo *sandbox*), gere a chave de API e coloque em `ASAAS_API_KEY`.
+2. Webhook do Asaas: `https://SEU-DOMINIO/webhooks/asaas/`, com um token de autenticação igual a `ASAAS_WEBHOOK_TOKEN`.
+3. Para NFS-e: configure a prefeitura dentro do Asaas e ligue `NFSE_AUTOMATICA=1`.
+4. Ao terminar os testes, troque `ASAAS_URL` para `https://api.asaas.com/v3` e use a chave de produção.
+
+**Inteligência artificial**
+- Crie uma chave em console.anthropic.com → API Keys e coloque em `ANTHROPIC_API_KEY`.
+- Os botões *Ler com IA* e *Organizar com IA* aparecem sozinhos. A IA só sugere: a recepção e o profissional conferem.
+- Os documentos e o ditado vão para a Anthropic processar: inclua isso no termo de privacidade (LGPD) da clínica.
+
+**Webservice TISS dos convênios**
+- Cada operadora informa (no portal do prestador) o endereço do webservice, login e senha.
+  Cadastre em Cadastros → Convênios → *Webservice TISS*. Teste primeiro com um lote pequeno:
+  cada operadora tem detalhes próprios e pode ser preciso ajuste.
+
+**Assinatura digital**
+- Use certificado **A1** (arquivo .pfx) de pessoa física do profissional. O A3 (cartão/token) não funciona num servidor.
+- O arquivo do certificado fica na pasta de documentos do servidor; a senha nunca é guardada.
 
 ## Ideias para depois
 
-1. Importar o demonstrativo de pagamento direto no XML TISS (hoje é CSV ou manual)
-2. Recurso de glosa: gerar o XML de recurso a partir das guias glosadas
-3. Assinatura digital (ICP-Brasil) da evolução, para dispensar o prontuário em papel
-4. Confirmação por resposta no WhatsApp (botões "Confirmo"/"Cancelar" no próprio WhatsApp)
+1. Teleconsulta (link de vídeo no agendamento)
+2. Aplicativo do paciente com histórico e documentos
+3. Integração com a agenda do Google do profissional

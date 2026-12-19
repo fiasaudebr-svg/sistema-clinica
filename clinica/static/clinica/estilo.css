@@ -60,3 +60,36 @@ label.inline{display:inline-flex;gap:.4rem;align-items:center;font-weight:400;ma
 .retorno input{width:auto;padding:.3rem}
 code{background:#f1f5f9;padding:0 .3rem;border-radius:4px}
 .status{white-space:nowrap}
+
+/* --- Melhorias: ferramentas da evolução, Pix, pesquisa, painel --- */
+.ferramentas { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.ferramentas select { margin-left: .25rem; }
+.leitura-ia { margin: .5rem 0; padding: .75rem; }
+.leitura-ia dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; margin: .5rem 0; }
+.leitura-ia dt { color: #6b7280; }
+.leitura-ia dd { margin: 0; }
+.pix { text-align: center; }
+.pix textarea { width: 100%; font-family: monospace; font-size: .8rem; }
+.grande { font-size: 2rem; font-weight: 700; margin: .25rem 0; }
+.estreita { max-width: 560px; }
+.notas { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 1rem; }
+.notas label { cursor: pointer; }
+.notas input { position: absolute; opacity: 0; }
+.notas span { display: inline-block; width: 2.6rem; padding: .55rem 0; text-align: center; border: 1px solid #cbd5e1; border-radius: 8px; }
+.notas input:checked + span { background: #0f766e; color: #fff; border-color: #0f766e; }
+.notas input:focus-visible + span { outline: 2px solid #0f766e; outline-offset: 2px; }
+.status.paga, .status.autorizada, .status.enviado, .status.recebido { background: #dcfce7; color: #166534; }
+.status.pendente, .status.em_analise, .status.simulado, .status.enviada, .status.rascunho { background: #fef9c3; color: #854d0e; }
+.status.cancelada, .status.negada, .status.falha { background: #fee2e2; color: #991b1b; }
+
+body.painel { background: #0f172a; color: #f8fafc; min-height: 100vh; margin: 0; padding: 2rem 3rem; font-size: 1.4rem; }
+body.painel header { display: flex; justify-content: space-between; font-size: 1.6rem; opacity: .85; }
+.painel-atual { margin: 3rem 0; padding: 3rem; border-radius: 24px; background: #134e4a; text-align: center; }
+.painel-nome { font-size: 5rem; font-weight: 800; margin: 0; }
+.painel-sala { font-size: 2.4rem; margin: .5rem 0 0; color: #99f6e4; }
+.painel-vazio { font-size: 2.4rem; opacity: .7; }
+body.painel ul { list-style: none; padding: 0; }
+body.painel li { padding: .5rem 0; border-bottom: 1px solid #334155; }
+body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
+.pisca { animation: pisca 1s ease-in-out 3; }
+@keyframes pisca { 50% { background: #0f766e; } }

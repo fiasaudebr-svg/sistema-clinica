@@ -1,0 +1,18 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Mensagens automáticas</h1>
+{% if not whatsapp_ativo %}<div class="aviso warning">WhatsApp oficial não configurado: as mensagens abaixo marcadas como <strong>simuladas</strong> mostram o que o sistema teria enviado. Veja o README para ligar.</div>{% endif %}
+<form method="get" class="filtros">
+  <select name="tipo"><option value="">Todos os tipos</option>{% for t in tipos %}<option {% if t == tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <button class="botao pequeno">Ver</button>
+</form>
+<table class="tabela">
+<thead><tr><th>Quando</th><th>Tipo</th><th>Paciente</th><th>Destino</th><th>Situação</th><th>Detalhe</th></tr></thead>
+<tbody>
+{% for e in envios %}
+<tr><td>{{ e.criado_em|date:"d/m H:i" }}</td><td>{{ e.tipo }}</td>
+<td>{% if e.paciente %}<a href="{% url 'ficha_paciente' e.paciente.id %}">{{ e.paciente.nome }}</a>{% endif %}</td>
+<td>{{ e.destino }}</td><td><span class="status {{ e.status }}">{{ e.get_status_display }}</span></td><td><small>{{ e.detalhe|truncatechars:140 }}</small></td></tr>
+{% empty %}<tr><td colspan="6">Nenhuma mensagem ainda. As rotinas rodam a cada 15 minutos.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

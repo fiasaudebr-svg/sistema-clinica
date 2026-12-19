@@ -1,0 +1,12 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'agenda_dia' %}?data={{ agendamento.inicio|date:'Y-m-d' }}" class="voltar">← Agenda</a>
+<h1>Cobrar atendimento particular</h1>
+<div class="caixa estreita">
+  <p><strong>{{ agendamento.paciente.nome }}</strong><br>{{ agendamento.profissional.nome }} · {{ agendamento.inicio|date:"d/m/Y H:i" }}<br>{{ agendamento.procedimento|default:"" }}</p>
+  <form method="post">{% csrf_token %}
+    <label>Valor (R$)<br><input name="valor" inputmode="decimal" value="{% if agendamento.procedimento.valor_particular %}{{ agendamento.procedimento.valor_particular }}{% endif %}" required></label>
+    <p><button class="botao destaque">Criar cobrança</button></p>
+  </form>
+</div>
+{% endblock %}

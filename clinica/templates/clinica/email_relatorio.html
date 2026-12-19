@@ -1,0 +1,25 @@
+<div style="font-family:Arial,sans-serif;color:#1f2937;max-width:640px">
+<h2 style="color:#0f766e">{{ CLINICA.nome }} · {{ inicio|date:"m/Y" }}</h2>
+<p>Período de {{ inicio|date:"d/m/Y" }} a {{ fim|date:"d/m/Y" }}.</p>
+<table cellpadding="6" style="border-collapse:collapse">
+<tr><td>Agendamentos</td><td><b>{{ totais.agendamentos }}</b></td></tr>
+<tr><td>Atendidos</td><td><b>{{ totais.atendidos }}</b></td></tr>
+<tr><td>Faltas</td><td><b>{{ totais.faltas }}</b></td></tr>
+<tr><td>Faturado (convênios)</td><td><b>R$ {{ totais.faturado|floatformat:2 }}</b></td></tr>
+<tr><td>Recebido dos convênios</td><td><b>R$ {{ totais.pago|floatformat:2 }}</b></td></tr>
+<tr><td>Glosado</td><td><b>R$ {{ totais.glosado|floatformat:2 }}</b></td></tr>
+<tr><td>Particular recebido</td><td><b>R$ {{ totais.particular_recebido|floatformat:2 }}</b></td></tr>
+<tr><td>Satisfação (NPS)</td><td><b>{% if totais.nps is not None %}{{ totais.nps }}{% else %}—{% endif %}</b></td></tr>
+</table>
+<h3>Por profissional</h3>
+<table cellpadding="4" border="1" style="border-collapse:collapse;border-color:#e5e7eb">
+<tr><th>Profissional</th><th>Atendidos</th><th>Faltas</th><th>% faltas</th></tr>
+{% for l in por_profissional %}<tr><td>{{ l.nome }}</td><td>{{ l.atendidos }}</td><td>{{ l.faltas }}</td><td>{{ l.taxa_faltas }}%</td></tr>{% endfor %}
+</table>
+<h3>Por convênio</h3>
+<table cellpadding="4" border="1" style="border-collapse:collapse;border-color:#e5e7eb">
+<tr><th>Convênio</th><th>Faturado</th><th>% glosa</th><th>A receber</th></tr>
+{% for c in por_convenio %}<tr><td>{{ c.nome }}</td><td>R$ {{ c.faturado|floatformat:2 }}</td><td>{{ c.taxa_glosa }}%</td><td>R$ {{ c.a_receber|floatformat:2 }}</td></tr>{% endfor %}
+</table>
+<p style="color:#6b7280">A planilha completa vai em anexo.</p>
+</div>

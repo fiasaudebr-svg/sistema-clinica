@@ -14,7 +14,7 @@ from clinica.models import (
     Procedimento, Profissional, ValorConvenio,
 )
 
-from .configurar_grupos import configurar
+from .configurar_grupos import configurar, criar_modelos_padrao
 
 
 class Command(BaseCommand):
@@ -49,6 +49,7 @@ class Command(BaseCommand):
 
         fisio, _ = Especialidade.objects.get_or_create(nome="Fisioterapia")
         psico, _ = Especialidade.objects.get_or_create(nome="Psicologia")
+        criar_modelos_padrao()
 
         conv, _ = Convenio.objects.get_or_create(
             nome="Convênio Exemplo",

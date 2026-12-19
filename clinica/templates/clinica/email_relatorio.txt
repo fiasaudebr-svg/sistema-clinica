@@ -1,0 +1,20 @@
+{% autoescape off %}Relatório de {{ inicio|date:"d/m/Y" }} a {{ fim|date:"d/m/Y" }} - {{ CLINICA.nome }}
+
+Agendamentos: {{ totais.agendamentos }}
+Atendidos: {{ totais.atendidos }}
+Faltas: {{ totais.faltas }}
+Faturado (convênios): R$ {{ totais.faturado|floatformat:2 }}
+Recebido dos convênios: R$ {{ totais.pago|floatformat:2 }}
+Glosado: R$ {{ totais.glosado|floatformat:2 }}
+Particular recebido: R$ {{ totais.particular_recebido|floatformat:2 }}
+Particular pendente: R$ {{ totais.particular_pendente|floatformat:2 }}
+Satisfação (NPS): {% if totais.nps is not None %}{{ totais.nps }} ({{ totais.pesquisas }} respostas){% else %}sem respostas{% endif %}
+
+Por profissional:
+{% for l in por_profissional %}- {{ l.nome }}: {{ l.atendidos }} atendidos, {{ l.faltas }} faltas ({{ l.taxa_faltas }}%)
+{% endfor %}
+Por convênio:
+{% for c in por_convenio %}- {{ c.nome }}: faturado R$ {{ c.faturado|floatformat:2 }}, glosa {{ c.taxa_glosa }}%, a receber R$ {{ c.a_receber|floatformat:2 }}
+{% endfor %}
+A planilha completa vai em anexo.
+{% endautoescape %}

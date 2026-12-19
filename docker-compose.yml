@@ -29,14 +29,14 @@ services:
     depends_on: [db]
 
   # Lembretes de WhatsApp a cada 15 minutos
-  lembretes:
+  rotinas:
     build: .
     restart: unless-stopped
     env_file: .env
     environment:
       DATABASE_URL: postgres://clinica:${POSTGRES_PASSWORD}@db:5432/clinica
       DJANGO_DEBUG: "0"
-    command: python manage.py enviar_lembretes --repetir 15
+    command: python manage.py rotinas --repetir 15
     depends_on: [web]
 
   caddy:

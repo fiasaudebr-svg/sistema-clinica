@@ -1,0 +1,50 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel · {{ nome_clinica }}</title>
+<link rel="stylesheet" href="{% static 'clinica/estilo.css' %}">
+</head>
+<body class="painel">
+<header><span>{{ nome_clinica }}</span><span id="relogio"></span></header>
+<section id="atual" class="painel-atual"><p class="painel-vazio">Aguarde ser chamado(a).</p></section>
+<section><h2>Últimas chamadas</h2><ul id="ultimas"></ul></section>
+<button id="som" class="botao">Ativar som</button>
+<script>
+(function () {
+  let ultimoId = null, somAtivo = false;
+  const atual = document.getElementById('atual'), ultimas = document.getElementById('ultimas');
+  document.getElementById('som').addEventListener('click', function () {
+    somAtivo = true; this.remove();
+    try { speechSynthesis.speak(new SpeechSynthesisUtterance('Som ativado')); } catch (e) {}
+  });
+  function el(tag, texto, classe) { const e = document.createElement(tag); e.textContent = texto; if (classe) e.className = classe; return e; }
+  function falar(c) {
+    if (!somAtivo || !window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(c.paciente + ', ' + (c.sala ? c.sala : c.profissional));
+    u.lang = 'pt-BR'; speechSynthesis.speak(u);
+  }
+  async function atualizar() {
+    try {
+      const r = await fetch('{% url "painel_dados" %}', { cache: 'no-store' });
+      if (!r.ok) return;
+      const { chamadas } = await r.json();
+      if (!chamadas.length) return;
+      const c = chamadas[0];
+      const chave = c.id + c.chamado_em;
+      if (chave !== ultimoId) {
+        ultimoId = chave;
+        atual.replaceChildren(el('p', c.paciente, 'painel-nome'), el('p', (c.sala ? c.sala + ' · ' : '') + c.profissional, 'painel-sala'));
+        atual.classList.remove('pisca'); void atual.offsetWidth; atual.classList.add('pisca');
+        falar(c);
+      }
+      ultimas.replaceChildren(...chamadas.slice(1).map(x => el('li', x.hora + '  ' + x.paciente + ' — ' + (x.sala || x.profissional))));
+    } catch (e) {}
+  }
+  setInterval(atualizar, 3000); atualizar();
+  setInterval(() => document.getElementById('relogio').textContent = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}), 1000);
+})();
+</script>
+</body>
+</html>

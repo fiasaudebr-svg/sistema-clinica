@@ -8,12 +8,28 @@
   {% if user.is_staff %}<a href="{% url 'admin:clinica_paciente_change' paciente.id %}">Editar cadastro</a>{% endif %}
 </div>
 <h2>Documentos</h2>
-<ul>{% for d in paciente.documentos.all %}<li><a href="{% url 'baixar_documento' d.id %}">{{ d.get_tipo_display }}</a> <small>{{ d.enviado_em|date:"d/m/Y" }}</small></li>{% empty %}<li>Nenhum documento enviado.</li>{% endfor %}</ul>
+<ul class="documentos">{% for d in paciente.documentos.all %}<li><a href="{% url 'baixar_documento' d.id %}">{{ d.get_tipo_display }}</a> <small>{{ d.enviado_em|date:"d/m/Y" }}</small>
+  {% if d.dados_extraidos %}
+    <div class="caixa leitura-ia"><strong>Lido pela IA{% if d.extraido_em %} em {{ d.extraido_em|date:"d/m H:i" }}{% endif %}</strong> <small class="sub">— confira antes de usar</small>
+      <dl>{% for chave, valor in d.dados_extraidos.items %}{% if valor %}<dt>{{ chave|cut:"_"|capfirst }}</dt><dd>{{ valor }}</dd>{% endif %}{% endfor %}</dl>
+      <form method="post" action="{% url 'documento_ia' d.id %}" class="inline">{% csrf_token %}<button class="botao pequeno" name="acao" value="aplicar">Aplicar carteirinha/validade ao cadastro</button></form>
+      <a class="botao pequeno secundario" href="{% url 'nova_solicitacao' %}?paciente={{ paciente.id }}">Pedir autorização com estes dados</a>
+    </div>
+  {% elif ia_ativa %}
+    <form method="post" action="{% url 'documento_ia' d.id %}" class="inline">{% csrf_token %}<button class="botao pequeno secundario" name="acao" value="ler">Ler com IA</button></form>
+  {% endif %}
+</li>{% empty %}<li>Nenhum documento enviado.</li>{% endfor %}</ul>
 <h2>Autorizações</h2>
 <ul>{% for aut in autorizacoes %}<li>{{ aut.convenio }} · {{ aut.especialidade }} · senha {{ aut.senha|default:"—" }} · {{ aut.sessoes_usadas }} de {{ aut.sessoes_autorizadas }} sessões{% if aut.validade %} · até {{ aut.validade|date:"d/m/Y" }}{% endif %}{% if aut.encerrada %} · <em>encerrada</em>{% endif %}
   {% for av in aut.alertas %} <span class="status faltou">{{ av }}</span>{% endfor %}</li>
 {% empty %}<li>Nenhuma autorização.</li>{% endfor %}</ul>
 {% if perms.clinica.add_autorizacao %}<p><a href="{% url 'admin:clinica_autorizacao_add' %}?paciente={{ paciente.id }}{% if paciente.convenio_id %}&convenio={{ paciente.convenio_id }}{% endif %}">+ Nova autorização</a></p>{% endif %}
+{% if paciente.convenio %}<p><a href="{% url 'nova_solicitacao' %}?paciente={{ paciente.id }}">+ Pedir autorização à operadora</a></p>{% endif %}
+{% if solicitacoes %}<h3>Pedidos de autorização</h3>
+<ul>{% for s in solicitacoes %}<li><a href="{% url 'ver_solicitacao' s.id %}">{{ s.criada_em|date:"d/m/Y" }} · {{ s.convenio }} · {{ s.quantidade }} sessões</a> <span class="status {{ s.status }}">{{ s.get_status_display }}</span></li>{% endfor %}</ul>{% endif %}
+{% if cobrancas %}<h2>Cobranças</h2>
+<ul>{% for c in cobrancas %}<li><a href="{% url 'ver_cobranca' c.id %}">{{ c.descricao }}</a> · R$ {{ c.valor }} <span class="status {{ c.status }}">{{ c.get_status_display }}</span></li>{% endfor %}</ul>{% endif %}
+<p class="sub">Mensagens automáticas: {% if paciente.mensagens_bloqueadas_em %}bloqueadas pelo paciente (respondeu SAIR) em {{ paciente.mensagens_bloqueadas_em|date:"d/m/Y" }}{% elif paciente.aceita_mensagens %}aceita lembretes e avisos{% else %}só lembretes de consulta{% endif %}.</p>
 <h2>Histórico</h2>
 <ul>{% for a in historico %}<li>{{ a.inicio|date:"d/m/Y H:i" }} · {{ a.profissional.nome }} · <span class="status {{ a.status }}">{{ a.get_status_display }}</span></li>{% empty %}<li>Sem atendimentos.</li>{% endfor %}</ul>
 {% endblock %}

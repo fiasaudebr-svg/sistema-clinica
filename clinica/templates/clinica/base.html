@@ -11,10 +11,11 @@
   <a class="marca" href="{% if user.is_authenticated %}{% url 'inicio' %}{% else %}{% url 'agendar' %}{% endif %}">{{ CLINICA.nome }}</a>
   {% if user.is_authenticated %}
   <nav>
-    {% if "Recepção" in meus_grupos %}<a href="{% url 'agenda_dia' %}">Agenda</a><a href="{% url 'lista_espera' %}">Lista de espera</a>{% endif %}
+    {% if "Recepção" in meus_grupos %}<a href="{% url 'agenda_dia' %}">Agenda</a><a href="{% url 'lista_espera' %}">Lista de espera</a><a href="{% url 'cobrancas' %}">Cobranças</a><a href="{% url 'mensagens' %}">Mensagens</a>{% endif %}
     {% if "Profissional" in meus_grupos %}<a href="{% url 'meus_atendimentos' %}">Atendimentos</a>{% endif %}
-    {% if "Faturamento" in meus_grupos %}<a href="{% url 'faturamento' %}">Faturamento</a>{% endif %}
-    {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}<a href="{% url 'autorizacoes' %}">Autorizações</a><a href="{% url 'relatorios' %}">Relatórios</a>{% endif %}
+    {% if "Faturamento" in meus_grupos %}<a href="{% url 'faturamento' %}">Faturamento</a><a href="{% url 'glosas' %}">Glosas</a>{% endif %}
+    {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}<a href="{% url 'autorizacoes' %}">Autorizações</a><a href="{% url 'solicitacoes' %}">Solicitações</a><a href="{% url 'relatorios' %}">Relatórios</a>{% endif %}
+    {% if "Recepção" in meus_grupos or "Profissional" in meus_grupos %}<a href="{% url 'painel' %}" target="_blank">Painel TV</a>{% endif %}
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Cadastros</a>{% endif %}
     <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">Sair</button></form>
   </nav>

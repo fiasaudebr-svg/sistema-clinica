@@ -44,6 +44,10 @@
         <button class="botao pequeno secundario" name="acao" value="cancelar" onclick="return confirm('Cancelar?')">Cancelar</button>
       {% endif %}
       {% if a.status == "chegou" %}<button class="botao pequeno secundario" name="acao" value="desfazer_chegada">Desfazer</button>{% endif %}
+      {% if not a.convenio and a.status != "cancelado" %}
+        {% if a.cobranca_info %}<a class="botao pequeno {% if a.cobranca_info.status == 'paga' %}secundario{% else %}destaque{% endif %}" href="{% url 'ver_cobranca' a.cobranca_info.id %}">{% if a.cobranca_info.status == 'paga' %}Pago ✓{% else %}Cobrança{% endif %}</a>
+        {% else %}<a class="botao pequeno secundario" href="{% url 'cobrar' a.id %}">Cobrar</a>{% endif %}
+      {% endif %}
     </form>
   </td>
 </tr>

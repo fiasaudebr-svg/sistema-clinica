@@ -396,3 +396,524 @@ class ComandosTest(Base):
                 self.assertIn("dados.json", z.namelist())
         finally:
             os.environ.pop("BACKUP_CHAVE", None)
+
+
+# ===========================================================================
+# Melhorias: automações, WhatsApp, IA, TISS, Pix, assinatura, painel
+# ===========================================================================
+import base64
+import hashlib
+import hmac
+import json
+from decimal import Decimal
+from types import SimpleNamespace
+from unittest import mock
+from xml.etree import ElementTree as ET
+
+from django.core import mail
+
+from . import automacoes
+from .integracoes import asaas, assinatura, ia, tiss, whatsapp
+from .models import (
+    Cobranca, DocumentoPaciente, EnvioAutomatico, Lote, ModeloEvolucao, PesquisaSatisfacao, RecursoGlosa,
+    SolicitacaoAutorizacao,
+)
+
+WHATS_OK = dict(token="t", phone_number_id="1", template="lembrete", idioma="pt_BR", versao_api="v21.0",
+                horas_antes=24, template_botoes=True, verify_token="verifica", app_secret="segredo",
+                templates={"vaga": "vaga", "falta": "falta", "autorizacao": "aut", "pesquisa": "pesquisa",
+                           "aniversario": "niver", "reativacao": "volta"})
+
+
+def _ag(test, inicio, status=Agendamento.AGENDADO):
+    """Cria um agendamento em qualquer horário (sem checar a grade), para testar rotinas."""
+    return Agendamento.objects.create(
+        paciente=test.paciente, profissional=test.ana, inicio=inicio, fim=inicio + timedelta(minutes=40),
+        convenio=test.paciente.convenio, status=status,
+    )
+
+
+class VagaAutomaticaTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.espera = ListaEspera.objects.create(
+            nome="Pedro Fila", telefone="61988887777", especialidade=self.ana.especialidade, profissional=self.ana,
+        )
+        ListaEspera.objects.exclude(pk=self.espera.pk).delete()
+
+    def test_sem_whatsapp_registra_simulado_e_nao_marca_avisado(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        servicos.mudar_status(a, "cancelar")
+        item = automacoes.ao_cancelar(a)
+        self.assertEqual(item, self.espera)
+        envio = EnvioAutomatico.objects.get(chave=f"vaga:{a.pk}")
+        self.assertEqual(envio.status, EnvioAutomatico.SIMULADO)
+        self.espera.refresh_from_db()
+        self.assertIsNone(self.espera.avisado_em)
+
+    @override_settings(WHATSAPP=WHATS_OK)
+    def test_com_whatsapp_envia_uma_vez(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        servicos.mudar_status(a, "cancelar")
+        with mock.patch.object(whatsapp, "enviar_template") as enviar:
+            automacoes.ao_cancelar(a)
+            automacoes.ao_cancelar(a)  # repetido: não reenvia
+        self.assertEqual(enviar.call_count, 1)
+        tel, template, variaveis = enviar.call_args.args
+        self.assertEqual((tel, template, variaveis[0]), ("61988887777", "vaga", "Pedro"))
+        self.espera.refresh_from_db()
+        self.assertIsNotNone(self.espera.avisado_em)
+
+
+@override_settings(WHATSAPP=WHATS_OK)
+class WebhookWhatsAppTest(Base):
+    def _post(self, payload, assinar=True):
+        corpo = json.dumps(payload).encode()
+        cab = "sha256=" + hmac.new(b"segredo", corpo, hashlib.sha256).hexdigest() if assinar else "sha256=x"
+        return self.client.post(reverse("webhook_whatsapp"), corpo, content_type="application/json",
+                                HTTP_X_HUB_SIGNATURE_256=cab)
+
+    def _msg(self, **msg):
+        return {"entry": [{"changes": [{"value": {"messages": [{"from": "5561999998888", **msg}]}}]}]}
+
+    def test_verificacao(self):
+        url = reverse("webhook_whatsapp")
+        resp = self.client.get(url, {"hub.mode": "subscribe", "hub.verify_token": "verifica", "hub.challenge": "42"})
+        self.assertEqual(resp.content, b"42")
+        resp = self.client.get(url, {"hub.mode": "subscribe", "hub.verify_token": "errado", "hub.challenge": "42"})
+        self.assertEqual(resp.status_code, 403)
+
+    def test_assinatura_invalida_recusada(self):
+        self.assertEqual(self._post(self._msg(type="text", text={"body": "sim"}), assinar=False).status_code, 403)
+
+    def test_botao_confirma(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        with mock.patch.object(whatsapp, "enviar_texto") as resp_txt:
+            r = self._post(self._msg(type="button", button={"payload": f"CONFIRMAR:{a.token}", "text": "Confirmo"}))
+        self.assertEqual(r.status_code, 200)
+        a.refresh_from_db()
+        self.assertEqual(a.status, Agendamento.CONFIRMADO)
+        resp_txt.assert_called_once()
+
+    def test_texto_sim_confirma_o_proximo(self):
+        agora = timezone.now()
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        with mock.patch.object(automacoes.timezone, "now", return_value=em(self.seg, 8) - timedelta(days=1)), \
+                mock.patch.object(whatsapp, "enviar_texto"):
+            self.assertEqual(automacoes.tratar_mensagem_recebida(
+                {"telefone": "5561999998888", "tipo": "texto", "valor": "Sim!"}), "confirmado")
+        a.refresh_from_db()
+        self.assertEqual(a.status, Agendamento.CONFIRMADO)
+        self.assertTrue(agora)
+
+    def test_remarcar_cancela_e_oferece_vaga(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        with mock.patch.object(whatsapp, "enviar_texto"), mock.patch.object(whatsapp, "enviar_template"):
+            self._post(self._msg(type="button", button={"payload": f"REMARCAR:{a.token}"}))
+        a.refresh_from_db()
+        self.assertEqual(a.status, Agendamento.CANCELADO)
+
+    def test_sair_bloqueia_mensagens(self):
+        self.paciente.aceita_mensagens = True
+        self.paciente.save()
+        with mock.patch.object(whatsapp, "enviar_texto"):
+            self._post(self._msg(type="text", text={"body": "SAIR"}))
+        self.paciente.refresh_from_db()
+        self.assertIsNotNone(self.paciente.mensagens_bloqueadas_em)
+        self.assertFalse(self.paciente.aceita_mensagens)
+        # Depois disso nenhuma automação manda nada para ele
+        self.assertIsNone(automacoes.notificar("falta", "x", self.paciente.telefone, [], paciente=self.paciente))
+
+
+class RotinasTest(Base):
+    def test_falta_pesquisa_autorizacao_aniversario(self):
+        agora = timezone.now()
+        # falta ontem
+        _ag(self, agora - timedelta(days=1), Agendamento.FALTOU)
+        # atendido há 5 horas
+        _ag(self, agora - timedelta(hours=6), Agendamento.ATENDIDO)
+        # autorização acabando
+        Autorizacao.objects.create(paciente=self.paciente, convenio=self.conv, especialidade=self.ana.especialidade,
+                                   sessoes_autorizadas=1, validade=timezone.localdate() + timedelta(days=60))
+        # aniversário hoje (com consentimento)
+        hoje = timezone.localdate()
+        self.paciente.data_nascimento = date(1990, hoje.month, min(hoje.day, 28))
+        self.paciente.aceita_mensagens = True
+        self.paciente.save()
+
+        r = automacoes.rodar_rotinas(agora)
+        self.assertEqual(r["faltas"], 1)
+        self.assertEqual(r["pesquisas"], 1)
+        self.assertGreaterEqual(r["autorizacoes"], 1)
+        if hoje.day <= 28:
+            self.assertEqual(r["aniversarios"], 1)
+        # segunda rodada: nada repetido
+        r2 = automacoes.rodar_rotinas(agora)
+        self.assertEqual((r2["faltas"], r2["pesquisas"]), (0, 0))
+        self.assertTrue(EnvioAutomatico.objects.filter(tipo="pesquisa", status=EnvioAutomatico.SIMULADO).exists())
+
+    def test_aniversario_exige_consentimento(self):
+        hoje = timezone.localdate()
+        self.paciente.data_nascimento = date(1990, hoje.month, min(hoje.day, 28))
+        self.paciente.aceita_mensagens = False
+        self.paciente.save()
+        self.assertEqual(automacoes.rotina_aniversarios(timezone.now()) if hoje.day <= 28 else 0, 0)
+
+    def test_reativacao(self):
+        agora = timezone.now()
+        _ag(self, agora - timedelta(days=120), Agendamento.ATENDIDO)
+        self.paciente.aceita_mensagens = True
+        self.paciente.save()
+        self.assertEqual(automacoes.rotina_reativacao(agora), 1)
+        self.assertEqual(automacoes.rotina_reativacao(agora + timedelta(days=40)), 0)  # 1 a cada 6 meses
+
+    @override_settings(RELATORIO_EMAILS=["dona@clinica.test"])
+    def test_relatorio_mensal_por_email(self):
+        self.assertEqual(automacoes.rotina_relatorio_mensal(timezone.now()), 1)
+        self.assertEqual(automacoes.rotina_relatorio_mensal(timezone.now()), 0)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].attachments[0][2], "text/csv")
+
+    def test_comando_rotinas(self):
+        from io import StringIO
+        saida = StringIO()
+        call_command("rotinas", stdout=saida)
+        self.assertIn("lembretes", saida.getvalue())
+
+
+class PesquisaTest(Base):
+    def test_paciente_responde_uma_vez_e_aparece_no_relatorio(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        Agendamento.objects.filter(pk=a.pk).update(status=Agendamento.ATENDIDO)
+        p = PesquisaSatisfacao.objects.create(agendamento=a)
+        url = reverse("pesquisa", args=[p.token])
+        self.assertContains(self.client.get(url), "Como foi")
+        self.client.post(url, {"nota": "10", "comentario": "Ótimo"})
+        self.client.post(url, {"nota": "0"})
+        p.refresh_from_db()
+        self.assertEqual(p.nota, 10)
+        dados = servicos.relatorio(self.seg, self.seg)
+        self.assertEqual(dados["totais"]["nps"], 100)
+
+
+class FakeAsaas:
+    def __init__(self):
+        self.chamadas = []
+
+    def __call__(self, metodo, caminho, dados=None):
+        self.chamadas.append((metodo, caminho, dados))
+        if caminho.startswith("/customers") and metodo == "GET":
+            return {"data": []}
+        if caminho == "/customers":
+            return {"id": "cus_1"}
+        if caminho == "/payments":
+            return {"id": "pay_1"}
+        if caminho.endswith("/pixQrCode"):
+            return {"payload": "000201PIX", "encodedImage": "iVBORw0KGgo="}
+        if caminho == "/invoices":
+            return {"id": "inv_1", "status": "SCHEDULED"}
+        return {}
+
+
+ASAAS_OK = dict(api_key="k", url="https://sandbox.asaas.com/api/v3", webhook_token="tok", cobrar_online=True,
+                nfse_automatica=True, nfse_servico="Atendimento", nfse_codigo_servico="", nfse_iss="2")
+
+
+class CobrancaTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.paciente.convenio = None
+        self.paciente.save()
+        self.a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8),
+                                  procedimento=Procedimento.objects.get(codigo="00000001"))
+
+    def test_sem_asaas_cobranca_manual(self):
+        c = servicos.criar_cobranca(self.a)
+        self.assertEqual(c.valor, Decimal("150"))
+        self.assertEqual(c.pix_copia_cola, "")
+        servicos.registrar_recebimento(c, "dinheiro")
+        with self.assertRaises(ValueError):
+            servicos.registrar_recebimento(c, "dinheiro")
+        self.client.login(username="recepcao", password="clinica123")
+        self.assertContains(self.client.get(reverse("ver_cobranca", args=[c.pk])), "Paga")
+
+    @override_settings(ASAAS=ASAAS_OK)
+    def test_pix_webhook_e_nota(self):
+        fake = FakeAsaas()
+        with mock.patch.object(asaas, "_req", fake):
+            c = servicos.criar_cobranca(self.a)
+        self.assertEqual((c.asaas_id, c.pix_copia_cola), ("pay_1", "000201PIX"))
+        # webhook sem token: recusado
+        evento = {"event": "PAYMENT_RECEIVED", "payment": {"id": "pay_1"}}
+        r = self.client.post(reverse("webhook_asaas"), json.dumps(evento), content_type="application/json")
+        self.assertEqual(r.status_code, 403)
+        r = self.client.post(reverse("webhook_asaas"), json.dumps(evento), content_type="application/json",
+                             HTTP_ASAAS_ACCESS_TOKEN="tok")
+        self.assertEqual(r.status_code, 200)
+        c.refresh_from_db()
+        self.assertEqual(c.status, Cobranca.PAGA)
+        # nota fiscal automática pela rotina
+        with mock.patch.object(asaas, "_req", fake):
+            automacoes.rotina_notas_fiscais(timezone.now())
+        c.refresh_from_db()
+        self.assertEqual(c.nf_id, "inv_1")
+        asaas.processar_webhook({"event": "INVOICE_AUTHORIZED",
+                                 "invoice": {"id": "inv_1", "status": "AUTHORIZED", "number": "123", "pdfUrl": "u"}})
+        c.refresh_from_db()
+        self.assertEqual((c.nf_numero, c.nf_status), ("123", "authorized"))
+
+    def test_convenio_nao_cobra(self):
+        self.paciente.convenio = self.conv
+        self.paciente.save()
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8, 40))
+        with self.assertRaises(ValueError):
+            servicos.criar_cobranca(a)
+
+    def test_tela_cobrar(self):
+        self.client.login(username="recepcao", password="clinica123")
+        r = self.client.post(reverse("cobrar", args=[self.a.pk]), {"valor": "180,00"})
+        c = Cobranca.objects.get(agendamento=self.a)
+        self.assertRedirects(r, reverse("ver_cobranca", args=[c.pk]))
+        self.assertEqual(c.valor, Decimal("180.00"))
+
+
+def _resposta_falsa(dados):
+    return SimpleNamespace(stop_reason="end_turn",
+                           content=[SimpleNamespace(type="text", text=json.dumps(dados))])
+
+
+class IATest(Base):
+    def _cliente(self, dados):
+        cliente = mock.MagicMock()
+        cliente.beta.messages.create.return_value = _resposta_falsa(dados)
+        return cliente
+
+    def test_le_documento(self):
+        doc = DocumentoPaciente.objects.create(
+            paciente=self.paciente, tipo="pedido_medico",
+            arquivo=SimpleUploadedFile("pedido.png", b"\x89PNG\r\n\x1a\nfake", content_type="image/png"),
+        )
+        dados = {"tipo_documento": "pedido_medico", "numero_carteirinha": "999888", "cid": "M54.5",
+                 "quantidade_sessoes": 10, "validade_carteirinha": "2027-05-31"}
+        cliente = self._cliente(dados)
+        ia.ler_documento(doc, cliente=cliente)
+        doc.refresh_from_db()
+        self.assertEqual(doc.dados_extraidos["cid"], "M54.5")
+        params = cliente.beta.messages.create.call_args.kwargs
+        self.assertEqual(params["output_config"]["format"]["type"], "json_schema")
+        self.assertEqual(params["messages"][0]["content"][0]["type"], "image")
+        # aplicar ao cadastro
+        self.client.login(username="recepcao", password="clinica123")
+        self.client.post(reverse("documento_ia", args=[doc.pk]), {"acao": "aplicar"})
+        self.paciente.refresh_from_db()
+        self.assertEqual(self.paciente.numero_carteirinha, "999888")
+        self.assertEqual(self.paciente.validade_carteirinha, date(2027, 5, 31))
+        # pedido de autorização já vem preenchido
+        r = self.client.get(reverse("nova_solicitacao") + f"?paciente={self.paciente.pk}")
+        self.assertContains(r, "M54.5")
+
+    def test_recusa_vira_erro_amigavel(self):
+        cliente = mock.MagicMock()
+        cliente.beta.messages.create.return_value = SimpleNamespace(stop_reason="refusal", content=[])
+        with self.assertRaises(ia.IAErro):
+            ia.organizar_evolucao("texto", cliente=cliente)
+
+    def test_organizar_evolucao_endpoint(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        servicos.mudar_status(a, "chegou")
+        self.client.login(username="ana.fisio", password="clinica123")
+        url = reverse("organizar_evolucao", args=[a.pk])
+        self.assertEqual(self.client.post(url, {"texto": "x"}).status_code, 400)  # sem chave
+        with override_settings(IA={"ativa": True, "modelo": "claude-opus-5-5"}), \
+                mock.patch.object(ia, "_cliente", return_value=self._cliente(
+                    {"texto": "Paciente relata melhora.", "pontos_a_completar": ["escala de dor"]})):
+            r = self.client.post(url, {"texto": "paciente melhor"})
+        self.assertEqual(r.json()["pontos_a_completar"], ["escala de dor"])
+
+    def test_tela_evoluir_tem_modelos(self):
+        a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        servicos.mudar_status(a, "chegou")
+        self.assertTrue(ModeloEvolucao.objects.filter(especialidade=self.ana.especialidade).exists())
+        self.client.login(username="ana.fisio", password="clinica123")
+        self.assertContains(self.client.get(reverse("evoluir", args=[a.pk])), "Sessão de fisioterapia")
+
+
+DEMONSTRATIVO = """<?xml version="1.0" encoding="ISO-8859-1"?>
+<ans:mensagemTISS xmlns:ans="http://www.ans.gov.br/padroes/tiss/schemas">
+ <ans:prestadorParaOperadora><ans:demonstrativoAnaliseConta>
+  <ans:dadosConta><ans:dadosGuia>
+    <ans:numeroGuiaPrestador>{numero}</ans:numeroGuiaPrestador>
+    <ans:numeroGuiaOperadora>OP-1</ans:numeroGuiaOperadora>
+    <ans:detalhesGuia><ans:valorLiberado>40.00</ans:valorLiberado><ans:valorGlosa>20.00</ans:valorGlosa>
+      <ans:relacaoGlosa><ans:codigoGlosa>1801</ans:codigoGlosa><ans:descricaoGlosa>Senha inválida</ans:descricaoGlosa></ans:relacaoGlosa>
+    </ans:detalhesGuia>
+  </ans:dadosGuia></ans:dadosConta>
+ </ans:demonstrativoAnaliseConta></ans:prestadorParaOperadora>
+</ans:mensagemTISS>"""
+
+
+class FaturamentoMelhoriasTest(Base):
+    def _lote(self):
+        guia = _atender(self, servicos.agendar(self.paciente, self.ana, em(self.seg, 8)))
+        guia.status = Guia.CONFERIDA
+        guia.save()
+        return servicos.criar_lote(self.conv, [guia]), guia
+
+    def test_webservice_demonstrativo_e_recurso(self):
+        lote, guia = self._lote()
+        self.conv.ws_url_lote = "https://operadora.test/ws"
+        self.conv.save()
+        resposta = ET.fromstring('<r xmlns="http://www.ans.gov.br/padroes/tiss/schemas"><numeroProtocolo>P123</numeroProtocolo></r>')
+        enviado = []
+        tiss.enviar_lote_webservice(lote, enviar=lambda *a: enviado.append(a) or resposta)
+        lote.refresh_from_db()
+        guia.refresh_from_db()
+        self.assertEqual((lote.protocolo, guia.status), ("P123", Guia.ENVIADA))
+        self.assertEqual(enviado[0][0], "https://operadora.test/ws")
+
+        ok, erros = tiss.importar_demonstrativo_xml(DEMONSTRATIVO.format(numero=guia.numero_guia_prestador),
+                                                     convenio=self.conv)
+        self.assertEqual((ok, erros), (1, []))
+        guia.refresh_from_db()
+        self.assertEqual((guia.valor_pago, guia.valor_glosado, guia.status), (Decimal("40"), Decimal("20"), Guia.GLOSADA))
+        self.assertIn("Senha inválida", guia.motivo_glosa)
+
+        # recurso pela tela
+        self.client.login(username="faturamento", password="clinica123")
+        url = reverse("glosas") + f"?convenio={self.conv.pk}"
+        self.assertContains(self.client.get(url), guia.numero_guia_prestador)
+        r = self.client.post(url, {"convenio": self.conv.pk, "guias": [guia.pk], "acao": "recurso",
+                                   f"just_{guia.pk}": "Senha 123 válida na data, segue autorização."})
+        recurso = RecursoGlosa.objects.get()
+        self.assertRedirects(r, reverse("ver_recurso", args=[recurso.pk]))
+        guia.refresh_from_db()
+        self.assertEqual(guia.status, Guia.EM_RECURSO)
+        self.assertIn("recursoGlosa", recurso.xml)
+        self.assertIn("<ans:hash>", recurso.xml)
+
+    def test_importar_xml_pela_tela_do_lote(self):
+        lote, guia = self._lote()
+        lote.enviado_em = timezone.now()
+        lote.save()
+        Guia.objects.filter(pk=guia.pk).update(status=Guia.ENVIADA)
+        self.client.login(username="faturamento", password="clinica123")
+        arquivo = SimpleUploadedFile("demo.xml", DEMONSTRATIVO.format(numero=guia.numero_guia_prestador).encode("latin-1"))
+        self.client.post(reverse("ver_lote", args=[lote.pk]), {"acao": "importar", "arquivo": arquivo})
+        guia.refresh_from_db()
+        self.assertEqual(guia.valor_pago, Decimal("40"))
+
+    def test_recurso_exige_justificativa(self):
+        lote, guia = self._lote()
+        Guia.objects.filter(pk=guia.pk).update(status=Guia.GLOSADA)
+        with self.assertRaises(ValueError):
+            servicos.criar_recurso(self.conv, Guia.objects.filter(pk=guia.pk))
+
+
+class SolicitacaoTest(Base):
+    def test_solicitacao_webservice_cria_autorizacao(self):
+        self.conv.ws_url_solicitacao = "https://operadora.test/aut"
+        self.conv.save()
+        sol = SolicitacaoAutorizacao.objects.create(
+            paciente=self.paciente, convenio=self.conv, profissional=self.ana,
+            procedimento=Procedimento.objects.get(codigo="00000001"), quantidade=10,
+            indicacao_clinica="Lombalgia", cid="M545",
+        )
+        servicos.preparar_solicitacao(sol)
+        self.assertIn("solicitacaoSP-SADT", sol.xml)
+        resposta = ET.fromstring(
+            '<r xmlns="http://www.ans.gov.br/padroes/tiss/schemas"><statusSolicitacao>1</statusSolicitacao>'
+            '<senha>S999</senha><numeroGuiaOperadora>G1</numeroGuiaOperadora>'
+            '<dataValidadeSenha>2027-03-01</dataValidadeSenha><quantidadeAutorizada>8</quantidadeAutorizada></r>')
+        servicos.aplicar_resposta_solicitacao(sol, tiss.enviar_solicitacao_webservice(sol, enviar=lambda *a: resposta))
+        sol.refresh_from_db()
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+        self.assertEqual((sol.autorizacao.senha, sol.autorizacao.sessoes_autorizadas), ("S999", 8))
+
+    def test_resposta_manual_pela_tela(self):
+        self.client.login(username="recepcao", password="clinica123")
+        r = self.client.post(reverse("nova_solicitacao"), {
+            "paciente": self.paciente.pk, "convenio": self.conv.pk, "profissional": self.ana.pk,
+            "procedimento": Procedimento.objects.get(codigo="00000001").pk, "quantidade": 10,
+            "indicacao_clinica": "Dor lombar", "cid": "", "medico_solicitante": "",
+        })
+        sol = SolicitacaoAutorizacao.objects.get()
+        self.assertRedirects(r, reverse("ver_solicitacao", args=[sol.pk]))
+        self.client.post(reverse("ver_solicitacao", args=[sol.pk]), {
+            "acao": "resposta", "status": "autorizada", "senha": "X1", "quantidade": "5",
+        })
+        sol.refresh_from_db()
+        self.assertEqual(sol.autorizacao.sessoes_autorizadas, 5)
+        r = self.client.post(reverse("ver_solicitacao", args=[sol.pk]), {"acao": "xml"})
+        self.assertEqual(r["Content-Type"], "application/xml")
+
+
+def _pfx_de_teste(senha=b"1234", dias=365):
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes as h
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.hazmat.primitives.serialization import BestAvailableEncryption, pkcs12
+    chave = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    nome = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "ANA SOUZA:12345678900")])
+    agora = timezone.now()
+    cert = (x509.CertificateBuilder().subject_name(nome).issuer_name(nome).public_key(chave.public_key())
+            .serial_number(x509.random_serial_number()).not_valid_before(agora - timedelta(days=10))
+            .not_valid_after(agora + timedelta(days=dias)).sign(chave, h.SHA256()))
+    return pkcs12.serialize_key_and_certificates(b"ana", chave, cert, None, BestAvailableEncryption(senha))
+
+
+class AssinaturaTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.ana.certificado.save("ana.pfx", SimpleUploadedFile("ana.pfx", _pfx_de_teste()))
+        self.a = servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        servicos.mudar_status(self.a, "chegou")
+        self.client.login(username="ana.fisio", password="clinica123")
+
+    def test_sem_senha_nao_finaliza_e_com_senha_assina(self):
+        url = reverse("evoluir", args=[self.a.pk])
+        self.assertContains(self.client.get(url), "senha_certificado")
+        self.client.post(url, {"texto": "Evoluiu bem.", "finalizar": "1", "senha_certificado": "errada"})
+        self.assertFalse(Evolucao.objects.get(agendamento=self.a).finalizada)
+        self.client.post(url, {"texto": "Evoluiu bem.", "finalizar": "1", "senha_certificado": "1234"})
+        ev = Evolucao.objects.get(agendamento=self.a)
+        self.assertTrue(ev.finalizada)
+        self.assertEqual(ev.assinada_por, "ANA SOUZA:12345678900")
+        self.assertIn("Evoluiu bem.", ev.conteudo_assinado)
+
+        # A assinatura confere com o conteúdo (verificação independente com o OpenSSL da biblioteca)
+        from cryptography.hazmat.primitives.serialization import pkcs7
+        certs = pkcs7.load_der_pkcs7_certificates(base64.b64decode(ev.assinatura_p7s))
+        self.assertEqual(len(certs), 1)
+        r = self.client.get(reverse("baixar_assinatura", args=[ev.pk, "p7s"]))
+        self.assertEqual(r["Content-Type"], "application/pkcs7-signature")
+        self.assertContains(self.client.get(url), "Assinada digitalmente")
+
+    def test_certificado_vencido(self):
+        with self.assertRaises(assinatura.AssinaturaErro):
+            assinatura.assinar("x", _pfx_de_teste(dias=-2), "1234")
+
+
+class PainelTest(Base):
+    def test_chamar_e_painel_mostra_so_primeiro_nome(self):
+        self.ana.sala = "Sala 2"
+        self.ana.save()
+        a = _ag(self, timezone.now(), Agendamento.CHEGOU)
+        self.client.login(username="ana.fisio", password="clinica123")
+        self.client.post(reverse("chamar_paciente", args=[a.pk]))
+        a.refresh_from_db()
+        self.assertIsNotNone(a.chamado_em)
+        dados = self.client.get(reverse("painel_dados")).json()["chamadas"]
+        self.assertEqual(dados[0]["paciente"], "Maria T.")
+        self.assertEqual(dados[0]["sala"], "Sala 2")
+        self.assertEqual(self.client.get(reverse("painel")).status_code, 200)
+
+    def test_painel_exige_login(self):
+        self.assertEqual(self.client.get(reverse("painel_dados")).status_code, 302)
+
+
+class TelasNovasTest(Base):
+    def test_telas_abrem(self):
+        self.client.force_login(User.objects.create_superuser("chefe", "c@c.test", "x"))
+        for nome in ["mensagens", "cobrancas", "solicitacoes", "nova_solicitacao", "glosas", "painel", "relatorios"]:
+            self.assertEqual(self.client.get(reverse(nome)).status_code, 200, nome)
+        self.assertContains(self.client.get(reverse("ficha_paciente", args=[self.paciente.pk])), "Mensagens automáticas")

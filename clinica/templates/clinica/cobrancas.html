@@ -1,0 +1,16 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Cobranças particulares</h1>
+<form method="get" class="filtros">
+  <select name="status"><option value="">Todas</option>{% for v, n in opcoes %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  <button class="botao pequeno">Ver</button>
+</form>
+<table class="tabela">
+<thead><tr><th>Criada</th><th>Paciente</th><th>Descrição</th><th>Valor</th><th>Situação</th><th>Nota</th></tr></thead>
+<tbody>
+{% for c in cobrancas %}
+<tr><td>{{ c.criada_em|date:"d/m H:i" }}</td><td>{{ c.paciente.nome }}</td><td><a href="{% url 'ver_cobranca' c.id %}">{{ c.descricao }}</a></td><td>R$ {{ c.valor }}</td>
+<td><span class="status {{ c.status }}">{{ c.get_status_display }}</span></td><td>{{ c.nf_numero|default:c.nf_status|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="6">Nenhuma cobrança.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

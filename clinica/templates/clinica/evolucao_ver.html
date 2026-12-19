@@ -5,6 +5,10 @@
 <div class="caixa">
 <p class="sub">Finalizada em {{ evolucao.finalizada_em|date:"d/m/Y H:i" }} por {{ evolucao.profissional.nome }}</p>
 <p class="texto">{{ evolucao.texto|linebreaksbr }}</p>
+{% if evolucao.assinatura_p7s %}
+<p class="aviso success">Assinada digitalmente (ICP-Brasil) por {{ evolucao.assinada_por }} em {{ evolucao.assinada_em|date:"d/m/Y H:i" }}.
+  Baixe <a href="{% url 'baixar_assinatura' evolucao.id 'txt' %}">o conteúdo</a> e <a href="{% url 'baixar_assinatura' evolucao.id 'p7s' %}">a assinatura (.p7s)</a> para conferir em validar.iti.gov.br.</p>
+{% endif %}
 <p>Procedimentos: {% for p in evolucao.procedimentos.all %}{{ p }}{% if not forloop.last %}; {% endif %}{% empty %}nenhum{% endfor %}</p>
 </div>
 {% endblock %}

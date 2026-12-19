@@ -6,6 +6,14 @@
 {{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}</p>
 {% if CLINICA.endereco %}<p>{{ CLINICA.endereco }}</p>{% endif %}
 <p class="sub">Guarde este link para confirmar ou cancelar depois:<br><a href="{{ link }}">{{ link }}</a></p>
+{% with c=agendamento.cobranca %}{% if c and c.status == "pendente" %}
+<div class="caixa pix">
+  <h2>Pagamento antecipado (opcional)</h2>
+  <p>Valor: <strong>R$ {{ c.valor }}</strong></p>
+  {% if c.pix_qrcode %}<img src="data:image/png;base64,{{ c.pix_qrcode }}" alt="QR Code Pix" width="220" height="220">{% endif %}
+  {% if c.pix_copia_cola %}<p class="sub">Pix copia e cola:</p><textarea readonly rows="3" onclick="this.select()">{{ c.pix_copia_cola }}</textarea>{% else %}<p class="sub">Você também pode pagar na recepção.</p>{% endif %}
+</div>
+{% endif %}{% endwith %}
 <p class="sub">Chegue 10 minutos antes e traga documento com foto{% if agendamento.convenio %} e a carteirinha do {{ agendamento.convenio }}{% endif %}.</p>
 </div>
 {% endblock %}

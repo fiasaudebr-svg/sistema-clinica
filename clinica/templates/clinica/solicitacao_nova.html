@@ -1,0 +1,9 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'solicitacoes' %}" class="voltar">← Pedidos</a>
+<h1>Novo pedido de autorização</h1>
+<form method="post" class="caixa estreita">{% csrf_token %}
+  {{ form.as_p }}
+  <button class="botao destaque">Salvar</button>
+</form>
+{% endblock %}

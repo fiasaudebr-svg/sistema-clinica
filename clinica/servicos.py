@@ -4,10 +4,7 @@ Regras de negócio do sistema, separadas das telas para ficarem fáceis de testa
 import csv
 import hashlib
 import io
-import json
 import logging
-import urllib.error
-import urllib.request
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -21,8 +18,8 @@ from django.utils import timezone
 from django.db.models import Count, Q
 
 from .models import (
-    Agendamento, Autorizacao, BloqueioAgenda, Evolucao, Guia, ItemGuia, ListaEspera, Lote,
-    Paciente, Profissional,
+    Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Evolucao, Guia, ItemGuia, ListaEspera, Lote,
+    Paciente, PesquisaSatisfacao, Profissional, RecursoGlosa, SolicitacaoAutorizacao,
 )
 
 log = logging.getLogger(__name__)
@@ -152,6 +149,10 @@ def salvar_paciente(dados):
         "convenio": dados.get("convenio"),
         "numero_carteirinha": dados.get("numero_carteirinha", ""),
     }
+    if "aceita_mensagens" in dados:
+        campos["aceita_mensagens"] = bool(dados.get("aceita_mensagens"))
+        if campos["aceita_mensagens"]:
+            campos["mensagens_bloqueadas_em"] = None  # aceitou de novo: volta a receber
     if dados.get("aceite_lgpd"):
         campos["consentimento_lgpd_em"] = timezone.now()
     paciente, _ = Paciente.objects.update_or_create(cpf=cpf, defaults=campos)
@@ -176,11 +177,9 @@ def mensagem_confirmacao(agendamento):
     )
 
 
-def telefone_internacional(telefone):
-    telefone = so_numeros(telefone)
-    if len(telefone) in (10, 11):
-        telefone = "55" + telefone
-    return telefone
+from .integracoes import whatsapp  # noqa: E402
+
+telefone_internacional = whatsapp.telefone_internacional
 
 
 def link_whatsapp_texto(telefone, texto):
@@ -198,51 +197,26 @@ def link_whatsapp(agendamento):
 # ---------------------------------------------------------------------------
 # Lembrete automático pelo WhatsApp (API oficial do WhatsApp Business)
 # ---------------------------------------------------------------------------
-class WhatsAppErro(Exception):
-    pass
+WhatsAppErro = whatsapp.WhatsAppErro
 
 
 def whatsapp_configurado():
-    w = settings.WHATSAPP
-    return bool(w["token"] and w["phone_number_id"] and w["template"])
+    return whatsapp.conta_configurada() and bool(whatsapp.template_de("lembrete"))
 
 
 def _enviar_whatsapp_api(agendamento):
-    """Envia o modelo (template) aprovado pela Meta com 4 variáveis."""
-    w = settings.WHATSAPP
+    """Envia o modelo de lembrete com 4 variáveis (e botões de resposta rápida, se o modelo tiver)."""
     local = timezone.localtime(agendamento.inicio)
-    variaveis = [
-        agendamento.paciente.nome.split()[0],
-        agendamento.profissional.nome,
-        f"{local:%d/%m} às {local:%H:%M}",
-        link_confirmacao(agendamento),
-    ]
-    corpo = {
-        "messaging_product": "whatsapp",
-        "to": telefone_internacional(agendamento.paciente.telefone),
-        "type": "template",
-        "template": {
-            "name": w["template"],
-            "language": {"code": w["idioma"]},
-            "components": [{
-                "type": "body",
-                "parameters": [{"type": "text", "text": v} for v in variaveis],
-            }],
-        },
-    }
-    req = urllib.request.Request(
-        f"https://graph.facebook.com/{w['versao_api']}/{w['phone_number_id']}/messages",
-        data=json.dumps(corpo).encode(),
-        headers={"Authorization": f"Bearer {w['token']}", "Content-Type": "application/json"},
-        method="POST",
+    botoes = None
+    if settings.WHATSAPP["template_botoes"]:
+        botoes = [f"CONFIRMAR:{agendamento.token}", f"REMARCAR:{agendamento.token}"]
+    return whatsapp.enviar_template(
+        agendamento.paciente.telefone,
+        whatsapp.template_de("lembrete"),
+        [agendamento.paciente.nome.split()[0], agendamento.profissional.nome,
+         f"{local:%d/%m} às {local:%H:%M}", link_confirmacao(agendamento)],
+        botoes=botoes,
     )
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            return json.loads(resp.read() or b"{}")
-    except urllib.error.HTTPError as erro:
-        raise WhatsAppErro(f"HTTP {erro.code}: {erro.read()[:300]!r}") from erro
-    except urllib.error.URLError as erro:
-        raise WhatsAppErro(str(erro)) from erro
 
 
 def agendamentos_para_lembrar(agora=None):
@@ -268,6 +242,8 @@ def enviar_lembretes(agora=None, simular=None, enviar=_enviar_whatsapp_api):
         simular = not whatsapp_configurado()
     enviados, falhas, simulados = [], [], []
     for ag in agendamentos_para_lembrar(agora):
+        if ag.paciente.mensagens_bloqueadas_em:
+            continue
         if simular:
             simulados.append(ag)
             continue
@@ -389,18 +365,37 @@ def mensagem_vaga(espera, agendamento=None):
 # Atendimento → Faturamento
 # ---------------------------------------------------------------------------
 @transaction.atomic
-def finalizar_evolucao(evolucao):
+def finalizar_evolucao(evolucao, senha_certificado=None):
     """
     Finaliza a evolução, marca o paciente como atendido e, se for convênio,
     já cria a guia no faturamento com os procedimentos realizados
     (é o equivalente à "importação" que hoje é feita no Konsist Faturamento).
+    Se o profissional tem certificado ICP-Brasil cadastrado, a evolução é assinada.
     """
     if evolucao.finalizada:
         raise ValueError("Essa evolução já foi finalizada.")
     if not evolucao.texto.strip():
         raise ValueError("Escreva a evolução antes de finalizar.")
 
-    evolucao.finalizada_em = timezone.now()
+    agora = timezone.now()
+    prof = evolucao.profissional
+    if prof.certificado:
+        from .integracoes import assinatura
+        if not senha_certificado:
+            raise ValueError("Digite a senha do seu certificado digital para assinar e finalizar.")
+        conteudo = assinatura.conteudo_canonico(evolucao, agora)
+        with prof.certificado.open("rb") as f:
+            pfx = f.read()
+        try:
+            p7s, titular = assinatura.assinar(conteudo, pfx, senha_certificado)
+        except assinatura.AssinaturaErro as erro:
+            raise ValueError(str(erro))
+        evolucao.conteudo_assinado = conteudo
+        evolucao.assinatura_p7s = p7s
+        evolucao.assinada_por = titular
+        evolucao.assinada_em = agora
+
+    evolucao.finalizada_em = agora
     evolucao.save()
 
     agendamento = evolucao.agendamento
@@ -589,7 +584,24 @@ def relatorio(inicio, fim):
         guias.filter(valor_glosado__gt=0).values("motivo_glosa")
         .annotate(qtd=Count("id")).order_by("-qtd")[:10]
     )
+    pesquisas = PesquisaSatisfacao.objects.filter(
+        agendamento__inicio__date__gte=inicio, agendamento__inicio__date__lte=fim, nota__isnull=False,
+    )
+    notas = list(pesquisas.values_list("nota", flat=True))
+    nps = None
+    if notas:
+        promotores = sum(1 for n in notas if n >= 9)
+        detratores = sum(1 for n in notas if n <= 6)
+        nps = round(100 * (promotores - detratores) / len(notas))
+    comentarios = list(pesquisas.exclude(comentario="").select_related("agendamento__profissional")
+                       .order_by("-respondida_em")[:10])
+    cobrancas = Cobranca.objects.filter(criada_em__date__gte=inicio, criada_em__date__lte=fim)
     totais = {
+        "particular_recebido": sum((c.valor for c in cobrancas if c.status == Cobranca.PAGA), Decimal(0)),
+        "particular_pendente": sum((c.valor for c in cobrancas if c.status == Cobranca.PENDENTE), Decimal(0)),
+        "pesquisas": len(notas),
+        "nota_media": round(sum(notas) / len(notas), 1) if notas else None,
+        "nps": nps,
         "agendamentos": ags.count(),
         "atendidos": ags.filter(status=Agendamento.ATENDIDO).count(),
         "faltas": ags.filter(status=Agendamento.FALTOU).count(),
@@ -599,7 +611,168 @@ def relatorio(inicio, fim):
         "espera": ListaEspera.objects.filter(resolvido_em__isnull=True).count(),
     }
     return {"por_profissional": por_prof, "por_convenio": por_conv, "glosas": list(glosas),
-            "totais": totais}
+            "totais": totais, "comentarios": comentarios}
+
+
+def relatorio_csv(dados):
+    """Planilha (CSV com ;) para abrir no Excel."""
+    saida = io.StringIO()
+    saida.write("\ufeff")
+    w = csv.writer(saida, delimiter=";")
+    br = lambda v: str(v).replace(".", ",")  # noqa: E731
+    w.writerow(["Profissional", "Agendamentos", "Atendidos", "Faltas", "% faltas",
+                "Cancelados", "Marcados online", "Média por dia"])
+    for l in dados["por_profissional"]:
+        w.writerow([l["nome"], l["total"], l["atendidos"], l["faltas"], br(l["taxa_faltas"]),
+                    l["cancelados"], l["online"], br(l["media_dia"])])
+    w.writerow([])
+    w.writerow(["Convênio", "Guias", "Faturado", "Pago", "Glosado", "% glosa", "A receber"])
+    for c in dados["por_convenio"]:
+        w.writerow([c["nome"], c["guias"]] + [br(f"{c[k]:.2f}") for k in ("faturado", "pago", "glosado")]
+                   + [br(c["taxa_glosa"]), br(f"{c['a_receber']:.2f}")])
+    t = dados["totais"]
+    w.writerow([])
+    w.writerow(["Particular recebido", br(f"{t['particular_recebido']:.2f}")])
+    w.writerow(["Particular pendente", br(f"{t['particular_pendente']:.2f}")])
+    if t["nps"] is not None:
+        w.writerow(["Pesquisas respondidas", t["pesquisas"]])
+        w.writerow(["Nota média", br(t["nota_media"])])
+        w.writerow(["NPS", t["nps"]])
+    return saida.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Cobrança de particulares (Pix / dinheiro / cartão)
+# ---------------------------------------------------------------------------
+def criar_cobranca(agendamento, valor=None):
+    """Cria (ou devolve) a cobrança de um atendimento particular. Gera Pix se o Asaas estiver ligado."""
+    from .integracoes import asaas
+    existente = Cobranca.objects.filter(agendamento=agendamento).first()
+    if existente:
+        return existente
+    if agendamento.convenio_id:
+        raise ValueError("Atendimento de convênio: a cobrança é pela guia, não pelo paciente.")
+    proc = agendamento.procedimento
+    if valor is None:
+        valor = proc.valor_particular if proc else Decimal(0)
+    if not valor:
+        raise ValueError("Informe o valor (o procedimento não tem valor particular cadastrado).")
+    local = timezone.localtime(agendamento.inicio)
+    cobranca = Cobranca.objects.create(
+        agendamento=agendamento, paciente=agendamento.paciente, valor=valor,
+        descricao=f"{proc.descricao if proc else 'Atendimento'} - {agendamento.profissional.nome} - {local:%d/%m/%Y %H:%M}",
+    )
+    if asaas.configurado():
+        try:
+            asaas.criar_pix(cobranca)
+        except asaas.AsaasErro as erro:
+            log.warning("Pix não gerado para a cobrança %s: %s", cobranca.pk, erro)
+    return cobranca
+
+
+def registrar_recebimento(cobranca, forma):
+    if cobranca.status == Cobranca.PAGA:
+        raise ValueError("Essa cobrança já está paga.")
+    cobranca.status = Cobranca.PAGA
+    cobranca.forma = forma
+    cobranca.pago_em = timezone.now()
+    cobranca.save(update_fields=["status", "forma", "pago_em"])
+    return cobranca
+
+
+# ---------------------------------------------------------------------------
+# Recurso de glosa
+# ---------------------------------------------------------------------------
+@transaction.atomic
+def criar_recurso(convenio, guias):
+    from .integracoes import tiss
+    guias = list(guias)
+    if not guias:
+        raise ValueError("Selecione pelo menos uma guia glosada.")
+    for g in guias:
+        if g.convenio_id != convenio.id or g.status != Guia.GLOSADA:
+            raise ValueError(f"A guia {g.numero_guia_prestador} não é uma guia glosada deste convênio.")
+        if not g.justificativa_recurso.strip():
+            raise ValueError(f"Escreva a justificativa da guia {g.numero_guia_prestador}.")
+    ultimo = convenio.recursos.order_by("-numero").first()
+    recurso = RecursoGlosa.objects.create(convenio=convenio, numero=(ultimo.numero + 1) if ultimo else 1)
+    for g in guias:
+        g.recurso = recurso
+        g.status = Guia.EM_RECURSO
+        g.save(update_fields=["recurso", "status"])
+    recurso.xml = tiss.gerar_xml_recurso(recurso)
+    recurso.save(update_fields=["xml"])
+    return recurso
+
+
+# ---------------------------------------------------------------------------
+# Solicitação de autorização
+# ---------------------------------------------------------------------------
+def preparar_solicitacao(sol):
+    from .integracoes import tiss
+    if not sol.paciente.numero_carteirinha:
+        raise ValueError("O paciente não tem número de carteirinha cadastrado.")
+    sol.xml = tiss.gerar_xml_solicitacao(sol)
+    sol.save(update_fields=["xml"])
+    return sol
+
+
+def aplicar_resposta_solicitacao(sol, resposta):
+    """Grava a resposta da operadora e, se autorizada, já cria a autorização com senha e sessões."""
+    sol.status = resposta["status"]
+    sol.protocolo = resposta.get("protocolo", "") or sol.protocolo
+    sol.resposta = "\n".join(resposta.get("mensagens", []))[:2000]
+    if sol.status == SolicitacaoAutorizacao.AUTORIZADA and sol.autorizacao_id is None:
+        validade = None
+        if resposta.get("validade"):
+            try:
+                validade = datetime.strptime(resposta["validade"][:10], "%Y-%m-%d").date()
+            except ValueError:
+                validade = None
+        qtd = int(resposta["quantidade"]) if str(resposta.get("quantidade") or "").isdigit() else sol.quantidade
+        sol.autorizacao = Autorizacao.objects.create(
+            paciente=sol.paciente, convenio=sol.convenio, especialidade=sol.profissional.especialidade,
+            senha=resposta.get("senha", ""), numero_guia_operadora=resposta.get("numero_guia_operadora", ""),
+            validade=validade, sessoes_autorizadas=qtd,
+            observacoes=f"Criada pela solicitação {sol.pk}",
+        )
+    sol.save()
+    return sol
+
+
+# ---------------------------------------------------------------------------
+# Painel de chamada
+# ---------------------------------------------------------------------------
+def chamar_paciente(agendamento):
+    if agendamento.status != Agendamento.CHEGOU:
+        raise ValueError("Só dá para chamar quem já chegou.")
+    agendamento.chamado_em = timezone.now()
+    agendamento.save(update_fields=["chamado_em"])
+    return agendamento
+
+
+def nome_para_painel(nome):
+    """Privacidade: no painel aparece só o primeiro nome e a inicial do último."""
+    partes = nome.split()
+    if len(partes) == 1:
+        return partes[0]
+    return f"{partes[0]} {partes[-1][0]}."
+
+
+def chamadas_do_painel(limite=6):
+    hoje = timezone.localdate()
+    chamadas = (
+        Agendamento.objects.filter(chamado_em__date=hoje)
+        .select_related("paciente", "profissional").order_by("-chamado_em")[:limite]
+    )
+    return [{
+        "id": a.pk,
+        "chamado_em": a.chamado_em.isoformat(),
+        "hora": timezone.localtime(a.chamado_em).strftime("%H:%M"),
+        "paciente": nome_para_painel(a.paciente.nome),
+        "profissional": a.profissional.nome,
+        "sala": a.profissional.sala or "",
+    } for a in chamadas]
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,14 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'glosas' %}" class="voltar">← Glosas</a>
+<h1>Recurso de glosa {{ recurso.numero }} · {{ recurso.convenio }}</h1>
+<table class="tabela">
+<thead><tr><th>Guia</th><th>Paciente</th><th>Glosado</th><th>Justificativa</th></tr></thead>
+<tbody>{% for g in guias %}<tr><td>{{ g.numero_guia_prestador }}</td><td>{{ g.paciente.nome }}</td><td>R$ {{ g.valor_glosado|floatformat:2 }}</td><td>{{ g.justificativa_recurso }}</td></tr>{% endfor %}</tbody>
+</table>
+<form method="post" class="acoes">{% csrf_token %}<button class="botao" name="acao" value="xml">Baixar XML do recurso</button></form>
+{% if recurso.enviado_em %}<p>Enviado em {{ recurso.enviado_em|date:"d/m/Y H:i" }}{% if recurso.protocolo %} · protocolo {{ recurso.protocolo }}{% endif %}</p>
+{% else %}<form method="post" class="caixa">{% csrf_token %}<input type="hidden" name="acao" value="enviado">
+  <label>Protocolo do portal <input name="protocolo"></label> <button class="botao destaque">Marcar como enviado</button></form>{% endif %}
+<p class="sub">Quando a operadora responder, registre o valor recuperado no lote de cada guia (Faturamento → lote → Retorno).</p>
+{% endblock %}

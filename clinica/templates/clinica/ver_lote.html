@@ -8,6 +8,12 @@
 {% if lote.enviado_em %}
   <p>Enviado em {{ lote.enviado_em|date:"d/m/Y H:i" }}{% if lote.protocolo %} · protocolo {{ lote.protocolo }}{% endif %}</p>
 {% else %}
+{% if lote.convenio.ws_url_lote %}
+<form method="post" class="caixa">{% csrf_token %}<input type="hidden" name="acao" value="webservice">
+  <p>Este convênio tem webservice TISS cadastrado.</p>
+  <button class="botao destaque" onclick="return confirm('Enviar o lote para a operadora agora?')">Enviar pelo webservice</button>
+</form>
+{% endif %}
 <form method="post" class="caixa">{% csrf_token %}<input type="hidden" name="acao" value="enviado">
   <label>Protocolo recebido no portal <input name="protocolo"></label>
   <button class="botao destaque">Marcar como enviado</button>
@@ -45,8 +51,8 @@
 {% if lote.enviado_em %}
 <form method="post" enctype="multipart/form-data" class="caixa">{% csrf_token %}
   <input type="hidden" name="acao" value="importar">
-  <h3>Importar demonstrativo (CSV)</h3>
-  <p class="sub">Se o portal do convênio exporta o demonstrativo em planilha, salve como CSV com as colunas: <code>guia;valor pago;valor glosado;motivo</code>. A guia pode ser o número da clínica ou o da operadora.</p>
+  <h3>Importar demonstrativo (XML TISS ou CSV)</h3>
+  <p class="sub">O melhor é o <strong>XML do demonstrativo de análise de conta</strong> que o portal da operadora disponibiliza: o sistema lê pago, glosa e motivo de cada guia. Se o portal só exporta planilha, salve como CSV com as colunas: <code>guia;valor pago;valor glosado;motivo</code>. A guia pode ser o número da clínica ou o da operadora.</p>
   {{ importar_form.arquivo }}
   <button class="botao">Importar</button>
 </form>

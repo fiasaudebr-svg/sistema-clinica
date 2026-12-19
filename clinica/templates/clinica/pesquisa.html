@@ -1,0 +1,18 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="caixa estreita">
+{% if pesquisa.respondida_em %}
+  <h1>Obrigado! 💙</h1>
+  <p>Sua resposta ajuda a {{ CLINICA.nome }} a melhorar.</p>
+{% else %}
+  <h1>Como foi o seu atendimento?</h1>
+  <p class="sub">{{ pesquisa.agendamento.profissional.nome }} · {{ pesquisa.agendamento.inicio|date:"d/m/Y" }}</p>
+  <form method="post">{% csrf_token %}
+    <p>De 0 a 10, quanto você recomendaria a clínica para um amigo ou familiar?</p>
+    <div class="notas">{% for n in notas %}<label><input type="radio" name="nota" value="{{ n }}" required><span>{{ n }}</span></label>{% endfor %}</div>
+    <p><label>Quer contar algo? (opcional)<br><textarea name="comentario" rows="4" maxlength="2000"></textarea></label></p>
+    <button class="botao destaque">Enviar</button>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

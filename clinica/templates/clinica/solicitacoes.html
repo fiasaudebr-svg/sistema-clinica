@@ -1,0 +1,12 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Pedidos de autorização</h1>
+<p><a class="botao" href="{% url 'nova_solicitacao' %}">+ Novo pedido</a></p>
+<table class="tabela">
+<thead><tr><th>Criado</th><th>Paciente</th><th>Convênio</th><th>Procedimento</th><th>Sessões</th><th>Situação</th></tr></thead>
+<tbody>
+{% for s in solicitacoes %}
+<tr><td><a href="{% url 'ver_solicitacao' s.id %}">{{ s.criada_em|date:"d/m/Y" }}</a></td><td>{{ s.paciente.nome }}</td><td>{{ s.convenio }}</td><td>{{ s.procedimento }}</td><td>{{ s.quantidade }}</td><td><span class="status {{ s.status }}">{{ s.get_status_display }}</span></td></tr>
+{% empty %}<tr><td colspan="6">Nenhum pedido.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

@@ -1,6 +1,7 @@
 {% extends "clinica/base.html" %}
 {% block conteudo %}
 <h1>Meus atendimentos de hoje</h1>
+{% if not profissional.sala %}<p class="sub">Dica: cadastre a sua sala em Cadastros → Profissionais para ela aparecer no painel de chamada.</p>{% endif %}
 {% if pendentes %}
 <div class="aviso warning">Evoluções pendentes de dias anteriores:
   {% for a in pendentes %}<a href="{% url 'evoluir' a.id %}">{{ a.paciente.nome }} ({{ a.inicio|date:"d/m" }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}
@@ -15,7 +16,8 @@
   <td>{{ a.paciente.nome }}</td>
   <td>{{ a.convenio|default:"Particular" }}</td>
   <td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td>
-  <td>{% if a.status == "chegou" %}<a class="botao pequeno destaque" href="{% url 'evoluir' a.id %}">Evoluir</a>{% elif a.status == "atendido" %}<a href="{% url 'evoluir' a.id %}">Ver</a>{% endif %}</td>
+  <td>{% if a.status == "chegou" %}<form method="post" action="{% url 'chamar_paciente' a.id %}" class="inline">{% csrf_token %}<button class="botao pequeno">{% if a.chamado_em %}Chamar de novo{% else %}Chamar no painel{% endif %}</button></form>
+    <a class="botao pequeno destaque" href="{% url 'evoluir' a.id %}">Evoluir</a>{% elif a.status == "atendido" %}<a href="{% url 'evoluir' a.id %}">Ver</a>{% endif %}</td>
 </tr>
 {% empty %}<tr><td colspan="5">Nenhum paciente hoje.</td></tr>{% endfor %}
 </tbody>
