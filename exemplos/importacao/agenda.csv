@@ -1,0 +1,4 @@
+Cód. paciente;Profissional;Data;Hora;Situação;Procedimento
+1001;Dra. Paula Exemplo;02/12/2026;08:00;Atendido;50000470
+1001;Dra. Paula Exemplo;09/12/2026;08:00;Faltou;50000470
+1002;Dra. Paula Exemplo;05/01/2027;14:00;Agendado;

@@ -23,6 +23,9 @@ from django.utils import timezone
 # 1. Cadastros
 # ---------------------------------------------------------------------------
 class Convenio(models.Model):
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     nome = models.CharField(max_length=120)
     registro_ans = models.CharField("registro ANS da operadora", max_length=20, blank=True)
     codigo_prestador = models.CharField(
@@ -72,6 +75,9 @@ class Profissional(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         help_text="Login que o profissional usa para evoluir os pacientes.",
     )
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     nome = models.CharField(max_length=120)
     especialidade = models.ForeignKey(Especialidade, on_delete=models.PROTECT)
     conselho = models.CharField(max_length=20, help_text="Ex.: CRM, CREFITO, CRP, CRFa, CRN")
@@ -98,6 +104,9 @@ class Profissional(models.Model):
 
 
 class Procedimento(models.Model):
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     codigo = models.CharField("código TUSS", max_length=20)
     descricao = models.CharField("descrição", max_length=200)
     especialidade = models.ForeignKey(Especialidade, on_delete=models.SET_NULL, null=True, blank=True)
@@ -180,11 +189,15 @@ class BloqueioAgenda(models.Model):
 class Paciente(models.Model):
     SEXO = [("M", "Masculino"), ("F", "Feminino"), ("I", "Prefiro não informar")]
 
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     nome = models.CharField(max_length=150)
-    cpf = models.CharField("CPF", max_length=11, unique=True, help_text="Só números.")
-    data_nascimento = models.DateField("data de nascimento")
+    # CPF e nascimento podem faltar em cadastros trazidos do sistema anterior (ex.: crianças).
+    cpf = models.CharField("CPF", max_length=11, unique=True, null=True, blank=True, help_text="Só números.")
+    data_nascimento = models.DateField("data de nascimento", null=True, blank=True)
     sexo = models.CharField(max_length=1, choices=SEXO, blank=True)
-    telefone = models.CharField("celular (WhatsApp)", max_length=20)
+    telefone = models.CharField("celular (WhatsApp)", max_length=20, blank=True)
     email = models.EmailField("e-mail", blank=True)
     convenio = models.ForeignKey(Convenio, on_delete=models.SET_NULL, null=True, blank=True)
     numero_carteirinha = models.CharField("nº da carteirinha", max_length=30, blank=True)
@@ -213,9 +226,13 @@ class Paciente(models.Model):
     def primeiro_nome(self):
         return self.nome.split()[0] if self.nome else ""
 
+    def save(self, *args, **kwargs):
+        self.cpf = (self.cpf or "").strip() or None  # vários sem CPF não conflitam
+        super().save(*args, **kwargs)
+
     @property
     def cpf_formatado(self):
-        c = self.cpf
+        c = self.cpf or ""
         return f"{c[:3]}.{c[3:6]}.{c[6:9]}-{c[9:]}" if len(c) == 11 else c
 
 
@@ -270,9 +287,13 @@ class Agendamento(models.Model):
         (FALTOU, "Faltou"),
         (CANCELADO, "Cancelado"),
     ]
-    ORIGEM = [("online", "Agendamento online"), ("recepcao", "Recepção")]
+    ORIGEM = [("online", "Agendamento online"), ("recepcao", "Recepção"),
+              ("importado", "Trazido do sistema anterior")]
 
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="agendamentos")
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     profissional = models.ForeignKey(Profissional, on_delete=models.PROTECT, related_name="agendamentos")
     procedimento = models.ForeignKey(Procedimento, on_delete=models.SET_NULL, null=True, blank=True)
     convenio = models.ForeignKey(
@@ -324,6 +345,9 @@ class Autorizacao(models.Model):
     Cada atendimento finalizado consome uma sessão e a guia já sai com a senha.
     """
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="autorizacoes")
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT)
     especialidade = models.ForeignKey(
         Especialidade, on_delete=models.PROTECT,
@@ -441,6 +465,9 @@ class Evolucao(models.Model):
     Depois de finalizada, não pode mais ser alterada (é parte do prontuário).
     """
     agendamento = models.OneToOneField(Agendamento, on_delete=models.PROTECT, related_name="evolucao")
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
+    )
     profissional = models.ForeignKey(Profissional, on_delete=models.PROTECT)
     texto = models.TextField()
     procedimentos = models.ManyToManyField(Procedimento, blank=True)
@@ -507,6 +534,9 @@ class Guia(models.Model):
 
     agendamento = models.OneToOneField(
         Agendamento, on_delete=models.PROTECT, null=True, blank=True, related_name="guia",
+    )
+    codigo_origem = models.CharField(
+        "código no sistema anterior", max_length=60, blank=True, db_index=True, editable=False,
     )
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT)
     convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT)

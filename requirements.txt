@@ -8,5 +8,7 @@ gunicorn>=23; sys_platform != "win32"
 # Para validar o XML com o XSD oficial da ANS:
 lxml>=5
 cryptography>=43
+# Ler planilhas do Excel na importação do sistema anterior
+openpyxl>=3.1
 # Leitura de documentos e organização da evolução com IA (opcional: só usa com ANTHROPIC_API_KEY)
 anthropic>=2.23

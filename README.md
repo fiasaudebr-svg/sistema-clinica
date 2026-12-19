@@ -92,6 +92,15 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 - O profissional clica *Chamar no painel*; aparece "Maria E. · Sala 2" e o nome é falado (clique *Ativar som* uma vez)
 - Só primeiro nome + inicial, por privacidade
 
+**Trazer os dados do sistema anterior** — menu *Importar* (só administrador) ou `python manage.py importar_backup`
+- Aceita planilhas `.xlsx` (uma por assunto ou uma com várias abas), `.csv` e `.zip` com tudo junto
+- Pacientes, profissionais, convênios, procedimentos/valores, autorizações, agenda, prontuário (evoluções),
+  guias (com pago/glosa) e documentos (`documentos/<código ou CPF do paciente>/arquivo.pdf` dentro do .zip)
+- Reconhece sozinho o tipo de cada planilha e as colunas, mesmo com nomes diferentes ("Dt. Nasc.", "Nº Guia"...)
+- **Sempre simula primeiro**: mostra o que vai criar, as colunas entendidas e as linhas com problema
+- Pode repetir: o que já existe é atualizado, não duplicado. Exemplos fictícios em `exemplos/importacao/`
+- Pacientes sem CPF são aceitos; quando marcarem online com CPF, o cadastro antigo é completado
+
 **Backup** — `python manage.py backup`
 - Banco + documentos num único arquivo, criptografado se `BACKUP_CHAVE` estiver no `.env`
 
@@ -127,7 +136,8 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (65 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (74 testes) |
+| `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
 | `python manage.py enviar_lembretes --simular` | Mostra quem receberia o lembrete do WhatsApp |
 | `python manage.py backup` | Cópia do banco + documentos em `backups/` |

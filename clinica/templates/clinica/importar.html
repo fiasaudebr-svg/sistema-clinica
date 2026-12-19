@@ -1,0 +1,107 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Trazer dados do sistema anterior</h1>
+
+{% if relatorio %}
+  {% if relatorio.simulacao %}
+  <div class="aviso warning"><strong>Simulação:</strong> nada foi gravado ainda. Confira os números e as colunas reconhecidas.
+    Se estiver tudo certo, clique em <strong>Importar de verdade</strong> no fim da página.</div>
+  {% else %}
+  <div class="aviso success"><strong>Pronto!</strong> Os dados foram gravados. Pode importar de novo sem medo: o que já existe é atualizado, não duplicado.</div>
+  {% endif %}
+
+  {% for a in relatorio.avisos %}<div class="aviso warning">{{ a }}</div>{% endfor %}
+
+  <form method="post">{% csrf_token %}
+  {% for t in relatorio.tabelas %}
+  <div class="caixa importacao">
+    <h3>{{ t.nome }}</h3>
+    <p>
+      {% if pendente and t.tipo != "documentos" %}
+      <label class="inline">É uma planilha de
+        <select name="tipo::{{ t.nome }}">
+          {% if not t.tipo %}<option value="">— escolha —</option>{% endif %}
+          {% for k, n in tipos %}<option value="{{ k }}" {% if k == t.tipo %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></label>
+      {% else %}<strong>{{ t.nome_tipo }}</strong>{% endif %}
+    </p>
+    {% if t.tipo %}
+    <div class="numeros">
+      <div class="numero"><span>Novos</span><strong>{{ t.criados }}</strong></div>
+      <div class="numero"><span>Atualizados</span><strong>{{ t.atualizados }}</strong></div>
+      <div class="numero"><span>Já existiam iguais</span><strong>{{ t.iguais }}</strong></div>
+      <div class="numero"><span>Com problema</span><strong>{{ t.erros|length }}</strong></div>
+    </div>
+    {% endif %}
+    {% if t.colunas %}
+      <details><summary>Colunas reconhecidas ({{ t.colunas|length }}){% if t.nao_usadas %} · {{ t.nao_usadas|length }} ignorada(s){% endif %}</summary>
+        <ul>{% for campo, coluna in t.colunas.items %}<li><code>{{ coluna }}</code> → {{ campo }}</li>{% endfor %}</ul>
+        {% if t.nao_usadas %}<p class="sub">Ignoradas: {% for c in t.nao_usadas %}<code>{{ c }}</code> {% endfor %}</p>{% endif %}
+      </details>
+    {% endif %}
+    {% if t.avisos %}<details><summary>{{ t.avisos|length }} aviso(s)</summary><ul>{% for a in t.avisos|slice:":100" %}<li>{{ a }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if t.erros %}
+      <details {% if t.erros|length < 15 %}open{% endif %}><summary class="erro">{{ t.erros|length }} linha(s) com problema</summary>
+        <ul>{% for linha, msg in t.erros|slice:":200" %}<li>Linha {{ linha }}: {{ msg }}</li>{% endfor %}</ul>
+        {% if t.erros|length > 200 %}<p class="sub">… e mais {{ t.erros|length|add:"-200" }}.</p>{% endif %}
+      </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% if relatorio.criados_automaticamente %}
+  <div class="caixa">
+    <h3>Criados automaticamente (complete em Cadastros)</h3>
+    {% for tipo, nomes in relatorio.criados_automaticamente.items %}
+      <p><strong>{{ tipo }}:</strong> {{ nomes|slice:":40"|join:", " }}{% if nomes|length > 40 %} … (+{{ nomes|length|add:"-40" }}){% endif %}</p>
+    {% endfor %}
+    <p class="sub">Profissionais criados assim ficam sem conselho/CBO e fora do agendamento online até você completar.</p>
+  </div>
+  {% endif %}
+
+  {% if pendente %}
+  <div class="acoes">
+    <button class="botao secundario" name="acao" value="simular">Simular de novo (com os tipos escolhidos)</button>
+    <button class="botao destaque" name="acao" value="importar" onclick="return confirm('Gravar estes dados no sistema? Faça um backup antes se já houver dados reais.')">Importar de verdade</button>
+    <button class="botao secundario" name="acao" value="descartar">Descartar arquivos</button>
+  </div>
+  {% endif %}
+  </form>
+  {% if not pendente %}<p><a class="botao" href="{% url 'importar_dados' %}">Importar mais arquivos</a></p>{% endif %}
+
+{% else %}
+  <div class="caixa">
+    <p>Envie as planilhas exportadas do sistema antigo: <strong>.xlsx</strong> (Excel), <strong>.csv</strong> ou um <strong>.zip</strong> com tudo.
+      Pode mandar vários arquivos de uma vez, ou uma planilha com uma aba para cada assunto.</p>
+    <ol>
+      <li>O sistema descobre sozinho o que é cada planilha (pelo nome do arquivo/aba e pelas colunas).</li>
+      <li>Primeiro ele <strong>simula</strong>: mostra quantos registros vai criar, quais colunas entendeu e quais linhas têm problema. Nada é gravado.</li>
+      <li>Se estiver certo, você clica em <strong>Importar de verdade</strong>.</li>
+    </ol>
+    {% if pendente_anterior %}<p class="aviso warning">Há arquivos enviados antes e ainda não importados. Enviar novos descarta os anteriores.</p>{% endif %}
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <input type="file" name="arquivos" multiple accept=".csv,.xlsx,.xlsm,.zip,.txt" required>
+      <button class="botao destaque" name="acao" value="enviar">Enviar e simular</button>
+    </form>
+  </div>
+
+  <h2>Como as planilhas devem estar</h2>
+  <p class="sub">Os nomes das colunas não precisam ser exatos ("Dt. Nascimento", "Nascimento" e "data_nasc" funcionam).
+    A ordem recomendada é a da lista; num .zip a ordem é feita sozinha. Baixe o modelo para ver os nomes sugeridos.</p>
+  <table class="tabela">
+    <thead><tr><th>Planilha</th><th>Colunas</th><th></th></tr></thead>
+    <tbody>
+    {% for nome, cols, k in colunas %}
+      <tr><td>{{ nome }}</td><td><small>{{ cols|join:", " }}</small></td><td><a href="{% url 'modelo_planilha' k %}">modelo</a></td></tr>
+    {% endfor %}
+      <tr><td>Documentos</td><td colspan="2"><small>Dentro do .zip: pasta <code>documentos/&lt;código ou CPF do paciente&gt;/arquivos</code> (PDF, fotos…)</small></td></tr>
+    </tbody>
+  </table>
+  <ul class="sub">
+    <li>Para ligar agenda, prontuário e guias ao paciente certo, use o <strong>código do paciente no sistema antigo</strong> (ou o CPF). Só o nome também funciona, se não houver homônimos.</li>
+    <li>Convênios, profissionais e procedimentos que aparecerem e ainda não existirem são criados sozinhos e listados para você completar.</li>
+    <li>Evoluções importadas entram como finalizadas (prontuário não muda mais).</li>
+    <li>Guias antigas entram como já enviadas/pagas/glosadas, sem ir para a fila de faturamento, a não ser que o status diga "pendente".</li>
+  </ul>
+{% endif %}
+{% endblock %}

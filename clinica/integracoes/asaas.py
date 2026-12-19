@@ -45,6 +45,8 @@ def _req(metodo, caminho, dados=None):
 
 def cliente_para(paciente, req=None):
     req = req or _req
+    if not paciente.cpf:
+        raise AsaasErro("Para gerar Pix, cadastre o CPF do paciente.")
     achados = req("GET", "/customers?" + urllib.parse.urlencode({"cpfCnpj": paciente.cpf})).get("data", [])
     if achados:
         return achados[0]["id"]

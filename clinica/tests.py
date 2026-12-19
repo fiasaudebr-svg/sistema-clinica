@@ -917,3 +917,205 @@ class TelasNovasTest(Base):
         for nome in ["mensagens", "cobrancas", "solicitacoes", "nova_solicitacao", "glosas", "painel", "relatorios"]:
             self.assertEqual(self.client.get(reverse(nome)).status_code, 200, nome)
         self.assertContains(self.client.get(reverse("ficha_paciente", args=[self.paciente.pk])), "Mensagens automáticas")
+
+
+# ===========================================================================
+# Importação do sistema anterior
+# ===========================================================================
+import io as _io
+import zipfile as _zipfile
+
+from . import importacao
+
+
+def _xlsx(abas):
+    import openpyxl
+    livro = openpyxl.Workbook()
+    livro.remove(livro.active)
+    for nome, linhas in abas.items():
+        aba = livro.create_sheet(nome)
+        for l in linhas:
+            aba.append(l)
+    saida = _io.BytesIO()
+    livro.save(saida)
+    return saida.getvalue()
+
+
+PACIENTES_CSV = (
+    "Cód. Paciente;Nome do Paciente;CPF;Dt. Nascimento;Sexo;Celular;Convênio;Matrícula\n"
+    "101;José da Conceição;390.533.447-05;05/03/1980;Masculino;(61) 99999-1111;Saúde Total;ABC123\n"
+    "102;Ana Clara Menor;;12/08/2015;F;61 98888-2222;Particular;\n"
+    "103;Paulo Zero;1234567890;01/01/1970;M;61977773333;Saúde Total;X9\n"
+    ";;;;;;;\n"
+    "104;Sem Data;;;M;6133334444;;\n"
+).encode("cp1252")
+
+
+class ImportacaoTest(Base):
+    def _importar(self, arquivos, simular=False, tipos=None):
+        pacote = importacao.Pacote()
+        for nome, dados in arquivos:
+            importacao.ler_arquivo(nome, dados, pacote)
+        return importacao.importar(pacote, simular=simular, tipos=tipos)
+
+    def test_leitura_de_formatos(self):
+        self.assertEqual(importacao.ler_data("05/03/1980"), date(1980, 3, 5))
+        self.assertEqual(importacao.ler_data("1980-03-05"), date(1980, 3, 5))
+        self.assertEqual(importacao.ler_data(datetime(1980, 3, 5, 0, 0)), date(1980, 3, 5))
+        self.assertEqual(importacao.ler_valor("R$ 1.234,56"), Decimal("1234.56"))
+        self.assertEqual(importacao.ler_valor("150.00"), Decimal("150.00"))
+        self.assertEqual(importacao.ler_hora(0.5), time(12, 0))
+        self.assertEqual(importacao.ler_hora("14h30"), time(14, 30))
+        dt = importacao.ler_data_hora("25/03/2024 14:30")
+        self.assertEqual(timezone.localtime(dt).strftime("%d/%m/%Y %H:%M"), "25/03/2024 14:30")
+
+    def test_simulacao_nao_grava(self):
+        antes = Paciente.objects.count()
+        rel = self._importar([("pacientes.csv", PACIENTES_CSV)], simular=True)
+        self.assertEqual(rel.tabelas[0].criados, 4)
+        self.assertEqual(Paciente.objects.count(), antes)
+        self.assertFalse(Convenio.objects.filter(nome="Saúde Total").exists())
+
+    def test_pacientes_e_reimportacao_sem_duplicar(self):
+        rel = self._importar([("Pacientes.csv", PACIENTES_CSV)])
+        t = rel.tabelas[0]
+        self.assertEqual((t.tipo, t.criados, len(t.erros)), ("pacientes", 4, 0), rel.texto())
+        jose = Paciente.objects.get(codigo_origem="101")
+        self.assertEqual((jose.cpf, jose.telefone, jose.sexo), ("39053344705", "61999991111", "M"))
+        self.assertEqual(jose.convenio.nome, "Saúde Total")
+        self.assertEqual(jose.numero_carteirinha, "ABC123")
+        crianca = Paciente.objects.get(codigo_origem="102")
+        self.assertIsNone(crianca.cpf)          # sem CPF não quebra
+        self.assertIsNone(crianca.convenio)     # "Particular"
+        self.assertEqual(Paciente.objects.get(codigo_origem="103").cpf, "01234567890")  # zero perdido no Excel
+        self.assertIn("Convênios", rel.criados_automaticamente)
+        # De novo: nada duplica
+        rel2 = self._importar([("Pacientes.csv", PACIENTES_CSV)])
+        self.assertEqual((rel2.tabelas[0].criados, rel2.tabelas[0].iguais), (0, 4))
+        # Ficha abre mesmo sem CPF/nascimento
+        self.client.login(username="recepcao", password="clinica123")
+        self.assertEqual(self.client.get(reverse("ficha_paciente", args=[Paciente.objects.get(codigo_origem="104").pk])).status_code, 200)
+
+    def test_excel_com_varias_abas_agenda_prontuario_guias(self):
+        hoje = timezone.localdate()
+        futuro = (hoje + timedelta(days=10)).strftime("%d/%m/%Y")
+        xlsx = _xlsx({
+            "Profissionais": [["Código", "Nome", "Especialidade", "Conselho", "Registro", "UF"],
+                              [7, "Dra. Carla Nova", "Fonoaudiologia", "CRFa", "12345", "DF"]],
+            "Pacientes": [["Prontuário", "Paciente", "CPF", "Nascimento", "Telefone", "Plano"],
+                          [101, "José da Conceição", "39053344705", datetime(1980, 3, 5), "61999991111", "Saúde Total"]],
+            "Agenda": [["Cod Paciente", "Profissional", "Data", "Hora", "Situação"],
+                       [101, "Dra. Carla Nova", datetime(2024, 3, 25), "14:30", "Atendido"],
+                       [101, "Dra. Carla Nova", datetime(2024, 4, 1), "14:30", "Faltou"],
+                       [101, "Dra. Carla Nova", futuro, "09:00", "Agendado"],
+                       [999, "Dra. Carla Nova", datetime(2024, 4, 1), "15:00", "Atendido"]],
+            "Evoluções": [["Cód. Paciente", "Profissional", "Data", "Hora", "Evolução"],
+                          [101, "Dra. Carla Nova", "25/03/2024", "14:30", "Paciente colaborativo. Treino de fala."],
+                          [101, "Dra. Carla Nova", "02/04/2024", "", "Sessão extra, sem agenda."]],
+            "Guias": [["Nº Guia", "Cód. Paciente", "Convênio", "Profissional", "Data Atendimento", "Código TUSS",
+                       "Descrição", "Qtd", "Valor", "Valor Pago", "Glosa", "Motivo"],
+                      ["5001", 101, "Saúde Total", "Dra. Carla Nova", "25/03/2024", "50000470", "Sessão fono", 1, "80,00", "60,00", "20,00", "Sem senha"],
+                      ["5001", 101, "Saúde Total", "Dra. Carla Nova", "25/03/2024", "50000471", "Avaliação", 1, "100,00", "100,00", "0", ""]],
+        })
+        rel = self._importar([("backup_konsist.xlsx", xlsx)])
+        por_tipo = {t.tipo: t for t in rel.tabelas}
+        self.assertEqual(list(por_tipo), ["profissionais", "pacientes", "agenda", "prontuario", "guias"], rel.texto())
+        self.assertEqual(por_tipo["agenda"].criados, 3)
+        self.assertEqual(len(por_tipo["agenda"].erros), 1)               # paciente 999 não existe
+        self.assertIn("paciente não encontrado", por_tipo["agenda"].erros[0][1])
+
+        carla = Profissional.objects.get(codigo_origem="7")
+        self.assertEqual((carla.especialidade.nome, carla.conselho, carla.agendamento_online), ("Fonoaudiologia", "CRFA", False))
+        jose = Paciente.objects.get(codigo_origem="101")
+        ags = Agendamento.objects.filter(paciente=jose).order_by("inicio")
+        self.assertEqual([a.status for a in ags], [Agendamento.ATENDIDO, Agendamento.FALTOU, Agendamento.ATENDIDO,
+                                                   Agendamento.AGENDADO])
+        # evolução juntou com o agendamento das 14:30 e a outra criou um atendimento
+        ev = Evolucao.objects.get(agendamento=ags[0])
+        self.assertTrue(ev.finalizada)
+        self.assertIn("Treino de fala", ev.texto)
+        self.assertEqual(Evolucao.objects.filter(agendamento__paciente=jose).count(), 2)
+        # guia com 2 procedimentos em 2 linhas
+        self.assertEqual(por_tipo["guias"].erros, [], rel.texto())
+        guia = Guia.objects.get(numero_guia_prestador="5001")
+        self.assertEqual(guia.itens.count(), 2)
+        self.assertEqual((guia.valor_total, guia.valor_pago, guia.valor_glosado, guia.status),
+                         (Decimal("180.00"), Decimal("160.00"), Decimal("20.00"), Guia.GLOSADA))
+        # Reimportar tudo não duplica nada nem soma valores de novo
+        self._importar([("backup_konsist.xlsx", xlsx)])
+        guia.refresh_from_db()
+        self.assertEqual((guia.itens.count(), guia.valor_pago), (2, Decimal("160.00")))
+        self.assertEqual(Agendamento.objects.filter(paciente=jose).count(), 4)
+        self.assertEqual(Evolucao.objects.filter(agendamento__paciente=jose).count(), 2)
+        # Guia antiga não entra na fila de faturamento
+        self.client.login(username="faturamento", password="clinica123")
+        self.assertNotContains(self.client.get(reverse("faturamento")), "5001")
+        # Profissional antigo não recebe pendência de evolução de atendimentos importados
+        self.assertFalse(Agendamento.objects.filter(paciente=jose, status=Agendamento.CHEGOU).exists())
+
+    def test_zip_com_documentos_e_autorizacoes(self):
+        self._importar([("pacientes.csv", PACIENTES_CSV)])
+        aut = ("Paciente;CPF;Convênio;Especialidade;Senha;Data;Validade;Sessões;Realizadas\n"
+               "José da Conceição;39053344705;Saúde Total;Fisioterapia;S1;01/12/2026;31/01/2027;10;4\n").encode()
+        z = _io.BytesIO()
+        with _zipfile.ZipFile(z, "w") as zz:
+            zz.writestr("exportacao/autorizacoes.csv", aut)
+            zz.writestr("exportacao/documentos/101/carteirinha_frente.jpg", b"\xff\xd8\xff fake")
+            zz.writestr("exportacao/documentos/39053344705/pedido medico.pdf", b"%PDF-1.4 fake")
+            zz.writestr("exportacao/documentos/999/x.pdf", b"%PDF")
+            zz.writestr("exportacao/leia-me.exe", b"MZ")
+        rel = self._importar([("backup.zip", z.getvalue())])
+        jose = Paciente.objects.get(codigo_origem="101")
+        a = Autorizacao.objects.get(paciente=jose, senha="S1")
+        self.assertEqual((a.sessoes_autorizadas, a.validade), (6, date(2027, 1, 31)))  # 10 - 4 já usadas
+        docs = {d.tipo for d in jose.documentos.all()}
+        self.assertEqual(docs, {"carteirinha", "pedido"})
+        res_docs = [t for t in rel.tabelas if t.tipo == "documentos"][0]
+        self.assertEqual((res_docs.criados, len(res_docs.erros)), (2, 1))
+        self.assertTrue(any("leia-me.exe" in a for a in rel.avisos))
+
+    def test_planilha_nao_reconhecida_e_tipo_forcado(self):
+        csv_estranho = "Coluna A;Coluna B\n1;2\n".encode()
+        rel = self._importar([("dados.csv", csv_estranho)], simular=True)
+        self.assertIsNone(rel.tabelas[0].tipo)
+        self.assertTrue(rel.tabelas[0].erros)
+        # Arquivo com nome genérico mas colunas de paciente: tipo descoberto pelas colunas
+        rel = self._importar([("export1.csv", PACIENTES_CSV)], simular=True)
+        self.assertEqual(rel.tabelas[0].tipo, "pacientes")
+        with self.assertRaises(importacao.ImportacaoErro):
+            importacao.ler_arquivo("antigo.xls", b"x")
+
+    def test_online_completa_cpf_de_paciente_importado(self):
+        self._importar([("pacientes.csv", PACIENTES_CSV)])
+        crianca = Paciente.objects.get(codigo_origem="102")
+        p = servicos.salvar_paciente({"cpf": "111.444.777-35", "nome": "Ana Clara Menor",
+                                      "data_nascimento": date(2015, 8, 12), "telefone": "61988882222"})
+        self.assertEqual(p.pk, crianca.pk)
+
+    def test_tela_so_para_administrador(self):
+        self.client.login(username="recepcao", password="clinica123")
+        self.assertEqual(self.client.get(reverse("importar_dados")).status_code, 403)
+        self.client.force_login(User.objects.create_superuser("dono", "d@d.test", "x"))
+        self.assertContains(self.client.get(reverse("importar_dados")), "sistema anterior")
+        r = self.client.post(reverse("importar_dados"), {
+            "acao": "enviar", "arquivos": [SimpleUploadedFile("pacientes.csv", PACIENTES_CSV)]})
+        self.assertContains(r, "Simulação")
+        self.assertFalse(Paciente.objects.filter(codigo_origem="101").exists())
+        r = self.client.post(reverse("importar_dados"), {"acao": "importar", "tipo::pacientes.csv": "pacientes"})
+        self.assertContains(r, "Pronto!")
+        self.assertTrue(Paciente.objects.filter(codigo_origem="101").exists())
+        r = self.client.get(reverse("modelo_planilha", args=["agenda"]))
+        self.assertIn("paciente_codigo", r.content.decode())
+
+    def test_comando(self):
+        import os
+        pasta = tempfile.mkdtemp()
+        with open(os.path.join(pasta, "pacientes.csv"), "wb") as f:
+            f.write(PACIENTES_CSV)
+        from io import StringIO
+        saida = StringIO()
+        call_command("importar_backup", pasta, stdout=saida)
+        self.assertIn("SIMULAÇÃO", saida.getvalue())
+        self.assertFalse(Paciente.objects.filter(codigo_origem="101").exists())
+        call_command("importar_backup", pasta, "--confirmar", stdout=saida)
+        self.assertTrue(Paciente.objects.filter(codigo_origem="101").exists())

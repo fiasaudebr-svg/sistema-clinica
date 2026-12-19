@@ -51,5 +51,9 @@ urlpatterns = [
     path("faturamento/lote/<int:pk>/", views.ver_lote, name="ver_lote"),
     path("faturamento/lote/<int:pk>/xml/", views.baixar_xml, name="baixar_xml"),
     path("faturamento/glosas/", views.glosas, name="glosas"),
+
+    # Trazer dados do sistema anterior (administrador)
+    path("importar/", views.importar_dados, name="importar_dados"),
+    path("importar/modelo/<str:tipo>.csv", views.modelo_planilha, name="modelo_planilha"),
     path("faturamento/recurso/<int:pk>/", views.ver_recurso, name="ver_recurso"),
 ]

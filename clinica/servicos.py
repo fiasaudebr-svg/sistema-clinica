@@ -155,6 +155,14 @@ def salvar_paciente(dados):
             campos["mensagens_bloqueadas_em"] = None  # aceitou de novo: volta a receber
     if dados.get("aceite_lgpd"):
         campos["consentimento_lgpd_em"] = timezone.now()
+    if not Paciente.objects.filter(cpf=cpf).exists():
+        # Cadastro trazido do sistema anterior sem CPF: completa em vez de duplicar.
+        antigo = Paciente.objects.filter(
+            cpf__isnull=True, nome__iexact=campos["nome"], data_nascimento=campos["data_nascimento"],
+        ).first()
+        if antigo:
+            antigo.cpf = cpf
+            antigo.save(update_fields=["cpf"])
     paciente, _ = Paciente.objects.update_or_create(cpf=cpf, defaults=campos)
     return paciente
 

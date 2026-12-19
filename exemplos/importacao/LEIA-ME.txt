@@ -1,0 +1,8 @@
+Exemplos de planilhas para importar (dados fictícios).
+
+Teste:  python manage.py importar_backup exemplos/importacao            (só simula)
+        python manage.py importar_backup exemplos/importacao --confirmar (grava)
+Ou: entre como administrador > Importar > envie os arquivos (ou um .zip com esta pasta).
+
+Os nomes das colunas não precisam ser iguais a estes: o sistema reconhece variações.
+A pasta documentos/<código do paciente>/ leva os anexos (PDF, fotos).

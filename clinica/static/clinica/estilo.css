@@ -93,3 +93,8 @@ body.painel li { padding: .5rem 0; border-bottom: 1px solid #334155; }
 body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .pisca { animation: pisca 1s ease-in-out 3; }
 @keyframes pisca { 50% { background: #0f766e; } }
+
+/* Importação */
+.importacao h3 { margin-top: 0; word-break: break-all; }
+.importacao details { margin: .5rem 0; }
+summary.erro { color: #991b1b; font-weight: 600; cursor: pointer; }

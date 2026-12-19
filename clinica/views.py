@@ -937,3 +937,110 @@ def ver_recurso(request, pk):
     return render(request, "clinica/recurso.html", {
         "recurso": recurso, "guias": recurso.guias.select_related("paciente"),
     })
+
+
+# ===========================================================================
+# IMPORTAR DADOS DO SISTEMA ANTERIOR (só administrador)
+# ===========================================================================
+def _so_admin(view):
+    @wraps(view)
+    @login_required
+    def _view(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return _view
+
+
+def _pasta_importacao(token):
+    from pathlib import Path
+    import re as _re
+    if not _re.fullmatch(r"[0-9a-f]{32}", token or ""):
+        raise Http404
+    return Path(settings.MEDIA_ROOT) / "importacoes" / token
+
+
+def _ler_pasta(pasta):
+    from . import importacao
+    pacote = importacao.Pacote()
+    erros = []
+    for arq in sorted(pasta.iterdir()):
+        try:
+            importacao.ler_arquivo(arq.name, arq.read_bytes(), pacote)
+        except importacao.ImportacaoErro as erro:
+            erros.append(str(erro))
+    return pacote, erros
+
+
+@_so_admin
+def importar_dados(request):
+    import shutil
+    import uuid
+    from . import importacao
+
+    token = request.session.get("importacao")
+    pasta = _pasta_importacao(token) if token else None
+    if pasta is not None and not pasta.exists():
+        pasta, token = None, None
+
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        if acao == "enviar":
+            arquivos = request.FILES.getlist("arquivos")
+            if not arquivos:
+                messages.error(request, "Escolha pelo menos um arquivo.")
+                return redirect("importar_dados")
+            if pasta is not None:
+                shutil.rmtree(pasta, ignore_errors=True)
+            token = uuid.uuid4().hex
+            pasta = _pasta_importacao(token)
+            pasta.mkdir(parents=True)
+            for f in arquivos:
+                nome = f.name.replace("/", "_").replace("\\", "_")
+                with open(pasta / nome, "wb") as destino:
+                    for pedaco in f.chunks():
+                        destino.write(pedaco)
+            request.session["importacao"] = token
+            request.session["importacao_tipos"] = {}
+            acao = "simular"
+        if pasta is None:
+            messages.error(request, "Envie os arquivos de novo.")
+            return redirect("importar_dados")
+        if acao == "descartar":
+            shutil.rmtree(pasta, ignore_errors=True)
+            request.session.pop("importacao", None)
+            return redirect("importar_dados")
+
+        tipos = request.session.get("importacao_tipos", {})
+        for chave_post, valor in request.POST.items():
+            if chave_post.startswith("tipo::") and valor in importacao.COLUNAS:
+                tipos[chave_post[len("tipo::"):]] = valor
+        request.session["importacao_tipos"] = tipos
+        pacote, erros_leitura = _ler_pasta(pasta)
+        relatorio = importacao.importar(pacote, simular=(acao != "importar"), tipos=tipos)
+        relatorio.avisos = erros_leitura + relatorio.avisos
+        if acao == "importar":
+            shutil.rmtree(pasta, ignore_errors=True)
+            request.session.pop("importacao", None)
+            messages.success(request, "Importação concluída. Confira os números abaixo.")
+        return render(request, "clinica/importar.html", {
+            "relatorio": relatorio, "pendente": acao != "importar",
+            "tipos": [(k, importacao.NOMES_TIPO[k]) for k in importacao.ORDEM],
+            "nomes_arquivos": sorted(p.name for p in pasta.iterdir()) if acao != "importar" else [],
+        })
+
+    return render(request, "clinica/importar.html", {
+        "tipos": [(k, importacao.NOMES_TIPO[k]) for k in importacao.ORDEM],
+        "colunas": [(importacao.NOMES_TIPO[k], list(importacao.COLUNAS[k].keys()), k) for k in importacao.ORDEM],
+        "pendente_anterior": pasta is not None,
+    })
+
+
+@_so_admin
+def modelo_planilha(request, tipo):
+    from . import importacao
+    if tipo not in importacao.COLUNAS:
+        raise Http404
+    resposta = HttpResponse(importacao.modelo_csv(tipo), content_type="text/csv; charset=utf-8")
+    resposta["Content-Disposition"] = f'attachment; filename="{tipo}.csv"'
+    return resposta
