@@ -1,0 +1,16 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="caixa">
+<h1>Seu agendamento</h1>
+<p><strong>{{ agendamento.profissional.nome }}</strong> ({{ agendamento.profissional.especialidade }})<br>
+{{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}</p>
+<p>Situação: <span class="status {{ agendamento.status }}">{{ agendamento.get_status_display }}</span></p>
+{% if agendamento.pode_cancelar %}
+<form method="post" class="acoes">{% csrf_token %}
+  {% if agendamento.status == "agendado" %}<button class="botao" name="acao" value="confirmar">Confirmar presença</button>{% endif %}
+  <button class="botao secundario" name="acao" value="cancelar" onclick="return confirm('Cancelar este agendamento?')">Cancelar</button>
+</form>
+{% endif %}
+{% if agendamento.status == "cancelado" %}<p><a href="{% url 'agendar' %}">Marcar outro horário</a></p>{% endif %}
+</div>
+{% endblock %}

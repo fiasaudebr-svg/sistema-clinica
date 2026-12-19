@@ -1,0 +1,31 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Faturamento</h1>
+<form method="get" class="filtros">
+  <select name="convenio" onchange="this.form.submit()"><option value="">Todos os convênios</option>
+  {% for c in convenios %}<option value="{{ c.id }}" {% if conv_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select>
+</form>
+<form method="post" action="{% url 'gerar_lote' %}">{% csrf_token %}
+<table class="tabela">
+<thead><tr><th></th><th>Guia</th><th>Data</th><th>Paciente</th><th>Convênio</th><th>Procedimentos</th><th>Valor</th><th>Situação</th></tr></thead>
+<tbody>
+{% for g in guias %}
+<tr>
+  <td>{% if g.status == "conferida" and conv_id %}<input type="checkbox" name="guias" value="{{ g.id }}" checked>{% endif %}</td>
+  <td><a href="{% url 'editar_guia' g.id %}">{{ g.numero_guia_prestador }}</a></td>
+  <td>{{ g.data_atendimento|date:"d/m/Y" }}</td>
+  <td>{{ g.paciente.nome }}</td>
+  <td>{{ g.convenio }}</td>
+  <td>{% for i in g.itens.all %}{{ i.procedimento.codigo }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+  <td>R$ {{ g.valor_total|floatformat:2 }}</td>
+  <td><span class="status {{ g.status }}">{{ g.get_status_display }}</span></td>
+</tr>
+{% empty %}<tr><td colspan="8">Nenhuma guia pendente.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% if conv_id %}<input type="hidden" name="convenio" value="{{ conv_id }}"><button class="botao destaque">Gerar lote (XML) com as guias marcadas</button>
+{% else %}<p class="sub">Escolha um convênio para gerar o lote.</p>{% endif %}
+</form>
+<h2>Últimos lotes</h2>
+<ul>{% for l in lotes %}<li><a href="{% url 'ver_lote' l.id %}">Lote {{ l.numero }} · {{ l.convenio }}</a> · {{ l.criado_em|date:"d/m/Y" }} · {% if l.enviado_em %}enviado{% else %}não enviado{% endif %}</li>{% empty %}<li>Nenhum lote.</li>{% endfor %}</ul>
+{% endblock %}

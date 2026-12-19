@@ -1,0 +1,14 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>{{ paciente.nome }}</h1>
+<div class="caixa">
+  <p>CPF {{ paciente.cpf_formatado }} · Nasc. {{ paciente.data_nascimento|date:"d/m/Y" }} · {{ paciente.telefone }}{% if paciente.email %} · {{ paciente.email }}{% endif %}</p>
+  <p>Convênio: {{ paciente.convenio|default:"Particular" }}{% if paciente.numero_carteirinha %} · Carteirinha {{ paciente.numero_carteirinha }}{% endif %}</p>
+  <p class="sub">{% if paciente.consentimento_lgpd_em %}Aceitou o termo de dados em {{ paciente.consentimento_lgpd_em|date:"d/m/Y H:i" }}{% else %}Sem registro de aceite do termo de dados.{% endif %}</p>
+  {% if user.is_staff %}<a href="{% url 'admin:clinica_paciente_change' paciente.id %}">Editar cadastro</a>{% endif %}
+</div>
+<h2>Documentos</h2>
+<ul>{% for d in paciente.documentos.all %}<li><a href="{% url 'baixar_documento' d.id %}">{{ d.get_tipo_display }}</a> <small>{{ d.enviado_em|date:"d/m/Y" }}</small></li>{% empty %}<li>Nenhum documento enviado.</li>{% endfor %}</ul>
+<h2>Histórico</h2>
+<ul>{% for a in historico %}<li>{{ a.inicio|date:"d/m/Y H:i" }} · {{ a.profissional.nome }} · <span class="status {{ a.status }}">{{ a.get_status_display }}</span></li>{% empty %}<li>Sem atendimentos.</li>{% endfor %}</ul>
+{% endblock %}

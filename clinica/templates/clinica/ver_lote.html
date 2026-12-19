@@ -1,0 +1,17 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'faturamento' %}" class="voltar">← Faturamento</a>
+<h1>Lote {{ lote.numero }} · {{ lote.convenio }}</h1>
+<p>{{ lote.guias.count }} guia(s) · Total R$ {{ lote.valor_total|floatformat:2 }}</p>
+<p><a class="botao" href="{% url 'baixar_xml' lote.id %}">Baixar XML</a></p>
+<div class="aviso warning">Antes do primeiro envio real, valide o XML com o arquivo XSD oficial da versão TISS do convênio (veja o README).</div>
+{% if lote.enviado_em %}
+  <p>Enviado em {{ lote.enviado_em|date:"d/m/Y H:i" }}{% if lote.protocolo %} · protocolo {{ lote.protocolo }}{% endif %}</p>
+{% else %}
+<form method="post" class="caixa">{% csrf_token %}
+  <label>Protocolo recebido no portal <input name="protocolo"></label>
+  <button class="botao destaque">Marcar como enviado</button>
+</form>
+{% endif %}
+<ul>{% for g in lote.guias.all %}<li>{{ g.numero_guia_prestador }} · {{ g.paciente.nome }} · R$ {{ g.valor_total|floatformat:2 }}</li>{% endfor %}</ul>
+{% endblock %}

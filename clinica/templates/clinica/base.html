@@ -1,0 +1,27 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ CLINICA.nome }}{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'clinica/estilo.css' %}">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="{% if user.is_authenticated %}{% url 'inicio' %}{% else %}{% url 'agendar' %}{% endif %}">{{ CLINICA.nome }}</a>
+  {% if user.is_authenticated %}
+  <nav>
+    {% if "Recepção" in meus_grupos %}<a href="{% url 'agenda_dia' %}">Agenda</a>{% endif %}
+    {% if "Profissional" in meus_grupos %}<a href="{% url 'meus_atendimentos' %}">Atendimentos</a>{% endif %}
+    {% if "Faturamento" in meus_grupos %}<a href="{% url 'faturamento' %}">Faturamento</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Cadastros</a>{% endif %}
+    <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">Sair</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+  {% for m in messages %}<div class="aviso {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

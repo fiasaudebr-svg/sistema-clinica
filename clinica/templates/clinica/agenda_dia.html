@@ -1,0 +1,50 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="barra">
+  <a href="?data={{ anterior|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}">←</a>
+  <h1>{{ dia|date:"l, d/m/Y" }}</h1>
+  <a href="?data={{ proximo|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}">→</a>
+</div>
+<form method="get" class="filtros">
+  <input type="date" name="data" value="{{ dia|date:'Y-m-d' }}">
+  <select name="profissional"><option value="">Todos os profissionais</option>
+    {% for p in profissionais %}<option value="{{ p.id }}" {% if prof_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}
+  </select>
+  <button class="botao pequeno">Ver</button>
+  <a class="botao pequeno secundario" href="{% url 'admin:clinica_agendamento_add' %}">+ Marcar paciente</a>
+</form>
+<p class="resumo">
+  Agendados {{ resumo.agendado }} · Confirmados {{ resumo.confirmado }} · Aguardando {{ resumo.chegou }} · Atendidos {{ resumo.atendido }} · Faltas {{ resumo.faltou }}
+</p>
+<table class="tabela">
+<thead><tr><th>Hora</th><th>Paciente</th><th>Profissional</th><th>Convênio</th><th>Situação</th><th>Ações</th></tr></thead>
+<tbody>
+{% for a in agendamentos %}
+<tr class="{{ a.status }}">
+  <td>{{ a.inicio|time:"H:i" }}</td>
+  <td><a href="{% url 'ficha_paciente' a.paciente.id %}">{{ a.paciente.nome }}</a>{% if a.origem == "online" %} <small class="tag">online</small>{% endif %}</td>
+  <td>{{ a.profissional.nome }}</td>
+  <td>{{ a.convenio|default:"Particular" }}</td>
+  <td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td>
+  <td>
+    <form method="post" action="{% url 'agenda_acao' a.id %}" class="acoes">{% csrf_token %}
+      <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+      {% if a.status == "agendado" %}
+        <a class="botao pequeno whats" href="{{ a.whatsapp }}" target="_blank">WhatsApp</a>
+        <button class="botao pequeno" name="acao" value="confirmar">Confirmado</button>
+      {% endif %}
+      {% if a.status == "agendado" or a.status == "confirmado" %}
+        <button class="botao pequeno destaque" name="acao" value="chegou">Chegou</button>
+        <button class="botao pequeno secundario" name="acao" value="faltou">Faltou</button>
+        <button class="botao pequeno secundario" name="acao" value="cancelar" onclick="return confirm('Cancelar?')">Cancelar</button>
+      {% endif %}
+      {% if a.status == "chegou" %}<button class="botao pequeno secundario" name="acao" value="desfazer_chegada">Desfazer</button>{% endif %}
+    </form>
+  </td>
+</tr>
+{% empty %}
+<tr><td colspan="6">Nenhum agendamento neste dia.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endblock %}

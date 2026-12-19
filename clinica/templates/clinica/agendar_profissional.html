@@ -1,0 +1,16 @@
+{% extends "clinica/base.html" %}
+{% block titulo %}Agendar - {{ CLINICA.nome }}{% endblock %}
+{% block conteudo %}
+<h1>Agende seu atendimento</h1>
+<p class="sub">Escolha o profissional. Você mesmo marca o horário e envia seus documentos, sem precisar ligar.</p>
+{% for esp, profissionais in lista %}
+  <h2>{{ esp.nome }}</h2>
+  <div class="cartoes">
+  {% for p in profissionais %}
+    <a class="cartao" href="{% url 'agendar_horario' p.id %}"><strong>{{ p.nome }}</strong><span>{{ p.conselho }} {{ p.numero_conselho }}/{{ p.uf_conselho }}</span></a>
+  {% endfor %}
+  </div>
+{% empty %}
+  <p>Nenhum profissional disponível para agendamento online no momento.{% if CLINICA.telefone %} Ligue para {{ CLINICA.telefone }}.{% endif %}</p>
+{% endfor %}
+{% endblock %}

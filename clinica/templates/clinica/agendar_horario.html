@@ -1,0 +1,16 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'agendar' %}" class="voltar">← Outro profissional</a>
+<h1>{{ profissional.nome }}</h1>
+<p class="sub">{{ profissional.especialidade }} · escolha um horário</p>
+{% for dia, horarios in dias %}
+  <h3>{{ dia|date:"l, d/m" }}</h3>
+  <div class="horarios">
+    {% for inicio, fim in horarios %}
+      <a class="horario" href="{% url 'agendar_dados' profissional.id inicio|date:'YmdHi' %}">{{ inicio|time:"H:i" }}</a>
+    {% endfor %}
+  </div>
+{% empty %}
+  <p>Não há horários livres nos próximos dias.{% if CLINICA.telefone %} Ligue para {{ CLINICA.telefone }}.{% endif %}</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'faturamento' %}?convenio={{ guia.convenio_id }}" class="voltar">← Faturamento</a>
+<h1>Guia {{ guia.numero_guia_prestador }}</h1>
+<p class="sub">{{ guia.paciente.nome }} · {{ guia.convenio }} · {{ guia.data_atendimento|date:"d/m/Y" }} · {{ guia.profissional.nome }}</p>
+<div class="caixa">
+<h3>Procedimentos</h3>
+<ul>{% for i in guia.itens.all %}<li>{{ i.procedimento }} · {{ i.quantidade }} × R$ {{ i.valor_unitario }}</li>{% empty %}<li>Nenhum.</li>{% endfor %}</ul>
+<p><a href="{% url 'admin:clinica_guia_change' guia.id %}">Alterar procedimentos, códigos ou valores</a></p>
+</div>
+<form method="post" class="caixa">{% csrf_token %}
+  {{ form.as_p }}
+  <div class="acoes">
+    <button class="botao secundario" name="salvar">Salvar</button>
+    <button class="botao destaque" name="conferida">Salvar e marcar como conferida</button>
+  </div>
+</form>
+{% endblock %}

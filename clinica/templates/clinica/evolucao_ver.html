@@ -1,0 +1,10 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'meus_atendimentos' %}" class="voltar">← Atendimentos</a>
+<h1>{{ evolucao.agendamento.paciente.nome }}</h1>
+<div class="caixa">
+<p class="sub">Finalizada em {{ evolucao.finalizada_em|date:"d/m/Y H:i" }} por {{ evolucao.profissional.nome }}</p>
+<p class="texto">{{ evolucao.texto|linebreaksbr }}</p>
+<p>Procedimentos: {% for p in evolucao.procedimentos.all %}{{ p }}{% if not forloop.last %}; {% endif %}{% empty %}nenhum{% endfor %}</p>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="caixa">
+<h1>Agendado! ✓</h1>
+<p><strong>{{ agendamento.profissional.nome }}</strong><br>
+{{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}</p>
+{% if CLINICA.endereco %}<p>{{ CLINICA.endereco }}</p>{% endif %}
+<p class="sub">Guarde este link para confirmar ou cancelar depois:<br><a href="{{ link }}">{{ link }}</a></p>
+<p class="sub">Chegue 10 minutos antes e traga documento com foto{% if agendamento.convenio %} e a carteirinha do {{ agendamento.convenio }}{% endif %}.</p>
+</div>
+{% endblock %}

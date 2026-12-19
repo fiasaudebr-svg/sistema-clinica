@@ -1,0 +1,7 @@
+db.sqlite3
+__pycache__/
+*.pyc
+documentos_privados/
+staticfiles/
+.venv/
+.env

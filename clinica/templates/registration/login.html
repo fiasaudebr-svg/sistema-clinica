@@ -1,0 +1,12 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="caixa estreita">
+<h1>Entrar</h1>
+<form method="post">{% csrf_token %}
+  {% if form.errors %}<div class="aviso error">Usuário ou senha incorretos.</div>{% endif %}
+  <label>Usuário {{ form.username }}</label>
+  <label>Senha {{ form.password }}</label>
+  <button class="botao">Entrar</button>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Meus atendimentos de hoje</h1>
+{% if pendentes %}
+<div class="aviso warning">Evoluções pendentes de dias anteriores:
+  {% for a in pendentes %}<a href="{% url 'evoluir' a.id %}">{{ a.paciente.nome }} ({{ a.inicio|date:"d/m" }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+</div>
+{% endif %}
+<table class="tabela">
+<thead><tr><th>Hora</th><th>Paciente</th><th>Convênio</th><th>Situação</th><th></th></tr></thead>
+<tbody>
+{% for a in agendamentos %}
+<tr class="{{ a.status }}">
+  <td>{{ a.inicio|time:"H:i" }}</td>
+  <td>{{ a.paciente.nome }}</td>
+  <td>{{ a.convenio|default:"Particular" }}</td>
+  <td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td>
+  <td>{% if a.status == "chegou" %}<a class="botao pequeno destaque" href="{% url 'evoluir' a.id %}">Evoluir</a>{% elif a.status == "atendido" %}<a href="{% url 'evoluir' a.id %}">Ver</a>{% endif %}</td>
+</tr>
+{% empty %}<tr><td colspan="5">Nenhum paciente hoje.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,408 @@
+"""
+Modelos (tabelas) do sistema.
+
+Organização, seguindo o fluxo que a clínica já usa no Konsist:
+  1. Cadastros: convênios, especialidades, profissionais, procedimentos
+  2. Agenda: horários de atendimento, bloqueios, agendamentos
+  3. Pacientes e documentos enviados por eles
+  4. Atendimento: evolução do paciente
+  5. Faturamento: guias, itens da guia e lotes (XML)
+"""
+import secrets
+import uuid
+from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+
+# ---------------------------------------------------------------------------
+# 1. Cadastros
+# ---------------------------------------------------------------------------
+class Convenio(models.Model):
+    nome = models.CharField(max_length=120)
+    registro_ans = models.CharField("registro ANS da operadora", max_length=20, blank=True)
+    codigo_prestador = models.CharField(
+        "código da clínica na operadora", max_length=30, blank=True,
+        help_text="Código que a operadora deu à clínica (vai no XML).",
+    )
+    versao_tiss = models.CharField(
+        "versão TISS aceita", max_length=10, blank=True,
+        help_text="Confirme com a operadora qual versão ela aceita no portal (ex.: 4.01.00).",
+    )
+    ativo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name = "convênio"
+
+    def __str__(self):
+        return self.nome
+
+
+class Especialidade(models.Model):
+    nome = models.CharField(max_length=80, unique=True)
+
+    class Meta:
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
+class Profissional(models.Model):
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        help_text="Login que o profissional usa para evoluir os pacientes.",
+    )
+    nome = models.CharField(max_length=120)
+    especialidade = models.ForeignKey(Especialidade, on_delete=models.PROTECT)
+    conselho = models.CharField(max_length=20, help_text="Ex.: CRM, CREFITO, CRP, CRFa, CRN")
+    numero_conselho = models.CharField("nº no conselho", max_length=20)
+    uf_conselho = models.CharField("UF do conselho", max_length=2)
+    cbo = models.CharField("código CBO", max_length=10, blank=True, help_text="Usado no XML TISS.")
+    agendamento_online = models.BooleanField(
+        "aparece no agendamento online", default=True,
+    )
+    ativo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["nome"]
+        verbose_name_plural = "profissionais"
+
+    def __str__(self):
+        return f"{self.nome} ({self.especialidade})"
+
+
+class Procedimento(models.Model):
+    codigo = models.CharField("código TUSS", max_length=20)
+    descricao = models.CharField("descrição", max_length=200)
+    especialidade = models.ForeignKey(Especialidade, on_delete=models.SET_NULL, null=True, blank=True)
+    valor_particular = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["descricao"]
+
+    def __str__(self):
+        return f"{self.codigo} - {self.descricao}"
+
+    def valor_para(self, convenio):
+        if convenio is None:
+            return self.valor_particular
+        tabela = self.valores.filter(convenio=convenio).first()
+        return tabela.valor if tabela else self.valor_particular
+
+
+class ValorConvenio(models.Model):
+    """Quanto cada convênio paga por um procedimento."""
+    procedimento = models.ForeignKey(Procedimento, on_delete=models.CASCADE, related_name="valores")
+    convenio = models.ForeignKey(Convenio, on_delete=models.CASCADE)
+    valor = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        unique_together = [("procedimento", "convenio")]
+        verbose_name = "valor por convênio"
+        verbose_name_plural = "valores por convênio"
+
+
+# ---------------------------------------------------------------------------
+# 2. Agenda
+# ---------------------------------------------------------------------------
+DIAS_SEMANA = [
+    (0, "Segunda"), (1, "Terça"), (2, "Quarta"), (3, "Quinta"),
+    (4, "Sexta"), (5, "Sábado"), (6, "Domingo"),
+]
+
+
+class HorarioAtendimento(models.Model):
+    """Os horários em que o profissional atende em cada dia da semana."""
+    profissional = models.ForeignKey(Profissional, on_delete=models.CASCADE, related_name="horarios")
+    dia_semana = models.IntegerField(choices=DIAS_SEMANA)
+    inicio = models.TimeField("início")
+    fim = models.TimeField()
+    duracao_minutos = models.PositiveIntegerField("duração de cada consulta (min)", default=30)
+
+    class Meta:
+        ordering = ["profissional", "dia_semana", "inicio"]
+        verbose_name = "horário de atendimento"
+        verbose_name_plural = "horários de atendimento"
+
+    def clean(self):
+        if self.inicio and self.fim and self.fim <= self.inicio:
+            raise ValidationError("O fim precisa ser depois do início.")
+
+    def __str__(self):
+        return f"{self.get_dia_semana_display()} {self.inicio:%H:%M}-{self.fim:%H:%M}"
+
+
+class BloqueioAgenda(models.Model):
+    """Férias, congressos, feriados: períodos em que não se pode marcar."""
+    profissional = models.ForeignKey(Profissional, on_delete=models.CASCADE, related_name="bloqueios")
+    inicio = models.DateTimeField("início")
+    fim = models.DateTimeField()
+    motivo = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        verbose_name = "bloqueio de agenda"
+        verbose_name_plural = "bloqueios de agenda"
+
+    def clean(self):
+        if self.inicio and self.fim and self.fim <= self.inicio:
+            raise ValidationError("O fim precisa ser depois do início.")
+
+
+# ---------------------------------------------------------------------------
+# 3. Pacientes
+# ---------------------------------------------------------------------------
+class Paciente(models.Model):
+    SEXO = [("M", "Masculino"), ("F", "Feminino"), ("I", "Prefiro não informar")]
+
+    nome = models.CharField(max_length=150)
+    cpf = models.CharField("CPF", max_length=11, unique=True, help_text="Só números.")
+    data_nascimento = models.DateField("data de nascimento")
+    sexo = models.CharField(max_length=1, choices=SEXO, blank=True)
+    telefone = models.CharField("celular (WhatsApp)", max_length=20)
+    email = models.EmailField("e-mail", blank=True)
+    convenio = models.ForeignKey(Convenio, on_delete=models.SET_NULL, null=True, blank=True)
+    numero_carteirinha = models.CharField("nº da carteirinha", max_length=30, blank=True)
+    validade_carteirinha = models.DateField(null=True, blank=True)
+    consentimento_lgpd_em = models.DateTimeField(
+        "aceitou o termo de dados em", null=True, blank=True,
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+    @property
+    def cpf_formatado(self):
+        c = self.cpf
+        return f"{c[:3]}.{c[3:6]}.{c[6:9]}-{c[9:]}" if len(c) == 11 else c
+
+
+def caminho_documento(instance, filename):
+    extensao = Path(filename).suffix.lower()
+    return f"pacientes/{instance.paciente_id}/{uuid.uuid4().hex}{extensao}"
+
+
+class DocumentoPaciente(models.Model):
+    TIPOS = [
+        ("identidade", "Documento com foto"),
+        ("carteirinha", "Carteirinha do convênio"),
+        ("pedido", "Pedido / encaminhamento médico"),
+        ("outro", "Outro"),
+    ]
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="documentos")
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+    arquivo = models.FileField(upload_to=caminho_documento)
+    nome_original = models.CharField(max_length=200, blank=True)
+    enviado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-enviado_em"]
+        verbose_name = "documento do paciente"
+        verbose_name_plural = "documentos dos pacientes"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} - {self.paciente}"
+
+
+# ---------------------------------------------------------------------------
+# Agendamento (liga agenda, paciente e atendimento)
+# ---------------------------------------------------------------------------
+def gerar_token():
+    return secrets.token_urlsafe(24)
+
+
+class Agendamento(models.Model):
+    AGENDADO = "agendado"
+    CONFIRMADO = "confirmado"
+    CHEGOU = "chegou"
+    ATENDIDO = "atendido"
+    FALTOU = "faltou"
+    CANCELADO = "cancelado"
+    STATUS = [
+        (AGENDADO, "Agendado"),
+        (CONFIRMADO, "Confirmado"),
+        (CHEGOU, "Chegou (aguardando)"),
+        (ATENDIDO, "Atendido"),
+        (FALTOU, "Faltou"),
+        (CANCELADO, "Cancelado"),
+    ]
+    ORIGEM = [("online", "Agendamento online"), ("recepcao", "Recepção")]
+
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="agendamentos")
+    profissional = models.ForeignKey(Profissional, on_delete=models.PROTECT, related_name="agendamentos")
+    procedimento = models.ForeignKey(Procedimento, on_delete=models.SET_NULL, null=True, blank=True)
+    convenio = models.ForeignKey(
+        Convenio, on_delete=models.PROTECT, null=True, blank=True,
+        help_text="Em branco = particular.",
+    )
+    inicio = models.DateTimeField("início")
+    fim = models.DateTimeField()
+    status = models.CharField(max_length=20, choices=STATUS, default=AGENDADO)
+    origem = models.CharField(max_length=10, choices=ORIGEM, default="recepcao")
+    token = models.CharField(max_length=64, unique=True, default=gerar_token, editable=False)
+    observacoes = models.TextField("observações", blank=True)
+    confirmado_em = models.DateTimeField(null=True, blank=True)
+    chegada_em = models.DateTimeField("chegada", null=True, blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["inicio"]
+        constraints = [
+            # Impede dois pacientes no mesmo horário do mesmo profissional
+            # (agendamentos cancelados não contam).
+            models.UniqueConstraint(
+                fields=["profissional", "inicio"],
+                condition=~Q(status="cancelado"),
+                name="um_paciente_por_horario",
+            ),
+        ]
+
+    def __str__(self):
+        local = timezone.localtime(self.inicio)
+        return f"{local:%d/%m %H:%M} - {self.paciente} com {self.profissional.nome}"
+
+    @property
+    def particular(self):
+        return self.convenio_id is None
+
+    def pode_cancelar(self):
+        return self.status in (self.AGENDADO, self.CONFIRMADO) and self.inicio > timezone.now()
+
+
+# ---------------------------------------------------------------------------
+# 4. Atendimento
+# ---------------------------------------------------------------------------
+class Evolucao(models.Model):
+    """
+    Registro do atendimento feito pelo profissional.
+    Depois de finalizada, não pode mais ser alterada (é parte do prontuário).
+    """
+    agendamento = models.OneToOneField(Agendamento, on_delete=models.PROTECT, related_name="evolucao")
+    profissional = models.ForeignKey(Profissional, on_delete=models.PROTECT)
+    texto = models.TextField()
+    procedimentos = models.ManyToManyField(Procedimento, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    finalizada_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "evolução"
+        verbose_name_plural = "evoluções"
+
+    @property
+    def finalizada(self):
+        return self.finalizada_em is not None
+
+    def __str__(self):
+        return f"Evolução de {self.agendamento.paciente} em {timezone.localtime(self.agendamento.inicio):%d/%m/%Y}"
+
+
+# ---------------------------------------------------------------------------
+# 5. Faturamento
+# ---------------------------------------------------------------------------
+class Lote(models.Model):
+    convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT, related_name="lotes")
+    numero = models.PositiveIntegerField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+    xml = models.TextField(blank=True)
+    enviado_em = models.DateTimeField(null=True, blank=True)
+    protocolo = models.CharField("protocolo do portal", max_length=50, blank=True)
+
+    class Meta:
+        ordering = ["-criado_em"]
+        unique_together = [("convenio", "numero")]
+
+    def __str__(self):
+        return f"Lote {self.numero} - {self.convenio}"
+
+    @property
+    def valor_total(self):
+        return sum((g.valor_total for g in self.guias.all()), 0)
+
+
+class Guia(models.Model):
+    PENDENTE = "pendente"
+    CONFERIDA = "conferida"
+    EM_LOTE = "em_lote"
+    ENVIADA = "enviada"
+    GLOSADA = "glosada"
+    PAGA = "paga"
+    STATUS = [
+        (PENDENTE, "Pendente de conferência"),
+        (CONFERIDA, "Conferida"),
+        (EM_LOTE, "Em lote"),
+        (ENVIADA, "Enviada"),
+        (GLOSADA, "Glosada"),
+        (PAGA, "Paga"),
+    ]
+
+    agendamento = models.OneToOneField(
+        Agendamento, on_delete=models.PROTECT, null=True, blank=True, related_name="guia",
+    )
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT)
+    convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT)
+    profissional = models.ForeignKey(Profissional, on_delete=models.PROTECT)
+    data_atendimento = models.DateField()
+    numero_guia_prestador = models.CharField("nº da guia (clínica)", max_length=20, blank=True)
+    numero_guia_operadora = models.CharField("nº da guia (operadora)", max_length=20, blank=True)
+    senha_autorizacao = models.CharField("senha de autorização", max_length=20, blank=True)
+    numero_carteirinha = models.CharField(max_length=30, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS, default=PENDENTE)
+    lote = models.ForeignKey(Lote, on_delete=models.SET_NULL, null=True, blank=True, related_name="guias")
+    observacoes = models.TextField(blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["data_atendimento"]
+
+    def __str__(self):
+        return f"Guia {self.numero_guia_prestador or '(nova)'} - {self.paciente}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.numero_guia_prestador:
+            self.numero_guia_prestador = f"{self.pk:08d}"
+            super().save(update_fields=["numero_guia_prestador"])
+
+    @property
+    def valor_total(self):
+        return sum((i.valor_total for i in self.itens.all()), 0)
+
+    def problemas(self):
+        """Lista o que falta antes de a guia poder entrar num lote."""
+        faltando = []
+        if not self.numero_carteirinha:
+            faltando.append("nº da carteirinha")
+        if not self.itens.exists():
+            faltando.append("procedimentos")
+        if not self.profissional.cbo:
+            faltando.append("CBO do profissional")
+        return faltando
+
+
+class ItemGuia(models.Model):
+    guia = models.ForeignKey(Guia, on_delete=models.CASCADE, related_name="itens")
+    procedimento = models.ForeignKey(Procedimento, on_delete=models.PROTECT)
+    codigo_tabela = models.CharField(
+        "tabela", max_length=2, default="22",
+        help_text="22 = tabela TUSS de procedimentos. Confirme com a operadora.",
+    )
+    quantidade = models.PositiveIntegerField(default=1)
+    valor_unitario = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        verbose_name = "procedimento da guia"
+        verbose_name_plural = "procedimentos da guia"
+
+    @property
+    def valor_total(self):
+        return self.valor_unitario * self.quantidade

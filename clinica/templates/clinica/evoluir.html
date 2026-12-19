@@ -1,0 +1,21 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'meus_atendimentos' %}" class="voltar">← Atendimentos</a>
+<h1>{{ agendamento.paciente.nome }}</h1>
+<p class="sub">{{ agendamento.inicio|date:"d/m/Y H:i" }} · {{ agendamento.convenio|default:"Particular" }}</p>
+<div class="colunas">
+<form method="post" class="caixa">{% csrf_token %}
+  {{ form.as_p }}
+  <div class="acoes">
+    <button class="botao secundario" name="salvar">Salvar rascunho</button>
+    <button class="botao destaque" name="finalizar" onclick="return confirm('Depois de finalizada a evolução não pode ser alterada. Finalizar?')">Finalizar atendimento</button>
+  </div>
+</form>
+<aside>
+  <h3>Evoluções anteriores</h3>
+  {% for e in anteriores %}
+    <details><summary>{{ e.agendamento.inicio|date:"d/m/Y" }} · {{ e.profissional.nome }}</summary><p class="texto">{{ e.texto|linebreaksbr }}</p></details>
+  {% empty %}<p class="sub">Primeiro atendimento.</p>{% endfor %}
+</aside>
+</div>
+{% endblock %}
