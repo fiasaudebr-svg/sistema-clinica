@@ -1119,3 +1119,60 @@ class ImportacaoTest(Base):
         self.assertFalse(Paciente.objects.filter(codigo_origem="101").exists())
         call_command("importar_backup", pasta, "--confirmar", stdout=saida)
         self.assertTrue(Paciente.objects.filter(codigo_origem="101").exists())
+
+
+# ===========================================================================
+# Backup do Konsist (Firebird .gbk)
+# ===========================================================================
+import unittest as _unittest
+from pathlib import Path as _Path
+
+from .integracoes import firebird
+
+GBK_TESTE = _Path(__file__).parent / "fixtures_teste" / "firebird_teste.gbk"
+
+
+@_unittest.skipUnless(firebird.disponivel(), "Firebird (gbak) não instalado neste computador")
+class FirebirdTest(Base):
+    def test_gbk_restaura_escolhe_tabelas_e_importa(self):
+        saida = tempfile.mkdtemp()
+        tabelas, escolhidas, _ = firebird.converter(GBK_TESTE, saida)
+        self.assertEqual(escolhidas, {"pacientes": "PACIENTE", "convenios": "CONVENIO", "profissionais": "MEDICO",
+                                      "agenda": "AGENDA", "prontuario": "EVOLUCAO"})
+        estrutura = (_Path(saida) / "estrutura.txt").read_text(encoding="utf-8")
+        self.assertIn("PACIENTE  (2 registros)", estrutura)
+        self.assertNotIn("José", estrutura)  # estrutura não tem dados
+        self.assertIn("José da Conceição", (_Path(saida) / "tabelas" / "PACIENTE.csv").read_text(encoding="utf-8-sig"))
+
+        pacote = firebird.para_pacote(tabelas, escolhidas)
+        self.assertTrue(any("CIDADE" in a for a in pacote.avisos))
+        rel = importacao.importar(pacote, simular=False)
+        self.assertEqual(rel.total_erros, 0, rel.texto())
+        jose = Paciente.objects.get(codigo_origem="501")
+        self.assertEqual((jose.nome, jose.convenio.nome), ("José da Conceição", "Saúde Total"))
+        ev = Evolucao.objects.get(agendamento__paciente=jose)
+        self.assertIn("Orientações à família", ev.texto)
+        self.assertEqual(timezone.localtime(ev.agendamento.inicio).strftime("%H:%M"), "14:30")
+        self.assertEqual(Agendamento.objects.get(codigo_origem="9002").observacoes, "Não avisou")
+
+    def test_comando_e_tabela_forcada(self):
+        from io import StringIO
+        saida = StringIO()
+        call_command("converter_gbk", str(GBK_TESTE), "--saida", tempfile.mkdtemp(), "--sem-csv",
+                     "--tabela", "convenios=CIDADE", stdout=saida)
+        self.assertIn("convenios ← CIDADE", saida.getvalue())
+        self.assertIn("SIMULAÇÃO", saida.getvalue())
+        self.assertFalse(Paciente.objects.filter(codigo_origem="501").exists())
+
+    def test_upload_pela_tela(self):
+        self.client.force_login(User.objects.create_superuser("dono2", "d2@d.test", "x"))
+        r = self.client.post(reverse("importar_dados"), {
+            "acao": "enviar", "arquivos": [SimpleUploadedFile("konsist.gbk", GBK_TESTE.read_bytes())]})
+        self.assertContains(r, "konsist.gbk › PACIENTE")
+
+
+class FirebirdSemInstalacaoTest(TestCase):
+    def test_mensagem_clara_sem_gbak(self):
+        with mock.patch.object(firebird, "_candidatos_gbak", return_value=iter([])):
+            with self.assertRaisesRegex(firebird.FirebirdErro, "Firebird"):
+                firebird.localizar_gbak()

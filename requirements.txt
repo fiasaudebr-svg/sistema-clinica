@@ -10,5 +10,7 @@ lxml>=5
 cryptography>=43
 # Ler planilhas do Excel na importação do sistema anterior
 openpyxl>=3.1
+# Ler o backup do Konsist (Firebird .gbk). Precisa do Firebird instalado no computador.
+firebird-driver>=1.10
 # Leitura de documentos e organização da evolução com IA (opcional: só usa com ANTHROPIC_API_KEY)
 anthropic>=2.23

@@ -80,7 +80,7 @@
     </ol>
     {% if pendente_anterior %}<p class="aviso warning">Há arquivos enviados antes e ainda não importados. Enviar novos descarta os anteriores.</p>{% endif %}
     <form method="post" enctype="multipart/form-data">{% csrf_token %}
-      <input type="file" name="arquivos" multiple accept=".csv,.xlsx,.xlsm,.zip,.txt" required>
+      <input type="file" name="arquivos" multiple accept=".csv,.xlsx,.xlsm,.zip,.txt,.gbk,.fbk,.fdb" required>
       <button class="botao destaque" name="acao" value="enviar">Enviar e simular</button>
     </form>
   </div>

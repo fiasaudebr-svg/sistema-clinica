@@ -173,7 +173,7 @@ COLUNAS = {
         "especialidade": ["especialidade", "area", "especialidades"],
         "conselho": ["conselho", "tipoconselho", "siglaconselho"],
         "numero_conselho": ["numeroconselho", "nconselho", "registro", "crm", "crefito", "crp", "crfa", "crn",
-                            "numeroregistro", "registroconselho"],
+                            "numeroregistro", "registroconselho", "numconselho", "nrconselho", "numregistro"],
         "uf_conselho": ["ufconselho", "uf", "estado"],
         "cbo": ["cbo", "codigocbo", "cbos"],
     },
@@ -197,6 +197,7 @@ COLUNAS = {
         "telefone2": ["telefone2", "telresidencial", "telefoneresidencial", "fonefixo", "residencial"],
         "email": ["email", "mail"],
         "convenio": _CONV,
+        "convenio_codigo": _CONV_COD,
         "numero_carteirinha": ["carteirinha", "numerocarteirinha", "ncarteirinha", "matricula", "carteira",
                                "numerocarteira", "matriculaconvenio", "codbeneficiario"],
         "validade_carteirinha": ["validadecarteirinha", "validade", "validadecarteira", "dtvalidade"],
@@ -215,6 +216,7 @@ COLUNAS = {
         "duracao": ["duracao", "duracaominutos", "tempo", "minutos"],
         "status": ["status", "situacao", "estado", "compareceu"],
         "convenio": _CONV,
+        "convenio_codigo": _CONV_COD,
         "procedimento": ["procedimento", "codigoprocedimento", "codprocedimento", "tuss", "servico"],
         "observacoes": ["observacoes", "observacao", "obs", "anotacoes"],
     },
@@ -237,6 +239,7 @@ COLUNAS = {
         "paciente_codigo": _PAC_COD,
         "cpf": ["cpf", "cpfpaciente"],
         "convenio": _CONV,
+        "convenio_codigo": _CONV_COD,
         "especialidade": ["especialidade", "area"],
         "profissional": _PROF,
         "senha": ["senha", "senhaautorizacao", "nsenha"],
@@ -256,6 +259,7 @@ COLUNAS = {
         "paciente_codigo": _PAC_COD,
         "cpf": ["cpf", "cpfpaciente"],
         "convenio": _CONV,
+        "convenio_codigo": _CONV_COD,
         "profissional": _PROF,
         "profissional_codigo": _PROF_COD,
         "data": ["dataatendimento", "data", "dataexecucao", "dtatendimento", "datarealizacao"],
@@ -409,6 +413,8 @@ def ler_arquivo(nome, dados, pacote=None):
         pacote.tabelas += ler_csv(nome, dados)
     elif ext in (".xlsx", ".xlsm"):
         pacote.tabelas += ler_xlsx(nome, dados)
+    elif ext in (".gbk", ".fbk", ".fdb"):
+        _ler_firebird(nome, dados, pacote)
     elif ext == ".xls":
         raise ImportacaoErro(f"{nome}: é Excel antigo (.xls). Abra no Excel e use 'Salvar como' → .xlsx ou .csv.")
     elif ext == ".zip":
@@ -439,6 +445,25 @@ def ler_arquivo(nome, dados, pacote=None):
             "Exporte em planilha (.xlsx ou .csv) ou envie o arquivo para análise."
         )
     return pacote
+
+
+def _ler_firebird(nome, dados, pacote):
+    """Backup do Konsist (Firebird). Usa o gbak do Firebird instalado no computador."""
+    import os
+    import tempfile
+    from .integracoes import firebird
+    with tempfile.TemporaryDirectory(prefix="backup_") as pasta:
+        caminho = Path(pasta) / Path(nome).name
+        caminho.write_bytes(dados)
+        try:
+            tabelas, escolhidas, _ = firebird.converter(
+                caminho, usuario=os.environ.get("FIREBIRD_USUARIO", firebird.USUARIO_PADRAO),
+                senha=os.environ.get("FIREBIRD_SENHA", firebird.SENHA_PADRAO),
+                charset=os.environ.get("FIREBIRD_CHARSET", "WIN1252"),
+            )
+        except firebird.FirebirdErro as erro:
+            raise ImportacaoErro(f"{nome}: {erro}") from erro
+    firebird.para_pacote(tabelas, escolhidas, pacote, nome_arquivo=Path(nome).name)
 
 
 # ---------------------------------------------------------------------------
@@ -527,8 +552,11 @@ class Importador:
         nome, codigo = texto(nome), texto(codigo)
         if not nome and not codigo:
             return None
-        if chave(nome) in ("particular", "part", "naotem", "nenhum", "semconvenio", "privado", "0", ""):
-            if not codigo:
+        if chave(nome) in ("particular", "part", "naotem", "nenhum", "semconvenio", "privado", "0"):
+            return None
+        if codigo in ("0", "-1"):
+            codigo = ""
+            if not nome:
                 return None
         c = None
         if codigo:
@@ -693,8 +721,8 @@ class Importador:
         email = texto(d.get("email"))
         if email and "@" in email:
             campos["email"] = email[:254]
-        if texto(d.get("convenio")):
-            campos["convenio"] = self.convenio(d.get("convenio"))
+        if texto(d.get("convenio")) or texto(d.get("convenio_codigo")):
+            campos["convenio"] = self.convenio(d.get("convenio"), d.get("convenio_codigo"))
         if texto(d.get("numero_carteirinha")):
             campos["numero_carteirinha"] = texto(d.get("numero_carteirinha"))[:30]
         if d.get("validade_carteirinha") not in (None, ""):
@@ -748,7 +776,8 @@ class Importador:
         campos = {
             "paciente": paciente, "profissional": prof, "inicio": inicio, "fim": fim,
             "status": self._status_agenda(d.get("status"), inicio),
-            "convenio": self.convenio(d.get("convenio")) if texto(d.get("convenio")) else paciente.convenio,
+            "convenio": (self.convenio(d.get("convenio"), d.get("convenio_codigo"))
+                         if texto(d.get("convenio")) or texto(d.get("convenio_codigo")) else paciente.convenio),
         }
         if texto(d.get("procedimento")):
             campos["procedimento"] = self.procedimento(d.get("procedimento"), especialidade=prof.especialidade)
@@ -807,7 +836,7 @@ class Importador:
 
     def autorizacoes(self, d):
         paciente = self.paciente(d)
-        conv = self.convenio(d.get("convenio")) or paciente.convenio
+        conv = self.convenio(d.get("convenio"), d.get("convenio_codigo")) or paciente.convenio
         if conv is None:
             raise ValueError("autorização sem convênio")
         if texto(d.get("especialidade")):
@@ -839,7 +868,7 @@ class Importador:
 
     def guias(self, d):
         paciente = self.paciente(d)
-        conv = self.convenio(d.get("convenio")) or paciente.convenio
+        conv = self.convenio(d.get("convenio"), d.get("convenio_codigo")) or paciente.convenio
         if conv is None:
             raise ValueError("guia sem convênio")
         prof = self.profissional(d.get("profissional"), d.get("profissional_codigo"))
