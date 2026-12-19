@@ -1,0 +1,31 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Lista de espera</h1>
+<p class="sub">Pessoas esperando um horário. Quando alguém cancelar, mande a mensagem pelo WhatsApp e marque como avisado. Quem marcou (ou desistiu) sai da lista.</p>
+<form method="get" class="filtros">
+  <select name="especialidade" onchange="this.form.submit()"><option value="">Todas as especialidades</option>
+  {% for e in especialidades %}<option value="{{ e.id }}" {% if esp_id == e.id|stringformat:"s" %}selected{% endif %}>{{ e.nome }}</option>{% endfor %}</select>
+  {% if user.is_staff %}<a class="botao pequeno secundario" href="{% url 'admin:clinica_listaespera_add' %}">+ Adicionar pessoa</a>{% endif %}
+</form>
+<table class="tabela">
+<thead><tr><th>Desde</th><th>Nome</th><th>Para</th><th>Período</th><th>Observações</th><th>Ações</th></tr></thead>
+<tbody>
+{% for i in itens %}
+<tr>
+  <td>{{ i.criado_em|date:"d/m/Y" }}</td>
+  <td>{{ i.nome }}<br><small class="sub">{{ i.telefone }}</small>{% if i.avisado_em %}<br><small class="tag">avisado {{ i.avisado_em|date:"d/m H:i" }}</small>{% endif %}</td>
+  <td>{{ i.profissional.nome|default:i.especialidade }}</td>
+  <td>{{ i.get_periodo_display }}</td>
+  <td>{{ i.observacoes|truncatechars:80 }}</td>
+  <td>
+    <form method="post" class="acoes">{% csrf_token %}<input type="hidden" name="item" value="{{ i.id }}">
+      <a class="botao pequeno whats" href="{{ i.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="botao pequeno" name="acao" value="avisado">Avisado</button>
+      <button class="botao pequeno destaque" name="acao" value="resolvido">Resolvido</button>
+    </form>
+  </td>
+</tr>
+{% empty %}<tr><td colspan="6">Ninguém na lista de espera.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% endblock %}

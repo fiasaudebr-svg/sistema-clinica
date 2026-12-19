@@ -22,9 +22,14 @@
 {% for a in agendamentos %}
 <tr class="{{ a.status }}">
   <td>{{ a.inicio|time:"H:i" }}</td>
-  <td><a href="{% url 'ficha_paciente' a.paciente.id %}">{{ a.paciente.nome }}</a>{% if a.origem == "online" %} <small class="tag">online</small>{% endif %}</td>
+  <td><a href="{% url 'ficha_paciente' a.paciente.id %}">{{ a.paciente.nome }}</a>{% if a.origem == "online" %} <small class="tag">online</small>{% endif %}{% if a.lembrete_enviado_em %} <small class="tag" title="Lembrete enviado {{ a.lembrete_enviado_em|date:'d/m H:i' }}">lembrete ✓</small>{% endif %}</td>
   <td>{{ a.profissional.nome }}</td>
-  <td>{{ a.convenio|default:"Particular" }}</td>
+  <td>{{ a.convenio|default:"Particular" }}
+    {% if a.autorizacao_info %}{% with aut=a.autorizacao_info.0 avisos=a.autorizacao_info.1 %}
+      {% if aut %}<br><small class="sub">senha {{ aut.senha|default:"—" }} · {{ aut.sessoes_usadas }}/{{ aut.sessoes_autorizadas }}</small>{% endif %}
+      {% for av in avisos %}<br><small class="status faltou">{{ av }}</small>{% endfor %}
+    {% endwith %}{% endif %}
+  </td>
   <td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td>
   <td>
     <form method="post" action="{% url 'agenda_acao' a.id %}" class="acoes">{% csrf_token %}

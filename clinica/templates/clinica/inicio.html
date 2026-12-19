@@ -5,6 +5,9 @@
   {% if "Recepção" in grupos %}<a class="cartao" href="{% url 'agenda_dia' %}"><strong>Agenda do dia</strong><span>Confirmar, dar baixa na chegada, faltas</span></a>{% endif %}
   {% if "Profissional" in grupos %}<a class="cartao" href="{% url 'meus_atendimentos' %}"><strong>Meus atendimentos</strong><span>Evoluir pacientes</span></a>{% endif %}
   {% if "Faturamento" in grupos %}<a class="cartao" href="{% url 'faturamento' %}"><strong>Faturamento</strong><span>Conferir guias e gerar XML</span></a>{% endif %}
+  {% if "Recepção" in grupos %}<a class="cartao" href="{% url 'lista_espera' %}"><strong>Lista de espera</strong><span>Avisar quem espera quando abrir horário</span></a>{% endif %}
+  {% if "Recepção" in grupos or "Faturamento" in grupos %}<a class="cartao" href="{% url 'autorizacoes' %}"><strong>Autorizações</strong><span>Senhas, sessões e vencimentos</span></a>
+  <a class="cartao" href="{% url 'relatorios' %}"><strong>Relatórios</strong><span>Faltas, produtividade, faturamento e glosas</span></a>{% endif %}
   <a class="cartao" href="{% url 'agendar' %}"><strong>Página de agendamento</strong><span>O que o paciente vê</span></a>
 </div>
 {% endblock %}

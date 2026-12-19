@@ -1,0 +1,9 @@
+.venv
+db.sqlite3
+documentos_privados
+backups
+staticfiles
+.env
+__pycache__
+*.pyc
+.git

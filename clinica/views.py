@@ -11,10 +11,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import servicos
-from .forms import CadastroPacienteForm, EvolucaoForm, GuiaForm
+from .forms import CadastroPacienteForm, EvolucaoForm, GuiaForm, ImportarRetornoForm, ListaEsperaForm
 from .models import (
-    Agendamento, Convenio, DocumentoPaciente, Especialidade, Evolucao, Guia, Lote,
-    Profissional,
+    Agendamento, Autorizacao, Convenio, DocumentoPaciente, Especialidade, Evolucao, Guia,
+    ListaEspera, Lote, Paciente, Profissional,
 )
 
 # Grupos de acesso (criados pelo comando "dados_exemplo" ou pelo admin)
@@ -75,6 +75,30 @@ def agendar_escolher_horario(request, profissional_id):
     profissional = get_object_or_404(Profissional, pk=profissional_id, ativo=True, agendamento_online=True)
     dias = servicos.dias_com_horario(profissional)
     return render(request, "clinica/agendar_horario.html", {"profissional": profissional, "dias": dias})
+
+
+def entrar_lista_espera(request, profissional_id):
+    profissional = get_object_or_404(Profissional, pk=profissional_id, ativo=True, agendamento_online=True)
+    if request.method == "POST":
+        form = ListaEsperaForm(request.POST)
+        if form.is_valid():
+            dados = form.cleaned_data
+            if not dados["site"]:  # robô preencheu o campo escondido: ignora em silêncio
+                paciente = Paciente.objects.filter(telefone=dados["telefone"]).first()
+                ja_esta = ListaEspera.objects.filter(
+                    telefone=dados["telefone"], profissional=profissional, resolvido_em__isnull=True,
+                ).exists()
+                if not ja_esta:
+                    ListaEspera.objects.create(
+                        nome=dados["nome"].strip(), telefone=dados["telefone"], paciente=paciente,
+                        especialidade=profissional.especialidade, profissional=profissional,
+                        periodo=dados["periodo"], observacoes=dados["observacoes"],
+                        consentimento_lgpd_em=timezone.now(),
+                    )
+            return render(request, "clinica/lista_espera_ok.html", {"profissional": profissional})
+    else:
+        form = ListaEsperaForm()
+    return render(request, "clinica/lista_espera_entrar.html", {"form": form, "profissional": profissional})
 
 
 def _ler_horario(texto):
@@ -166,9 +190,13 @@ def agenda_dia(request):
         agendamentos = agendamentos.filter(profissional_id=prof_id)
 
     resumo = {s: 0 for s, _ in Agendamento.STATUS}
+    agendamentos = list(agendamentos)
     for a in agendamentos:
         resumo[a.status] += 1
         a.whatsapp = servicos.link_whatsapp(a)
+        a.autorizacao_info = None
+        if a.status not in (Agendamento.CANCELADO, Agendamento.ATENDIDO, Agendamento.FALTOU):
+            a.autorizacao_info = servicos.situacao_autorizacao(a)
 
     return render(request, "clinica/agenda_dia.html", {
         "dia": dia,
@@ -192,15 +220,113 @@ def agenda_acao(request, pk):
         servicos.mudar_status(agendamento, acao)
     except ValueError as erro:
         messages.error(request, str(erro))
-    return redirect(request.POST.get("voltar") or "agenda_dia")
+    else:
+        if acao == "cancelar" and agendamento.inicio > timezone.now():
+            espera = servicos.lista_espera_para(agendamento.profissional, agendamento.inicio).count()
+            if espera:
+                messages.info(
+                    request,
+                    f"Horário liberado. Há {espera} pessoa(s) na lista de espera para "
+                    f"{agendamento.profissional.nome}: veja em Lista de espera.",
+                )
+    voltar = request.POST.get("voltar", "")
+    if not voltar.startswith("/") or voltar.startswith("//"):
+        voltar = "agenda_dia"
+    return redirect(voltar)
+
+
+@grupo_requerido(RECEPCAO)
+def lista_espera(request):
+    if request.method == "POST":
+        item = get_object_or_404(ListaEspera, pk=request.POST.get("item"))
+        acao = request.POST.get("acao")
+        if acao == "avisado":
+            item.avisado_em = timezone.now()
+            item.save(update_fields=["avisado_em"])
+        elif acao == "resolvido":
+            item.resolvido_em = timezone.now()
+            item.save(update_fields=["resolvido_em"])
+            messages.success(request, f"{item.nome} saiu da lista de espera.")
+        return redirect(request.get_full_path())
+
+    itens = (
+        ListaEspera.objects.filter(resolvido_em__isnull=True)
+        .select_related("especialidade", "profissional")
+    )
+    esp_id = request.GET.get("especialidade")
+    if esp_id:
+        itens = itens.filter(especialidade_id=esp_id)
+    itens = list(itens)
+    for item in itens:
+        item.whatsapp = servicos.link_whatsapp_texto(item.telefone, servicos.mensagem_vaga(item))
+    return render(request, "clinica/lista_espera.html", {
+        "itens": itens, "especialidades": Especialidade.objects.all(), "esp_id": esp_id,
+    })
+
+
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def autorizacoes(request):
+    alertas = servicos.autorizacoes_com_alerta()
+    ativas = (
+        Autorizacao.objects.filter(encerrada=False)
+        .select_related("paciente", "convenio", "especialidade")
+        .prefetch_related("guias")
+    )
+    busca = request.GET.get("q", "").strip()
+    if busca:
+        ativas = ativas.filter(paciente__nome__icontains=busca)
+    return render(request, "clinica/autorizacoes.html", {
+        "alertas": alertas, "ativas": ativas[:200], "busca": busca,
+    })
+
+
+@grupo_requerido(RECEPCAO, FATURAMENTO)
+def relatorios(request):
+    hoje = timezone.localdate()
+    try:
+        inicio = datetime.strptime(request.GET.get("inicio", ""), "%Y-%m-%d").date()
+    except ValueError:
+        inicio = hoje.replace(day=1)
+    try:
+        fim = datetime.strptime(request.GET.get("fim", ""), "%Y-%m-%d").date()
+    except ValueError:
+        fim = hoje
+    if fim < inicio:
+        inicio, fim = fim, inicio
+    dados = servicos.relatorio(inicio, fim)
+
+    if request.GET.get("formato") == "csv":
+        import csv
+        resposta = HttpResponse(content_type="text/csv; charset=utf-8")
+        resposta["Content-Disposition"] = f'attachment; filename="relatorio_{inicio}_{fim}.csv"'
+        resposta.write("\ufeff")  # para o Excel abrir com acentos
+        w = csv.writer(resposta, delimiter=";")
+        w.writerow(["Profissional", "Agendamentos", "Atendidos", "Faltas", "% faltas",
+                    "Cancelados", "Marcados online", "Média por dia"])
+        for l in dados["por_profissional"]:
+            w.writerow([l["nome"], l["total"], l["atendidos"], l["faltas"],
+                        str(l["taxa_faltas"]).replace(".", ","), l["cancelados"], l["online"],
+                        str(l["media_dia"]).replace(".", ",")])
+        w.writerow([])
+        w.writerow(["Convênio", "Guias", "Faturado", "Pago", "Glosado", "% glosa", "A receber"])
+        for c in dados["por_convenio"]:
+            w.writerow([c["nome"], c["guias"]] + [
+                f"{c[k]:.2f}".replace(".", ",") for k in ("faturado", "pago", "glosado")
+            ] + [str(c["taxa_glosa"]).replace(".", ","), f"{c['a_receber']:.2f}".replace(".", ",")])
+        return resposta
+
+    return render(request, "clinica/relatorios.html", {"inicio": inicio, "fim": fim, **dados})
 
 
 @grupo_requerido(RECEPCAO, PROFISSIONAL, FATURAMENTO)
 def ficha_paciente(request, pk):
-    from .models import Paciente
     paciente = get_object_or_404(Paciente, pk=pk)
     historico = paciente.agendamentos.select_related("profissional").order_by("-inicio")[:30]
-    return render(request, "clinica/ficha_paciente.html", {"paciente": paciente, "historico": historico})
+    autorizacoes_paciente = paciente.autorizacoes.select_related("convenio", "especialidade") \
+        .prefetch_related("guias").order_by("-data_autorizacao")[:20]
+    return render(request, "clinica/ficha_paciente.html", {
+        "paciente": paciente, "historico": historico, "autorizacoes": autorizacoes_paciente,
+    })
 
 
 @grupo_requerido(RECEPCAO, PROFISSIONAL, FATURAMENTO)
@@ -355,14 +481,47 @@ def gerar_lote(request):
 @grupo_requerido(FATURAMENTO)
 def ver_lote(request, pk):
     lote = get_object_or_404(Lote, pk=pk)
+    importar_form = ImportarRetornoForm()
     if request.method == "POST":
-        lote.protocolo = request.POST.get("protocolo", "").strip()
-        lote.enviado_em = timezone.now()
-        lote.save()
-        lote.guias.update(status=Guia.ENVIADA)
-        messages.success(request, "Lote marcado como enviado.")
-        return redirect("ver_lote", pk=pk)
-    return render(request, "clinica/ver_lote.html", {"lote": lote})
+        acao = request.POST.get("acao", "enviado")
+        if acao == "enviado":
+            lote.protocolo = request.POST.get("protocolo", "").strip()
+            lote.enviado_em = timezone.now()
+            lote.save()
+            lote.guias.filter(status=Guia.EM_LOTE).update(status=Guia.ENVIADA)
+            messages.success(request, "Lote marcado como enviado.")
+            return redirect("ver_lote", pk=pk)
+        if acao == "retorno":
+            guia = get_object_or_404(Guia, pk=request.POST.get("guia"), lote=lote)
+            try:
+                pago = servicos._decimal(request.POST.get("valor_pago")) or 0
+                glosado = servicos._decimal(request.POST.get("valor_glosado"))
+                servicos.registrar_retorno(guia, pago, glosado, request.POST.get("motivo", ""))
+                messages.success(request, f"Retorno da guia {guia.numero_guia_prestador} registrado.")
+            except ValueError as erro:
+                messages.error(request, str(erro))
+            return redirect("ver_lote", pk=pk)
+        if acao == "importar":
+            importar_form = ImportarRetornoForm(request.POST, request.FILES)
+            if importar_form.is_valid():
+                bruto = importar_form.cleaned_data["arquivo"].read()
+                try:
+                    texto = bruto.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    texto = bruto.decode("latin-1")
+                ok, erros = servicos.importar_retorno_csv(texto, convenio=lote.convenio)
+                messages.success(request, f"{ok} guia(s) atualizada(s).")
+                for e in erros[:20]:
+                    messages.error(request, e)
+                return redirect("ver_lote", pk=pk)
+    guias = lote.guias.select_related("paciente").prefetch_related("itens")
+    totais = {
+        "pago": sum((g.valor_pago or 0 for g in guias), 0),
+        "glosado": sum((g.valor_glosado or 0 for g in guias), 0),
+    }
+    return render(request, "clinica/ver_lote.html", {
+        "lote": lote, "guias": guias, "totais": totais, "importar_form": importar_form,
+    })
 
 
 @grupo_requerido(FATURAMENTO)

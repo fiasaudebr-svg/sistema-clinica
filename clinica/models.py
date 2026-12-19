@@ -253,6 +253,7 @@ class Agendamento(models.Model):
     observacoes = models.TextField("observações", blank=True)
     confirmado_em = models.DateTimeField(null=True, blank=True)
     chegada_em = models.DateTimeField("chegada", null=True, blank=True)
+    lembrete_enviado_em = models.DateTimeField("lembrete WhatsApp enviado em", null=True, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -277,6 +278,105 @@ class Agendamento(models.Model):
 
     def pode_cancelar(self):
         return self.status in (self.AGENDADO, self.CONFIRMADO) and self.inicio > timezone.now()
+
+
+# ---------------------------------------------------------------------------
+# Autorização prévia / pacote de sessões
+# ---------------------------------------------------------------------------
+class Autorizacao(models.Model):
+    """
+    Autorização do convênio para um tratamento (ex.: 10 sessões de fisioterapia).
+    Cada atendimento finalizado consome uma sessão e a guia já sai com a senha.
+    """
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="autorizacoes")
+    convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT)
+    especialidade = models.ForeignKey(
+        Especialidade, on_delete=models.PROTECT,
+        help_text="Os atendimentos desta especialidade consomem esta autorização.",
+    )
+    numero_guia_operadora = models.CharField("nº da guia (operadora)", max_length=20, blank=True)
+    senha = models.CharField("senha de autorização", max_length=20, blank=True)
+    data_autorizacao = models.DateField("autorizada em", default=timezone.localdate)
+    validade = models.DateField("válida até", null=True, blank=True)
+    sessoes_autorizadas = models.PositiveIntegerField("sessões autorizadas", default=1)
+    observacoes = models.TextField("observações", blank=True)
+    encerrada = models.BooleanField(
+        default=False, help_text="Marque para não usar mais esta autorização (alta, troca de guia).",
+    )
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["validade", "paciente__nome"]
+        verbose_name = "autorização"
+        verbose_name_plural = "autorizações"
+
+    def __str__(self):
+        validade = f" até {self.validade:%d/%m/%Y}" if self.validade else ""
+        return f"{self.paciente} · {self.especialidade} · {self.sessoes_autorizadas} sessões{validade}"
+
+    @property
+    def sessoes_usadas(self):
+        return self.guias.count()
+
+    @property
+    def sessoes_restantes(self):
+        return max(self.sessoes_autorizadas - self.sessoes_usadas, 0)
+
+    def vencida(self, dia=None):
+        dia = dia or timezone.localdate()
+        return self.validade is not None and self.validade < dia
+
+    def valida_para(self, dia):
+        return not self.encerrada and not self.vencida(dia) and self.sessoes_restantes > 0
+
+    def alertas(self, dia=None):
+        """Textos curtos para a recepção e o faturamento agirem a tempo."""
+        dia = dia or timezone.localdate()
+        avisos = []
+        if self.encerrada:
+            return avisos
+        if self.vencida(dia):
+            avisos.append("vencida")
+        elif self.validade and (self.validade - dia).days <= settings.AUTORIZACAO_AVISO_DIAS:
+            avisos.append(f"vence em {(self.validade - dia).days} dia(s)")
+        restantes = self.sessoes_restantes
+        if restantes == 0:
+            avisos.append("sessões esgotadas")
+        elif restantes <= settings.AUTORIZACAO_AVISO_SESSOES:
+            avisos.append(f"resta(m) {restantes} sessão(ões)")
+        return avisos
+
+
+# ---------------------------------------------------------------------------
+# Lista de espera
+# ---------------------------------------------------------------------------
+class ListaEspera(models.Model):
+    PERIODOS = [("", "Qualquer horário"), ("manha", "Manhã"), ("tarde", "Tarde")]
+
+    nome = models.CharField(max_length=150)
+    telefone = models.CharField("celular (WhatsApp)", max_length=20)
+    paciente = models.ForeignKey(Paciente, on_delete=models.SET_NULL, null=True, blank=True)
+    especialidade = models.ForeignKey(Especialidade, on_delete=models.CASCADE)
+    profissional = models.ForeignKey(
+        Profissional, on_delete=models.CASCADE, null=True, blank=True,
+        help_text="Em branco = qualquer profissional da especialidade.",
+    )
+    periodo = models.CharField("período preferido", max_length=10, choices=PERIODOS, blank=True)
+    observacoes = models.TextField("observações", blank=True)
+    consentimento_lgpd_em = models.DateTimeField(null=True, blank=True)
+    avisado_em = models.DateTimeField("avisado em", null=True, blank=True)
+    resolvido_em = models.DateTimeField(
+        "resolvido em", null=True, blank=True, help_text="Já marcou ou desistiu: sai da lista.",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["criado_em"]
+        verbose_name = "lista de espera"
+        verbose_name_plural = "lista de espera"
+
+    def __str__(self):
+        return f"{self.nome} - {self.profissional or self.especialidade}"
 
 
 # ---------------------------------------------------------------------------
@@ -358,7 +458,15 @@ class Guia(models.Model):
     numero_carteirinha = models.CharField(max_length=30, blank=True)
     status = models.CharField(max_length=20, choices=STATUS, default=PENDENTE)
     lote = models.ForeignKey(Lote, on_delete=models.SET_NULL, null=True, blank=True, related_name="guias")
+    autorizacao = models.ForeignKey(
+        Autorizacao, on_delete=models.SET_NULL, null=True, blank=True, related_name="guias",
+    )
     observacoes = models.TextField(blank=True)
+    # Retorno do convênio (demonstrativo de pagamento / glosa)
+    valor_pago = models.DecimalField("valor pago", max_digits=10, decimal_places=2, null=True, blank=True)
+    valor_glosado = models.DecimalField("valor glosado", max_digits=10, decimal_places=2, null=True, blank=True)
+    motivo_glosa = models.CharField("motivo da glosa", max_length=255, blank=True)
+    retorno_em = models.DateField("data do retorno", null=True, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:

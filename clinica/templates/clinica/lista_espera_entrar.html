@@ -1,0 +1,18 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'agendar_horario' profissional.id %}" class="voltar">← Ver horários</a>
+<h1>Lista de espera</h1>
+<p class="sub"><strong>{{ profissional.nome }}</strong> · {{ profissional.especialidade }}. Quando abrir um horário, a clínica avisa você pelo WhatsApp.</p>
+<form method="post" class="caixa">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+  {% for campo in form.visible_fields %}
+    <div class="campo {% if campo.name == 'aceite_lgpd' %}check{% endif %}">
+      {% if campo.name == "aceite_lgpd" %}{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+      {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+      {{ campo.errors }}
+    </div>
+  {% endfor %}
+  <button class="botao">Entrar na lista de espera</button>
+</form>
+{% endblock %}

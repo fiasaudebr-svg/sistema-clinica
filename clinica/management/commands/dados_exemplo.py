@@ -3,41 +3,34 @@ Cria grupos de acesso, usuários de teste e alguns cadastros para experimentar.
 Uso:  python manage.py dados_exemplo
 NÃO rode em produção com estas senhas.
 """
-from datetime import time
+from datetime import date, datetime, time, timedelta
 
-from django.contrib.auth.models import Group, Permission, User
+from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 from clinica.models import (
-    Convenio, Especialidade, HorarioAtendimento, Procedimento, Profissional, ValorConvenio,
+    Agendamento, Autorizacao, Convenio, Especialidade, HorarioAtendimento, ListaEspera, Paciente,
+    Procedimento, Profissional, ValorConvenio,
 )
+
+from .configurar_grupos import configurar
 
 
 class Command(BaseCommand):
     help = "Cria dados de exemplo para testar o sistema"
 
-    def handle(self, *args, **opts):
-        recepcao, _ = Group.objects.get_or_create(name="Recepção")
-        profissional_g, _ = Group.objects.get_or_create(name="Profissional")
-        faturamento, _ = Group.objects.get_or_create(name="Faturamento")
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--demonstracao", action="store_true",
+            help="Cria também pacientes, agendamentos, autorizações e lista de espera fictícios.",
+        )
 
-        # Recepção pode usar o admin para marcar pacientes e editar cadastros
-        recepcao.permissions.set(Permission.objects.filter(
-            content_type__app_label="clinica",
-            codename__in=[
-                "view_paciente", "add_paciente", "change_paciente",
-                "view_documentopaciente", "add_documentopaciente",
-                "view_agendamento", "add_agendamento", "change_agendamento",
-                "view_profissional", "view_procedimento", "view_convenio",
-            ],
-        ))
-        faturamento.permissions.set(Permission.objects.filter(
-            content_type__app_label="clinica",
-            codename__in=[
-                "view_guia", "change_guia", "view_itemguia", "add_itemguia", "change_itemguia",
-                "delete_itemguia", "view_procedimento", "view_lote",
-            ],
-        ))
+    def handle(self, *args, **opts):
+        grupos = configurar()
+        recepcao, profissional_g, faturamento = (
+            grupos["Recepção"], grupos["Profissional"], grupos["Faturamento"],
+        )
 
         def usuario(nome, grupo, staff=False):
             u, criado = User.objects.get_or_create(username=nome, defaults={"is_staff": staff})
@@ -90,6 +83,55 @@ class Command(BaseCommand):
         ValorConvenio.objects.get_or_create(procedimento=p1, convenio=conv, defaults={"valor": 60})
         ValorConvenio.objects.get_or_create(procedimento=p2, convenio=conv, defaults={"valor": 80})
 
+        if opts["demonstracao"]:
+            self._demonstracao(conv, ana, bruno, p1, p2, fisio)
+
         self.stdout.write(self.style.SUCCESS(
             "Pronto. Usuários (senha clinica123): admin, recepcao, faturamento, ana.fisio, bruno.psi"
         ))
+
+    def _demonstracao(self, conv, ana, bruno, p1, p2, fisio):
+        """Pacientes e agenda fictícios para ver o sistema funcionando (CPFs de teste válidos)."""
+        if Agendamento.objects.exists():
+            return  # já tem agenda: não mistura dados fictícios com dados reais
+
+        def paciente(nome, cpf, nasc, tel, convenio=None, carteirinha=""):
+            p, _ = Paciente.objects.get_or_create(cpf=cpf, defaults=dict(
+                nome=nome, data_nascimento=nasc, telefone=tel, convenio=convenio,
+                numero_carteirinha=carteirinha, consentimento_lgpd_em=timezone.now()))
+            return p
+
+        pacientes = [
+            paciente("Maria Exemplo", "52998224725", date(1985, 3, 10), "61999990001", conv, "1001"),
+            paciente("João Exemplo", "11144477735", date(1979, 7, 22), "61999990002", conv, "1002"),
+            paciente("Carla Exemplo", "39053344705", date(1992, 11, 5), "61999990003"),
+        ]
+        Autorizacao.objects.create(paciente=pacientes[0], convenio=conv, especialidade=fisio,
+                                   senha="SENHA123", numero_guia_operadora="900001",
+                                   sessoes_autorizadas=10, validade=timezone.localdate() + timedelta(days=45))
+        Autorizacao.objects.create(paciente=pacientes[1], convenio=conv, especialidade=fisio,
+                                   senha="SENHA456", sessoes_autorizadas=2,
+                                   validade=timezone.localdate() + timedelta(days=4))
+        ListaEspera.objects.create(nome="Pedro Espera", telefone="61999990009", especialidade=fisio,
+                                   profissional=ana, periodo="manha", consentimento_lgpd_em=timezone.now())
+
+        # Agenda nos próximos 5 dias úteis (a partir de hoje)
+        tz = timezone.get_current_timezone()
+        dia, criados = timezone.localdate(), 0
+        while criados < 5:
+            if dia.weekday() < 5:
+                for i, (prof, hora, pac, proc) in enumerate([
+                    (ana, time(8, 0), pacientes[0], p1),
+                    (ana, time(8, 40), pacientes[1], p1),
+                    (bruno, time(14, 0), pacientes[2], p2),
+                ]):
+                    inicio = timezone.make_aware(datetime.combine(dia, hora), tz)
+                    duracao = 40 if prof == ana else 50
+                    Agendamento.objects.create(
+                        paciente=pac, profissional=prof, procedimento=proc, convenio=pac.convenio,
+                        inicio=inicio, fim=inicio + timedelta(minutes=duracao),
+                        origem="online" if i == 2 else "recepcao",
+                        status=Agendamento.CONFIRMADO if i == 0 else Agendamento.AGENDADO,
+                    )
+                criados += 1
+            dia += timedelta(days=1)

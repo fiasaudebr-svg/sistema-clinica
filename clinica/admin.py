@@ -9,8 +9,8 @@ from django.utils.html import format_html
 from django.urls import reverse
 
 from .models import (
-    Agendamento, BloqueioAgenda, Convenio, DocumentoPaciente, Especialidade, Evolucao,
-    Guia, HorarioAtendimento, ItemGuia, Lote, Paciente, Procedimento, Profissional,
+    Agendamento, Autorizacao, BloqueioAgenda, Convenio, DocumentoPaciente, Especialidade, Evolucao,
+    Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, Paciente, Procedimento, Profissional,
     ValorConvenio,
 )
 
@@ -87,7 +87,7 @@ class AgendamentoAdmin(admin.ModelAdmin):
     search_fields = ["paciente__nome", "paciente__cpf"]
     date_hierarchy = "inicio"
     autocomplete_fields = ["paciente", "profissional", "procedimento", "convenio"]
-    readonly_fields = ["confirmado_em", "chegada_em", "criado_em"]
+    readonly_fields = ["confirmado_em", "chegada_em", "lembrete_enviado_em", "criado_em"]
 
     @admin.display(description="horário", ordering="inicio")
     def inicio_local(self, obj):
@@ -123,10 +123,35 @@ class ItemGuiaInline(admin.TabularInline):
 
 @admin.register(Guia)
 class GuiaAdmin(admin.ModelAdmin):
-    list_display = ["numero_guia_prestador", "paciente", "convenio", "data_atendimento", "status", "lote"]
+    list_display = ["numero_guia_prestador", "paciente", "convenio", "data_atendimento", "status", "lote",
+                    "valor_pago", "valor_glosado"]
     list_filter = ["status", "convenio"]
     search_fields = ["paciente__nome", "numero_guia_prestador", "numero_guia_operadora"]
+    autocomplete_fields = ["autorizacao"]
     inlines = [ItemGuiaInline]
+
+
+@admin.register(Autorizacao)
+class AutorizacaoAdmin(admin.ModelAdmin):
+    list_display = ["paciente", "convenio", "especialidade", "senha", "sessoes", "validade", "encerrada"]
+    list_filter = ["encerrada", "convenio", "especialidade"]
+    search_fields = ["paciente__nome", "paciente__cpf", "senha", "numero_guia_operadora"]
+    autocomplete_fields = ["paciente"]
+    date_hierarchy = "data_autorizacao"
+
+    @admin.display(description="sessões usadas")
+    def sessoes(self, obj):
+        return f"{obj.sessoes_usadas} de {obj.sessoes_autorizadas}"
+
+
+@admin.register(ListaEspera)
+class ListaEsperaAdmin(admin.ModelAdmin):
+    list_display = ["nome", "telefone", "especialidade", "profissional", "periodo", "criado_em",
+                    "avisado_em", "resolvido_em"]
+    list_filter = ["especialidade", "profissional", "periodo"]
+    search_fields = ["nome", "telefone"]
+    autocomplete_fields = ["paciente"]
+    readonly_fields = ["consentimento_lgpd_em", "criado_em"]
 
 
 @admin.register(Lote)

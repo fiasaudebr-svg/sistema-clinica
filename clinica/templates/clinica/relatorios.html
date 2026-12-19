@@ -1,0 +1,45 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Relatórios</h1>
+<form method="get" class="filtros">
+  <label class="inline">De <input type="date" name="inicio" value="{{ inicio|date:'Y-m-d' }}"></label>
+  <label class="inline">até <input type="date" name="fim" value="{{ fim|date:'Y-m-d' }}"></label>
+  <button class="botao pequeno">Ver</button>
+  <a class="botao pequeno secundario" href="?inicio={{ inicio|date:'Y-m-d' }}&fim={{ fim|date:'Y-m-d' }}&formato=csv">Baixar planilha (CSV)</a>
+</form>
+
+<div class="numeros">
+  <div class="numero"><span>Agendamentos</span><strong>{{ totais.agendamentos }}</strong></div>
+  <div class="numero"><span>Atendidos</span><strong>{{ totais.atendidos }}</strong></div>
+  <div class="numero"><span>Faltas</span><strong>{{ totais.faltas }}</strong></div>
+  <div class="numero"><span>Faturado (convênios)</span><strong>R$ {{ totais.faturado|floatformat:2 }}</strong></div>
+  <div class="numero"><span>Recebido</span><strong>R$ {{ totais.pago|floatformat:2 }}</strong></div>
+  <div class="numero"><span>Glosado</span><strong>R$ {{ totais.glosado|floatformat:2 }}</strong></div>
+  <div class="numero"><span>Na lista de espera</span><strong>{{ totais.espera }}</strong></div>
+</div>
+
+<h2>Por profissional</h2>
+<table class="tabela">
+<thead><tr><th>Profissional</th><th>Agendamentos</th><th>Atendidos</th><th>Faltas</th><th>% faltas</th><th>Cancelados</th><th>Marcados online</th><th>Atendidos por dia</th></tr></thead>
+<tbody>
+{% for l in por_profissional %}
+<tr><td>{{ l.nome }}</td><td>{{ l.total }}</td><td>{{ l.atendidos }}</td><td>{{ l.faltas }}</td><td>{{ l.taxa_faltas }}%</td><td>{{ l.cancelados }}</td><td>{{ l.online }}</td><td>{{ l.media_dia }}</td></tr>
+{% empty %}<tr><td colspan="8">Nenhum agendamento no período.</td></tr>{% endfor %}
+</tbody>
+</table>
+
+<h2>Por convênio</h2>
+<table class="tabela">
+<thead><tr><th>Convênio</th><th>Guias</th><th>Faturado</th><th>Recebido</th><th>Glosado</th><th>% glosa</th><th>A receber</th></tr></thead>
+<tbody>
+{% for c in por_convenio %}
+<tr><td>{{ c.nome }}</td><td>{{ c.guias }}</td><td>R$ {{ c.faturado|floatformat:2 }}</td><td>R$ {{ c.pago|floatformat:2 }}</td><td>R$ {{ c.glosado|floatformat:2 }}</td><td>{{ c.taxa_glosa }}%</td><td>R$ {{ c.a_receber|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma guia no período.</td></tr>{% endfor %}
+</tbody>
+</table>
+
+{% if glosas %}
+<h2>Motivos de glosa mais comuns</h2>
+<ul>{% for g in glosas %}<li>{{ g.motivo_glosa|default:"(sem motivo)" }} · {{ g.qtd }} guia(s)</li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

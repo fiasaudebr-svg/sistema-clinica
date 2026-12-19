@@ -52,3 +52,11 @@ details{background:#fff;border:1px solid var(--borda);border-radius:8px;padding:
   .tabela tr{display:block;border-bottom:1px solid var(--borda);padding:.4rem 0}
   .tabela td{display:block;border:0;padding:.2rem .6rem}
 }
+.numeros{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.6rem;margin:1rem 0}
+.numero{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:.8rem}
+.numero span{display:block;color:var(--cinza);font-size:.85rem}
+.numero strong{font-size:1.3rem}
+label.inline{display:inline-flex;gap:.4rem;align-items:center;font-weight:400;margin:0}
+.retorno input{width:auto;padding:.3rem}
+code{background:#f1f5f9;padding:0 .3rem;border-radius:4px}
+.status{white-space:nowrap}

@@ -13,4 +13,9 @@
 {% empty %}
   <p>Não há horários livres nos próximos dias.{% if CLINICA.telefone %} Ligue para {{ CLINICA.telefone }}.{% endif %}</p>
 {% endfor %}
+<div class="caixa">
+  <strong>Não encontrou um horário bom?</strong>
+  <p class="sub">Entre na lista de espera. Se abrir um horário com {{ profissional.nome }}, a clínica avisa você pelo WhatsApp.</p>
+  <a class="botao secundario" href="{% url 'entrar_lista_espera' profissional.id %}">Entrar na lista de espera</a>
+</div>
 {% endblock %}

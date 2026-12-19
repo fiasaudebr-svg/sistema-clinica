@@ -1,3 +1,10 @@
 Django>=5.2,<6
-# Opcional, para validar o XML com o XSD oficial da ANS:
+dj-database-url>=2.2
+whitenoise>=6.7
+# Banco PostgreSQL (produção)
+psycopg[binary]>=3.2
+# Servidor de produção (Linux/Mac; no Windows local use "python manage.py runserver")
+gunicorn>=23; sys_platform != "win32"
+# Para validar o XML com o XSD oficial da ANS:
 lxml>=5
+cryptography>=43

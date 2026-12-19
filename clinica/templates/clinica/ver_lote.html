@@ -2,16 +2,53 @@
 {% block conteudo %}
 <a href="{% url 'faturamento' %}" class="voltar">← Faturamento</a>
 <h1>Lote {{ lote.numero }} · {{ lote.convenio }}</h1>
-<p>{{ lote.guias.count }} guia(s) · Total R$ {{ lote.valor_total|floatformat:2 }}</p>
+<p>{{ guias|length }} guia(s) · Total R$ {{ lote.valor_total|floatformat:2 }}{% if totais.pago or totais.glosado %} · Recebido R$ {{ totais.pago|floatformat:2 }} · Glosado R$ {{ totais.glosado|floatformat:2 }}{% endif %}</p>
 <p><a class="botao" href="{% url 'baixar_xml' lote.id %}">Baixar XML</a></p>
 <div class="aviso warning">Antes do primeiro envio real, valide o XML com o arquivo XSD oficial da versão TISS do convênio (veja o README).</div>
 {% if lote.enviado_em %}
   <p>Enviado em {{ lote.enviado_em|date:"d/m/Y H:i" }}{% if lote.protocolo %} · protocolo {{ lote.protocolo }}{% endif %}</p>
 {% else %}
-<form method="post" class="caixa">{% csrf_token %}
+<form method="post" class="caixa">{% csrf_token %}<input type="hidden" name="acao" value="enviado">
   <label>Protocolo recebido no portal <input name="protocolo"></label>
   <button class="botao destaque">Marcar como enviado</button>
 </form>
 {% endif %}
-<ul>{% for g in lote.guias.all %}<li>{{ g.numero_guia_prestador }} · {{ g.paciente.nome }} · R$ {{ g.valor_total|floatformat:2 }}</li>{% endfor %}</ul>
+
+<h2>Guias e retorno do convênio</h2>
+<p class="sub">Quando o convênio pagar, registre quanto pagou em cada guia. Se pagou menos, a diferença vira glosa (informe o motivo para poder recorrer).</p>
+<table class="tabela">
+<thead><tr><th>Guia</th><th>Paciente</th><th>Cobrado</th><th>Situação</th><th>Retorno</th></tr></thead>
+<tbody>
+{% for g in guias %}
+<tr>
+  <td>{{ g.numero_guia_prestador }}{% if g.numero_guia_operadora %}<br><small class="sub">op. {{ g.numero_guia_operadora }}</small>{% endif %}</td>
+  <td>{{ g.paciente.nome }}</td>
+  <td>R$ {{ g.valor_total|floatformat:2 }}</td>
+  <td><span class="status {{ g.status }}">{{ g.get_status_display }}</span>
+    {% if g.retorno_em %}<br><small>Pago R$ {{ g.valor_pago|floatformat:2 }}{% if g.valor_glosado %} · glosa R$ {{ g.valor_glosado|floatformat:2 }} ({{ g.motivo_glosa }}){% endif %}</small>{% endif %}</td>
+  <td>
+    {% if lote.enviado_em %}
+    <form method="post" class="acoes retorno">{% csrf_token %}
+      <input type="hidden" name="acao" value="retorno"><input type="hidden" name="guia" value="{{ g.id }}">
+      <input name="valor_pago" placeholder="Pago" size="7" value="{% if g.valor_pago is not None %}{{ g.valor_pago }}{% endif %}">
+      <input name="valor_glosado" placeholder="Glosa (auto)" size="7">
+      <input name="motivo" placeholder="Motivo da glosa" value="{{ g.motivo_glosa }}">
+      <button class="botao pequeno">Salvar</button>
+    </form>
+    {% else %}<small class="sub">Envie o lote primeiro</small>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+{% if lote.enviado_em %}
+<form method="post" enctype="multipart/form-data" class="caixa">{% csrf_token %}
+  <input type="hidden" name="acao" value="importar">
+  <h3>Importar demonstrativo (CSV)</h3>
+  <p class="sub">Se o portal do convênio exporta o demonstrativo em planilha, salve como CSV com as colunas: <code>guia;valor pago;valor glosado;motivo</code>. A guia pode ser o número da clínica ou o da operadora.</p>
+  {{ importar_form.arquivo }}
+  <button class="botao">Importar</button>
+</form>
+{% endif %}
 {% endblock %}

@@ -9,6 +9,11 @@
 </div>
 <h2>Documentos</h2>
 <ul>{% for d in paciente.documentos.all %}<li><a href="{% url 'baixar_documento' d.id %}">{{ d.get_tipo_display }}</a> <small>{{ d.enviado_em|date:"d/m/Y" }}</small></li>{% empty %}<li>Nenhum documento enviado.</li>{% endfor %}</ul>
+<h2>Autorizações</h2>
+<ul>{% for aut in autorizacoes %}<li>{{ aut.convenio }} · {{ aut.especialidade }} · senha {{ aut.senha|default:"—" }} · {{ aut.sessoes_usadas }} de {{ aut.sessoes_autorizadas }} sessões{% if aut.validade %} · até {{ aut.validade|date:"d/m/Y" }}{% endif %}{% if aut.encerrada %} · <em>encerrada</em>{% endif %}
+  {% for av in aut.alertas %} <span class="status faltou">{{ av }}</span>{% endfor %}</li>
+{% empty %}<li>Nenhuma autorização.</li>{% endfor %}</ul>
+{% if perms.clinica.add_autorizacao %}<p><a href="{% url 'admin:clinica_autorizacao_add' %}?paciente={{ paciente.id }}{% if paciente.convenio_id %}&convenio={{ paciente.convenio_id }}{% endif %}">+ Nova autorização</a></p>{% endif %}
 <h2>Histórico</h2>
 <ul>{% for a in historico %}<li>{{ a.inicio|date:"d/m/Y H:i" }} · {{ a.profissional.nome }} · <span class="status {{ a.status }}">{{ a.get_status_display }}</span></li>{% empty %}<li>Sem atendimentos.</li>{% endfor %}</ul>
 {% endblock %}

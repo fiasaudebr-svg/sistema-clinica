@@ -1,0 +1,42 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Autorizações</h1>
+<p class="sub">Senhas e pacotes de sessões liberados pelos convênios. Cada atendimento finalizado usa uma sessão, e a guia já sai com a senha.</p>
+<p>{% if perms.clinica.add_autorizacao %}<a class="botao" href="{% url 'admin:clinica_autorizacao_add' %}">+ Nova autorização</a>{% endif %}</p>
+
+<h2>Precisam de atenção</h2>
+<table class="tabela">
+<thead><tr><th>Paciente</th><th>Convênio</th><th>Especialidade</th><th>Sessões</th><th>Validade</th><th>Aviso</th></tr></thead>
+<tbody>
+{% for aut, avisos in alertas %}
+<tr>
+  <td><a href="{% url 'ficha_paciente' aut.paciente_id %}">{{ aut.paciente.nome }}</a></td>
+  <td>{{ aut.convenio }}</td>
+  <td>{{ aut.especialidade }}</td>
+  <td>{{ aut.usadas }} de {{ aut.sessoes_autorizadas }}</td>
+  <td>{{ aut.validade|date:"d/m/Y"|default:"—" }}</td>
+  <td>{% for a in avisos %}<span class="status faltou">{{ a }}</span> {% endfor %}</td>
+</tr>
+{% empty %}<tr><td colspan="6">Nenhuma autorização vencendo ou acabando. 👍</td></tr>{% endfor %}
+</tbody>
+</table>
+
+<h2>Todas as autorizações em uso</h2>
+<form method="get" class="filtros"><input name="q" value="{{ busca }}" placeholder="Nome do paciente"><button class="botao pequeno">Buscar</button></form>
+<table class="tabela">
+<thead><tr><th>Paciente</th><th>Convênio</th><th>Especialidade</th><th>Senha</th><th>Sessões usadas</th><th>Validade</th><th></th></tr></thead>
+<tbody>
+{% for aut in ativas %}
+<tr>
+  <td><a href="{% url 'ficha_paciente' aut.paciente_id %}">{{ aut.paciente.nome }}</a></td>
+  <td>{{ aut.convenio }}</td>
+  <td>{{ aut.especialidade }}</td>
+  <td>{{ aut.senha|default:"—" }}</td>
+  <td>{{ aut.sessoes_usadas }} de {{ aut.sessoes_autorizadas }}</td>
+  <td>{{ aut.validade|date:"d/m/Y"|default:"—" }}</td>
+  <td>{% if perms.clinica.change_autorizacao %}<a href="{% url 'admin:clinica_autorizacao_change' aut.id %}">editar</a>{% endif %}</td>
+</tr>
+{% empty %}<tr><td colspan="7">Nenhuma autorização cadastrada.</td></tr>{% endfor %}
+</tbody>
+</table>
+{% endblock %}

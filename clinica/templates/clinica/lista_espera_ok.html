@@ -1,0 +1,8 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="caixa estreita">
+  <h1>Pronto!</h1>
+  <p>Você está na lista de espera de <strong>{{ profissional.nome }}</strong>. Assim que abrir um horário, a clínica avisa você pelo WhatsApp.</p>
+  <a class="botao secundario" href="{% url 'agendar' %}">Voltar</a>
+</div>
+{% endblock %}

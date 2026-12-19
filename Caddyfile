@@ -1,0 +1,4 @@
+# Troque pelo seu domínio (o DNS precisa apontar para esta VPS).
+sistema.suaclinica.com.br {
+    reverse_proxy web:8000
+}

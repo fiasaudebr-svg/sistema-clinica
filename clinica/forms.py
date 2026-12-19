@@ -100,3 +100,35 @@ class GuiaForm(forms.ModelForm):
         model = Guia
         fields = ["numero_carteirinha", "numero_guia_operadora", "senha_autorizacao", "observacoes"]
         widgets = {"observacoes": forms.Textarea(attrs={"rows": 3})}
+
+
+class ListaEsperaForm(forms.Form):
+    """O paciente que não achou horário bom entra na lista de espera."""
+    nome = forms.CharField(label="Nome completo", max_length=150)
+    telefone = forms.CharField(label="Celular com DDD (WhatsApp)", max_length=20)
+    periodo = forms.ChoiceField(
+        label="Melhor período", required=False,
+        choices=[("", "Qualquer horário"), ("manha", "Manhã"), ("tarde", "Tarde")],
+    )
+    observacoes = forms.CharField(
+        label="Algo que a clínica deva saber? (opcional)", required=False,
+        widget=forms.Textarea(attrs={"rows": 2}), max_length=500,
+    )
+    # Campo escondido: pessoas não preenchem, robôs sim.
+    site = forms.CharField(required=False, widget=forms.HiddenInput)
+    aceite_lgpd = forms.BooleanField(
+        label="Autorizo a clínica a guardar meu nome e telefone para me avisar de horários, conforme a LGPD.",
+    )
+
+    def clean_telefone(self):
+        tel = so_numeros(self.cleaned_data["telefone"])
+        if len(tel) not in (10, 11):
+            raise forms.ValidationError("Informe DDD + número.")
+        return tel
+
+
+class ImportarRetornoForm(forms.Form):
+    arquivo = forms.FileField(
+        label="Arquivo CSV do demonstrativo",
+        help_text="Colunas: guia ; valor pago ; valor glosado ; motivo",
+    )

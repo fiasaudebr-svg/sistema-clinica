@@ -1,8 +1,16 @@
 """
 Regras de negócio do sistema, separadas das telas para ficarem fáceis de testar.
 """
+import csv
 import hashlib
+import io
+import json
+import logging
+import urllib.error
+import urllib.request
+from collections import defaultdict
 from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
@@ -10,9 +18,14 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from django.db.models import Count, Q
+
 from .models import (
-    Agendamento, BloqueioAgenda, Evolucao, Guia, ItemGuia, Lote, Paciente,
+    Agendamento, Autorizacao, BloqueioAgenda, Evolucao, Guia, ItemGuia, ListaEspera, Lote,
+    Paciente, Profissional,
 )
+
+log = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -163,16 +176,111 @@ def mensagem_confirmacao(agendamento):
     )
 
 
+def telefone_internacional(telefone):
+    telefone = so_numeros(telefone)
+    if len(telefone) in (10, 11):
+        telefone = "55" + telefone
+    return telefone
+
+
+def link_whatsapp_texto(telefone, texto):
+    return f"https://wa.me/{telefone_internacional(telefone)}?text={quote(texto)}"
+
+
 def link_whatsapp(agendamento):
     """
     Link que abre o WhatsApp com a mensagem pronta (a recepção só aperta enviar).
-    Para envio 100% automático é preciso a API oficial do WhatsApp Business:
-    veja o README, seção "Próximos passos".
+    O envio automático, sem ninguém clicar, é feito pelo comando "enviar_lembretes".
     """
-    telefone = so_numeros(agendamento.paciente.telefone)
-    if len(telefone) in (10, 11):
-        telefone = "55" + telefone
-    return f"https://wa.me/{telefone}?text={quote(mensagem_confirmacao(agendamento))}"
+    return link_whatsapp_texto(agendamento.paciente.telefone, mensagem_confirmacao(agendamento))
+
+
+# ---------------------------------------------------------------------------
+# Lembrete automático pelo WhatsApp (API oficial do WhatsApp Business)
+# ---------------------------------------------------------------------------
+class WhatsAppErro(Exception):
+    pass
+
+
+def whatsapp_configurado():
+    w = settings.WHATSAPP
+    return bool(w["token"] and w["phone_number_id"] and w["template"])
+
+
+def _enviar_whatsapp_api(agendamento):
+    """Envia o modelo (template) aprovado pela Meta com 4 variáveis."""
+    w = settings.WHATSAPP
+    local = timezone.localtime(agendamento.inicio)
+    variaveis = [
+        agendamento.paciente.nome.split()[0],
+        agendamento.profissional.nome,
+        f"{local:%d/%m} às {local:%H:%M}",
+        link_confirmacao(agendamento),
+    ]
+    corpo = {
+        "messaging_product": "whatsapp",
+        "to": telefone_internacional(agendamento.paciente.telefone),
+        "type": "template",
+        "template": {
+            "name": w["template"],
+            "language": {"code": w["idioma"]},
+            "components": [{
+                "type": "body",
+                "parameters": [{"type": "text", "text": v} for v in variaveis],
+            }],
+        },
+    }
+    req = urllib.request.Request(
+        f"https://graph.facebook.com/{w['versao_api']}/{w['phone_number_id']}/messages",
+        data=json.dumps(corpo).encode(),
+        headers={"Authorization": f"Bearer {w['token']}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as erro:
+        raise WhatsAppErro(f"HTTP {erro.code}: {erro.read()[:300]!r}") from erro
+    except urllib.error.URLError as erro:
+        raise WhatsAppErro(str(erro)) from erro
+
+
+def agendamentos_para_lembrar(agora=None):
+    agora = agora or timezone.now()
+    limite = agora + timedelta(hours=settings.WHATSAPP["horas_antes"])
+    return (
+        Agendamento.objects.filter(
+            status=Agendamento.AGENDADO, inicio__gt=agora, inicio__lte=limite,
+            lembrete_enviado_em__isnull=True,
+        )
+        .select_related("paciente", "profissional")
+        .order_by("inicio")
+    )
+
+
+def enviar_lembretes(agora=None, simular=None, enviar=_enviar_whatsapp_api):
+    """
+    Manda o lembrete para quem tem atendimento nas próximas horas e ainda não confirmou.
+    Sem a API configurada (ou com simular=True) só lista, sem enviar nem marcar nada.
+    Devolve (enviados, falhas, simulados) como listas de agendamentos.
+    """
+    if simular is None:
+        simular = not whatsapp_configurado()
+    enviados, falhas, simulados = [], [], []
+    for ag in agendamentos_para_lembrar(agora):
+        if simular:
+            simulados.append(ag)
+            continue
+        try:
+            enviar(ag)
+        except WhatsAppErro as erro:
+            log.warning("Falha no lembrete do agendamento %s: %s", ag.pk, erro)
+            falhas.append((ag, str(erro)))
+            continue
+        ag.lembrete_enviado_em = timezone.now()
+        ag.save(update_fields=["lembrete_enviado_em"])
+        enviados.append(ag)
+    return enviados, falhas, simulados
 
 
 # ---------------------------------------------------------------------------
@@ -203,6 +311,81 @@ def mudar_status(agendamento, acao):
 
 
 # ---------------------------------------------------------------------------
+# Autorizações
+# ---------------------------------------------------------------------------
+def autorizacao_para(paciente, convenio, especialidade, dia):
+    """A autorização válida mais antiga (vence primeiro) para esse atendimento."""
+    if convenio is None:
+        return None
+    candidatas = Autorizacao.objects.filter(
+        paciente=paciente, convenio=convenio, especialidade=especialidade, encerrada=False,
+    ).filter(Q(validade__isnull=True) | Q(validade__gte=dia)).order_by(
+        "validade", "data_autorizacao", "pk",
+    )
+    for aut in candidatas:
+        if aut.sessoes_restantes > 0:
+            return aut
+    return None
+
+
+def situacao_autorizacao(agendamento):
+    """
+    Para a agenda da recepção: None se não se aplica (particular),
+    senão (autorizacao_ou_None, [avisos]).
+    """
+    if agendamento.convenio_id is None:
+        return None
+    dia = timezone.localtime(agendamento.inicio).date()
+    aut = autorizacao_para(
+        agendamento.paciente, agendamento.convenio, agendamento.profissional.especialidade, dia,
+    )
+    if aut is None:
+        return None, ["sem autorização válida"]
+    return aut, aut.alertas(dia)
+
+
+def autorizacoes_com_alerta(dia=None):
+    dia = dia or timezone.localdate()
+    resultado = []
+    for aut in (Autorizacao.objects.filter(encerrada=False)
+                .select_related("paciente", "convenio", "especialidade")
+                .annotate(usadas=Count("guias"))):
+        avisos = aut.alertas(dia)
+        if avisos:
+            resultado.append((aut, avisos))
+    return resultado
+
+
+# ---------------------------------------------------------------------------
+# Lista de espera
+# ---------------------------------------------------------------------------
+def lista_espera_para(profissional, inicio=None):
+    """Quem está esperando por esse profissional (ou por qualquer um da especialidade)."""
+    qs = ListaEspera.objects.filter(
+        resolvido_em__isnull=True, especialidade=profissional.especialidade,
+    ).filter(Q(profissional__isnull=True) | Q(profissional=profissional))
+    if inicio is not None:
+        hora = timezone.localtime(inicio).hour
+        periodo = "manha" if hora < 12 else "tarde"
+        qs = qs.filter(Q(periodo="") | Q(periodo=periodo))
+    return qs.order_by("criado_em")
+
+
+def mensagem_vaga(espera, agendamento=None):
+    nome = espera.nome.split()[0]
+    base = settings.CLINICA["url_publica"].rstrip("/")
+    if agendamento is not None:
+        local = timezone.localtime(agendamento.inicio)
+        quando = f" no dia {local:%d/%m} às {local:%H:%M} com {agendamento.profissional.nome}"
+    else:
+        quando = ""
+    return (
+        f"Olá, {nome}! Aqui é da {settings.CLINICA['nome']}. Abriu um horário{quando}. "
+        f"Se quiser, responda esta mensagem ou marque direto em: {base}/agendar/"
+    )
+
+
+# ---------------------------------------------------------------------------
 # Atendimento → Faturamento
 # ---------------------------------------------------------------------------
 @transaction.atomic
@@ -227,13 +410,20 @@ def finalizar_evolucao(evolucao):
     if agendamento.convenio_id is None:
         return None  # particular: não gera guia
 
+    dia = timezone.localtime(agendamento.inicio).date()
+    autorizacao = autorizacao_para(
+        agendamento.paciente, agendamento.convenio, agendamento.profissional.especialidade, dia,
+    )
     guia = Guia.objects.create(
         agendamento=agendamento,
         paciente=agendamento.paciente,
         convenio=agendamento.convenio,
         profissional=agendamento.profissional,
-        data_atendimento=timezone.localtime(agendamento.inicio).date(),
+        data_atendimento=dia,
         numero_carteirinha=agendamento.paciente.numero_carteirinha,
+        autorizacao=autorizacao,
+        senha_autorizacao=autorizacao.senha if autorizacao else "",
+        numero_guia_operadora=autorizacao.numero_guia_operadora if autorizacao else "",
     )
     procedimentos = list(evolucao.procedimentos.all())
     if not procedimentos and agendamento.procedimento:
@@ -266,6 +456,150 @@ def criar_lote(convenio, guias):
     lote.xml = gerar_xml_lote(lote)
     lote.save()
     return lote
+
+
+# ---------------------------------------------------------------------------
+# Retorno do convênio: pagamentos e glosas
+# ---------------------------------------------------------------------------
+def _decimal(texto):
+    texto = (texto or "").strip().replace("R$", "").replace(" ", "")
+    if not texto:
+        return None
+    if "," in texto:
+        texto = texto.replace(".", "").replace(",", ".")
+    try:
+        return Decimal(texto).quantize(Decimal("0.01"))
+    except InvalidOperation:
+        raise ValueError(f"Valor inválido: {texto!r}")
+
+
+@transaction.atomic
+def registrar_retorno(guia, valor_pago, valor_glosado=None, motivo="", dia=None):
+    """
+    Registra o que o convênio pagou. Se pagou menos que o cobrado, a diferença
+    é glosa (a menos que o valor glosado venha explícito).
+    """
+    if guia.status not in (Guia.ENVIADA, Guia.EM_LOTE, Guia.GLOSADA, Guia.PAGA):
+        raise ValueError(f"A guia {guia.numero_guia_prestador} ainda não foi enviada ao convênio.")
+    total = guia.valor_total
+    valor_pago = Decimal(valor_pago or 0)
+    if valor_glosado is None:
+        valor_glosado = max(total - valor_pago, Decimal("0"))
+    valor_glosado = Decimal(valor_glosado)
+    if valor_pago < 0 or valor_glosado < 0:
+        raise ValueError("Valores não podem ser negativos.")
+    if valor_glosado > 0 and not motivo.strip():
+        motivo = "Motivo não informado"
+    guia.valor_pago = valor_pago
+    guia.valor_glosado = valor_glosado
+    guia.motivo_glosa = motivo.strip()[:255] if valor_glosado > 0 else ""
+    guia.retorno_em = dia or timezone.localdate()
+    guia.status = Guia.GLOSADA if valor_glosado > 0 else Guia.PAGA
+    guia.save()
+    return guia
+
+
+def importar_retorno_csv(arquivo_texto, convenio=None):
+    """
+    Importa o demonstrativo do convênio em CSV (separado por ; ou ,) com as colunas:
+        guia ; valor_pago ; valor_glosado ; motivo
+    "guia" pode ser o nº da guia da clínica ou o nº da guia da operadora.
+    Devolve (quantidade_ok, [erros]).
+    """
+    amostra = arquivo_texto[:2000]
+    try:
+        dialeto = csv.Sniffer().sniff(amostra, delimiters=";,")
+    except csv.Error:
+        class dialeto(csv.excel):
+            delimiter = ";"
+    leitor = csv.reader(io.StringIO(arquivo_texto), dialeto)
+    ok, erros = 0, []
+    for n, linha in enumerate(leitor, start=1):
+        if not linha or not any(c.strip() for c in linha):
+            continue
+        numero = linha[0].strip()
+        if n == 1 and not any(ch.isdigit() for ch in numero):
+            continue  # cabeçalho
+        qs = Guia.objects.filter(Q(numero_guia_prestador=numero) | Q(numero_guia_operadora=numero))
+        if convenio is not None:
+            qs = qs.filter(convenio=convenio)
+        guias = list(qs[:2])
+        if len(guias) != 1:
+            erros.append(f"linha {n}: guia {numero!r} {'não encontrada' if not guias else 'ambígua'}")
+            continue
+        try:
+            pago = _decimal(linha[1] if len(linha) > 1 else "") or Decimal("0")
+            glosado = _decimal(linha[2]) if len(linha) > 2 else None
+            motivo = linha[3] if len(linha) > 3 else ""
+            registrar_retorno(guias[0], pago, glosado, motivo)
+            ok += 1
+        except ValueError as erro:
+            erros.append(f"linha {n}: {erro}")
+    return ok, erros
+
+
+# ---------------------------------------------------------------------------
+# Relatórios
+# ---------------------------------------------------------------------------
+def relatorio(inicio, fim):
+    """Números do período [inicio, fim] (datas, inclusive)."""
+    ags = Agendamento.objects.filter(inicio__date__gte=inicio, inicio__date__lte=fim)
+
+    por_prof = []
+    linhas = (
+        ags.values("profissional").annotate(
+            total=Count("id"),
+            atendidos=Count("id", filter=Q(status=Agendamento.ATENDIDO)),
+            faltas=Count("id", filter=Q(status=Agendamento.FALTOU)),
+            cancelados=Count("id", filter=Q(status=Agendamento.CANCELADO)),
+            online=Count("id", filter=Q(origem="online")),
+        )
+    )
+    nomes = dict(Profissional.objects.values_list("id", "nome"))
+    dias_trabalhados = defaultdict(set)
+    for prof_id, inicio_ag in ags.filter(status=Agendamento.ATENDIDO).values_list("profissional", "inicio"):
+        dias_trabalhados[prof_id].add(timezone.localtime(inicio_ag).date())
+    for l in linhas:
+        validos = l["total"] - l["cancelados"]
+        l["nome"] = nomes.get(l["profissional"], "?")
+        l["taxa_faltas"] = round(100 * l["faltas"] / validos, 1) if validos else 0
+        dias = len(dias_trabalhados[l["profissional"]])
+        l["media_dia"] = round(l["atendidos"] / dias, 1) if dias else 0
+        por_prof.append(l)
+    por_prof.sort(key=lambda l: l["nome"])
+
+    guias = Guia.objects.filter(data_atendimento__gte=inicio, data_atendimento__lte=fim) \
+        .select_related("convenio").prefetch_related("itens")
+    por_conv = defaultdict(lambda: {"guias": 0, "faturado": Decimal(0), "pago": Decimal(0),
+                                    "glosado": Decimal(0), "a_receber": Decimal(0)})
+    for g in guias:
+        c = por_conv[g.convenio.nome]
+        total = g.valor_total
+        c["guias"] += 1
+        c["faturado"] += total
+        c["pago"] += g.valor_pago or 0
+        c["glosado"] += g.valor_glosado or 0
+        if g.status not in (Guia.PAGA, Guia.GLOSADA):
+            c["a_receber"] += total
+    por_conv = [dict(nome=k, **v) for k, v in sorted(por_conv.items())]
+    for c in por_conv:
+        c["taxa_glosa"] = round(100 * c["glosado"] / c["faturado"], 1) if c["faturado"] else 0
+
+    glosas = (
+        guias.filter(valor_glosado__gt=0).values("motivo_glosa")
+        .annotate(qtd=Count("id")).order_by("-qtd")[:10]
+    )
+    totais = {
+        "agendamentos": ags.count(),
+        "atendidos": ags.filter(status=Agendamento.ATENDIDO).count(),
+        "faltas": ags.filter(status=Agendamento.FALTOU).count(),
+        "faturado": sum((c["faturado"] for c in por_conv), Decimal(0)),
+        "pago": sum((c["pago"] for c in por_conv), Decimal(0)),
+        "glosado": sum((c["glosado"] for c in por_conv), Decimal(0)),
+        "espera": ListaEspera.objects.filter(resolvido_em__isnull=True).count(),
+    }
+    return {"por_profissional": por_prof, "por_convenio": por_conv, "glosas": list(glosas),
+            "totais": totais}
 
 
 # ---------------------------------------------------------------------------

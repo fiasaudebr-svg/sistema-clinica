@@ -7,12 +7,43 @@ Em produção, defina as variáveis de ambiente indicadas (veja o README).
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Em produção, defina DJANGO_SECRET_KEY com um valor longo e secreto.
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-inseguro-troque-em-producao")
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
+def _carregar_env(caminho):
+    """Lê o arquivo .env (NOME=valor por linha) sem precisar de biblioteca extra.
+    Variáveis já definidas no sistema têm prioridade sobre o arquivo."""
+    if not caminho.exists():
+        return
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith("#") or "=" not in linha:
+            continue
+        nome, valor = linha.split("=", 1)
+        os.environ.setdefault(nome.strip(), valor.strip().strip('"').strip("'"))
+
+
+_carregar_env(BASE_DIR / ".env")
+
+
+def env_bool(nome, padrao=False):
+    return os.environ.get(nome, "1" if padrao else "0").strip().lower() in ("1", "true", "sim", "yes")
+
+
+DEBUG = env_bool("DJANGO_DEBUG", padrao=True)
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Defina DJANGO_SECRET_KEY no .env antes de rodar em produção.")
+    SECRET_KEY = "dev-inseguro-so-para-teste-local"
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -26,6 +57,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -54,12 +86,16 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Banco de dados: SQLite para começar. Em produção, use PostgreSQL (veja o README).
+# Banco de dados: SQLite no computador local (nada a instalar).
+# Em produção, defina DATABASE_URL=postgres://usuario:senha@servidor:5432/banco
+import dj_database_url  # noqa: E402
+
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
+    "default": dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -76,10 +112,18 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # Documentos dos pacientes. NÃO são servidos publicamente:
 # só são entregues pela view protegida por login (clinica.views.baixar_documento).
-MEDIA_ROOT = BASE_DIR / "documentos_privados"
+MEDIA_ROOT = Path(os.environ.get("DOCUMENTOS_DIR", BASE_DIR / "documentos_privados"))
+BACKUP_DIR = Path(os.environ.get("BACKUP_DIR", BASE_DIR / "backups"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -109,9 +153,43 @@ AGENDAMENTO = {
     "dias_a_frente": 30,              # quantos dias aparecem para o paciente escolher
 }
 
+# ---------------------------------------------------------------------------
+# WhatsApp automático (API oficial do WhatsApp Business / Meta Cloud API)
+# Sem token, o comando "enviar_lembretes" só mostra o que enviaria (modo teste).
+# ---------------------------------------------------------------------------
+WHATSAPP = {
+    "token": os.environ.get("WHATSAPP_TOKEN", ""),
+    "phone_number_id": os.environ.get("WHATSAPP_PHONE_NUMBER_ID", ""),
+    # Para mensagens iniciadas pela clínica a Meta exige um modelo (template) aprovado.
+    # O modelo deve ter 4 variáveis: {{1}} nome, {{2}} profissional, {{3}} data e hora, {{4}} link.
+    "template": os.environ.get("WHATSAPP_TEMPLATE", ""),
+    "idioma": os.environ.get("WHATSAPP_TEMPLATE_IDIOMA", "pt_BR"),
+    "versao_api": os.environ.get("WHATSAPP_VERSAO_API", "v21.0"),
+    "horas_antes": int(os.environ.get("WHATSAPP_HORAS_ANTES", "24")),
+}
+
+# Avisos de autorização: quantos dias antes do vencimento e quantas sessões restantes
+AUTORIZACAO_AVISO_DIAS = 7
+AUTORIZACAO_AVISO_SESSOES = 2
+
+# Sessão de login expira após 10 horas (um turno de trabalho) e ao fechar o navegador.
+SESSION_COOKIE_AGE = 10 * 60 * 60
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO" if not DEBUG else "WARNING"},
+}
+
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_SSL_REDIRECT = True
-    SECURE_HSTS_SECONDS = 3600
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", padrao=True)
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
