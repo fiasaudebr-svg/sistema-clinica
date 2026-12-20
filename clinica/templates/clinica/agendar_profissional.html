@@ -1,13 +1,19 @@
 {% extends "clinica/base.html" %}
 {% block titulo %}Agendar - {{ CLINICA.nome }}{% endblock %}
 {% block conteudo %}
-<h1>Agende seu atendimento</h1>
-<p class="sub">Escolha o profissional. Você mesmo marca o horário e envia seus documentos, sem precisar ligar.</p>
+<section class="heroi">
+  <span class="selo">Agendamento online · sem ligação</span>
+  <h1>Agende seu atendimento em poucos cliques</h1>
+  <p class="sub">Escolha o profissional, veja os horários livres e envie seus documentos pelo celular.</p>
+  <ol class="passos"><li><b>1</b>Profissional</li><li><b>2</b>Horário</li><li><b>3</b>Seus dados</li></ol>
+</section>
 {% for esp, profissionais in lista %}
   <h2>{{ esp.nome }}</h2>
   <div class="cartoes">
   {% for p in profissionais %}
-    <a class="cartao" href="{% url 'agendar_horario' p.id %}"><strong>{{ p.nome }}</strong><span>{{ p.conselho }} {{ p.numero_conselho }}/{{ p.uf_conselho }}</span></a>
+    <a class="cartao pessoa" href="{% url 'agendar_horario' p.id %}">
+      <span class="avatar grande-avatar">{{ p.nome|slice:":1" }}</span>
+      <strong>{{ p.nome }}</strong><span>{{ p.conselho }} {{ p.numero_conselho }}/{{ p.uf_conselho }}</span></a>
   {% endfor %}
   </div>
 {% empty %}

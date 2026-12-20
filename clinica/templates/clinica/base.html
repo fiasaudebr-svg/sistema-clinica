@@ -1,31 +1,215 @@
 {% load static %}<!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" data-tema="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
 <title>{% block titulo %}{{ CLINICA.nome }}{% endblock %}</title>
+<script>
+  // Tema escolhido (claro/escuro) antes de desenhar a página, para não piscar
+  (function () { try { var t = localStorage.getItem('tema'); if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'; document.documentElement.dataset.tema = t; } catch (e) {} })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="{% static 'clinica/estilo.css' %}">
+{% block cabeca %}{% endblock %}
 </head>
-<body>
-<header class="topo">
-  <a class="marca" href="{% if user.is_authenticated %}{% url 'inicio' %}{% else %}{% url 'agendar' %}{% endif %}">{{ CLINICA.nome }}</a>
-  {% if user.is_authenticated %}
-  <nav>
-    {% if "Recepção" in meus_grupos %}<a href="{% url 'agenda_dia' %}">Agenda</a><a href="{% url 'lista_espera' %}">Lista de espera</a><a href="{% url 'cobrancas' %}">Cobranças</a><a href="{% url 'mensagens' %}">Mensagens</a>{% endif %}
-    {% if "Profissional" in meus_grupos %}<a href="{% url 'meus_atendimentos' %}">Atendimentos</a>{% endif %}
-    {% if "Faturamento" in meus_grupos %}<a href="{% url 'faturamento' %}">Faturamento</a><a href="{% url 'glosas' %}">Glosas</a>{% endif %}
-    {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}<a href="{% url 'autorizacoes' %}">Autorizações</a><a href="{% url 'solicitacoes' %}">Solicitações</a><a href="{% url 'relatorios' %}">Relatórios</a>{% endif %}
-    {% if "Recepção" in meus_grupos or "Profissional" in meus_grupos %}<a href="{% url 'painel' %}" target="_blank">Painel TV</a>{% endif %}
-    {% if user.is_superuser or "Gestão" in meus_grupos %}<a href="{% url 'painel_gestao' %}">Gestão</a>{% endif %}
-    {% if user.is_superuser %}<a href="{% url 'importar_dados' %}">Importar</a>{% endif %}
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Cadastros</a>{% endif %}
-    <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">Sair</button></form>
+{% with u=request.resolver_match.url_name %}
+<body class="{% if user.is_authenticated %}com-menu{% else %}publico{% endif %} {% block corpo_classe %}{% endblock %}">
+
+{# Ícones (traço simples, herdam a cor do texto) #}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></symbol>
+  <symbol id="i-espera" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-atend" viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></symbol>
+  <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-envio" viewBox="0 0 24 24"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-guia" viewBox="0 0 24 24"><path d="M6 2.5h8l5 5V21a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 21z"/><path d="M14 2.5v5h5M9 13h7M9 17h5"/></symbol>
+  <symbol id="i-glosa" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.2v.3"/></symbol>
+  <symbol id="i-dinheiro" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5"/></symbol>
+  <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="16" y="13.5" width="3" height="4.5" rx="1"/></symbol>
+  <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 3-4"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 0 1-12.4 7.5L3.5 21l1.5-4.4A8.5 8.5 0 1 1 20.5 12z"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-importar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+  <symbol id="i-config" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-sair" viewBox="0 0 24 24"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-paciente" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+</svg>
+
+{% if user.is_authenticated %}
+<aside class="lateral" id="lateral">
+  <a class="marca" href="{% url 'inicio' %}">
+    <span class="marca-icone">{{ CLINICA.nome|slice:":1" }}</span>
+    <span class="marca-nome">{{ CLINICA.nome }}</span>
+  </a>
+  <button type="button" class="busca-atalho" data-abrir-busca>
+    <svg class="ic"><use href="#i-busca"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd>
+  </button>
+  <nav class="menu">
+    {% if "Recepção" in meus_grupos or "Profissional" in meus_grupos %}
+    <p class="menu-grupo">Atendimento</p>
+    {% if "Recepção" in meus_grupos %}
+      <a href="{% url 'agenda_dia' %}" class="{% if u == 'agenda_dia' %}ativo{% endif %}"><svg class="ic"><use href="#i-agenda"/></svg>Agenda</a>
+      <a href="{% url 'lista_espera' %}" class="{% if u == 'lista_espera' %}ativo{% endif %}"><svg class="ic"><use href="#i-espera"/></svg>Lista de espera</a>
+    {% endif %}
+    {% if "Profissional" in meus_grupos %}
+      <a href="{% url 'meus_atendimentos' %}" class="{% if u == 'meus_atendimentos' or u == 'evoluir' %}ativo{% endif %}"><svg class="ic"><use href="#i-atend"/></svg>Atendimentos</a>
+    {% endif %}
+    {% if "Recepção" in meus_grupos %}
+      <a href="{% url 'mensagens' %}" class="{% if u == 'mensagens' %}ativo{% endif %}"><svg class="ic"><use href="#i-msg"/></svg>Mensagens</a>
+    {% endif %}
+    <a href="{% url 'painel' %}" target="_blank"><svg class="ic"><use href="#i-tv"/></svg>Painel TV<span class="externo">↗</span></a>
+    {% endif %}
+
+    {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}
+    <p class="menu-grupo">Convênios</p>
+    <a href="{% url 'autorizacoes' %}" class="{% if u == 'autorizacoes' %}ativo{% endif %}"><svg class="ic"><use href="#i-escudo"/></svg>Autorizações</a>
+    <a href="{% url 'solicitacoes' %}" class="{% if u == 'solicitacoes' or u == 'nova_solicitacao' or u == 'ver_solicitacao' %}ativo{% endif %}"><svg class="ic"><use href="#i-envio"/></svg>Solicitações</a>
+    {% if "Faturamento" in meus_grupos %}
+      <a href="{% url 'faturamento' %}" class="{% if u == 'faturamento' or u == 'editar_guia' or u == 'ver_lote' %}ativo{% endif %}"><svg class="ic"><use href="#i-guia"/></svg>Faturamento</a>
+      <a href="{% url 'glosas' %}" class="{% if u == 'glosas' or u == 'ver_recurso' %}ativo{% endif %}"><svg class="ic"><use href="#i-glosa"/></svg>Glosas</a>
+    {% endif %}
+    {% endif %}
+
+    {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos or "Gestão" in meus_grupos or user.is_superuser %}
+    <p class="menu-grupo">Gestão</p>
+    {% if user.is_superuser or "Gestão" in meus_grupos %}
+      <a href="{% url 'painel_gestao' %}" class="{% if u == 'painel_gestao' %}ativo{% endif %}"><svg class="ic"><use href="#i-grafico"/></svg>Painel de gestão</a>
+    {% endif %}
+    {% if "Recepção" in meus_grupos %}
+      <a href="{% url 'cobrancas' %}" class="{% if u == 'cobrancas' or u == 'ver_cobranca' or u == 'cobrar' %}ativo{% endif %}"><svg class="ic"><use href="#i-dinheiro"/></svg>Cobranças</a>
+    {% endif %}
+    {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}
+      <a href="{% url 'relatorios' %}" class="{% if u == 'relatorios' %}ativo{% endif %}"><svg class="ic"><use href="#i-relatorio"/></svg>Relatórios</a>
+    {% endif %}
+    {% endif %}
+
+    <p class="menu-grupo">Sistema</p>
+    {% if user.is_superuser %}<a href="{% url 'importar_dados' %}" class="{% if u == 'importar_dados' %}ativo{% endif %}"><svg class="ic"><use href="#i-importar"/></svg>Importar dados</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}"><svg class="ic"><use href="#i-config"/></svg>Cadastros</a>{% endif %}
+    <a href="{% url 'agendar' %}" target="_blank"><svg class="ic"><use href="#i-link"/></svg>Agendamento online<span class="externo">↗</span></a>
   </nav>
+  <div class="usuario">
+    <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+    <span class="usuario-nome">{{ user.get_full_name|default:user.username }}<small>{% if user.is_superuser %}Administrador{% else %}{{ meus_grupos|join:" · " }}{% endif %}</small></span>
+    <button type="button" class="icone-botao" data-tema-botao title="Tema claro ou escuro" aria-label="Trocar tema">
+      <svg class="ic so-claro"><use href="#i-lua"/></svg><svg class="ic so-escuro"><use href="#i-sol"/></svg></button>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <button class="icone-botao" title="Sair" aria-label="Sair"><svg class="ic"><use href="#i-sair"/></svg></button></form>
+  </div>
+</aside>
+<div class="fundo-menu" data-fechar-menu></div>
+{% endif %}
+
+<div class="area">
+  {% if user.is_authenticated %}
+  <header class="barra-topo">
+    <button type="button" class="icone-botao so-celular" data-abrir-menu aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+    <span class="hoje" id="hoje"></span>
+    <button type="button" class="busca-topo" data-abrir-busca><svg class="ic"><use href="#i-busca"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd></button>
+  </header>
+  {% else %}
+  <header class="topo-publico">
+    <a class="marca" href="{% url 'agendar' %}"><span class="marca-icone">{{ CLINICA.nome|slice:":1" }}</span><span class="marca-nome">{{ CLINICA.nome }}</span></a>
+    <div class="topo-publico-dir">
+      {% if CLINICA.telefone %}<span class="sub">{{ CLINICA.telefone }}</span>{% endif %}
+      <button type="button" class="icone-botao" data-tema-botao aria-label="Trocar tema"><svg class="ic so-claro"><use href="#i-lua"/></svg><svg class="ic so-escuro"><use href="#i-sol"/></svg></button>
+    </div>
+  </header>
   {% endif %}
-</header>
-<main>
-  {% for m in messages %}<div class="aviso {{ m.tags }}">{{ m }}</div>{% endfor %}
-  {% block conteudo %}{% endblock %}
-</main>
+  <main>
+    {% for m in messages %}<div class="aviso {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+
+{% if user.is_authenticated %}
+<dialog class="paleta" id="paleta" aria-label="Buscar">
+  <div class="paleta-campo"><svg class="ic"><use href="#i-busca"/></svg>
+    <input id="paleta-q" type="search" placeholder="Nome, CPF ou telefone do paciente — ou o nome de uma tela" autocomplete="off"><kbd>Esc</kbd></div>
+  <ul class="paleta-lista" id="paleta-lista" role="listbox"></ul>
+  <p class="paleta-dica">↑ ↓ para escolher · Enter para abrir</p>
+</dialog>
+{% endif %}
+
+<script>
+(function () {
+  var raiz = document.documentElement;
+  document.querySelectorAll('[data-tema-botao]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = raiz.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+      raiz.dataset.tema = t; try { localStorage.setItem('tema', t); } catch (e) {}
+    });
+  });
+  var hoje = document.getElementById('hoje');
+  if (hoje) { var s = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); hoje.textContent = s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // Menu no celular
+  document.querySelectorAll('[data-abrir-menu]').forEach(function (b) { b.addEventListener('click', function () { document.body.classList.add('menu-aberto'); }); });
+  document.querySelectorAll('[data-fechar-menu]').forEach(function (b) { b.addEventListener('click', function () { document.body.classList.remove('menu-aberto'); }); });
+
+  // Busca rápida (Ctrl+K): telas do menu + pacientes
+  var paleta = document.getElementById('paleta');
+  if (!paleta) return;
+  var q = document.getElementById('paleta-q'), lista = document.getElementById('paleta-lista');
+  var telas = Array.prototype.map.call(document.querySelectorAll('.menu a'), function (a) {
+    return { titulo: a.textContent.replace('↗', '').trim(), url: a.href, novaAba: a.target === '_blank', tipo: 'Tela' };
+  });
+  var itens = [], sel = 0, espera = null, ultimo = '';
+  function sem(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function desenhar() {
+    lista.innerHTML = '';
+    if (!itens.length) { lista.innerHTML = '<li class="vazio">Nada encontrado.</li>'; return; }
+    itens.forEach(function (it, i) {
+      var li = document.createElement('li');
+      li.setAttribute('role', 'option'); li.className = i === sel ? 'sel' : '';
+      li.innerHTML = '<svg class="ic"><use href="#' + (it.tipo === 'Paciente' ? 'i-paciente' : 'i-link') + '"/></svg><span></span><small></small>';
+      li.querySelector('span').textContent = it.titulo;
+      li.querySelector('small').textContent = it.detalhe || it.tipo;
+      li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; desenhar(); } });
+      li.addEventListener('click', function () { abrir(it); });
+      lista.appendChild(li);
+    });
+  }
+  function abrir(it) { if (it.novaAba) window.open(it.url, '_blank'); else location.href = it.url; paleta.close(); }
+  function filtrar() {
+    var t = sem(q.value.trim());
+    var achadas = telas.filter(function (x) { return !t || sem(x.titulo).indexOf(t) >= 0; });
+    itens = achadas; sel = 0; desenhar();
+    clearTimeout(espera);
+    if (t.length >= 2) espera = setTimeout(function () {
+      var pedido = q.value.trim(); ultimo = pedido;
+      fetch('{% url "buscar" %}?q=' + encodeURIComponent(pedido), { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : { resultados: [] }; })
+        .then(function (d) {
+          if (pedido !== ultimo) return;
+          var pac = (d.resultados || []).map(function (p) { return { titulo: p.nome, detalhe: p.detalhe, url: p.url, tipo: 'Paciente' }; });
+          itens = pac.concat(achadas); sel = 0; desenhar();
+        }).catch(function () {});
+    }, 180);
+  }
+  function abrirPaleta() { if (paleta.open) return; q.value = ''; filtrar(); paleta.showModal(); q.focus(); document.body.classList.remove('menu-aberto'); }
+  document.querySelectorAll('[data-abrir-busca]').forEach(function (b) { b.addEventListener('click', abrirPaleta); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abrirPaleta(); }
+  });
+  q.addEventListener('input', filtrar);
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, itens.length - 1); desenhar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); desenhar(); }
+    else if (e.key === 'Enter' && itens[sel]) { e.preventDefault(); abrir(itens[sel]); }
+  });
+  paleta.addEventListener('click', function (e) { if (e.target === paleta) paleta.close(); });
+})();
+</script>
+{% block scripts %}{% endblock %}
 </body>
+{% endwith %}
 </html>

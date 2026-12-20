@@ -1,13 +1,20 @@
 {% extends "clinica/base.html" %}
 {% block conteudo %}
-<h1>Olá, {{ user.first_name|default:user.username }}</h1>
-<div class="cartoes">
-  {% if "Recepção" in grupos %}<a class="cartao" href="{% url 'agenda_dia' %}"><strong>Agenda do dia</strong><span>Confirmar, dar baixa na chegada, faltas</span></a>{% endif %}
-  {% if "Profissional" in grupos %}<a class="cartao" href="{% url 'meus_atendimentos' %}"><strong>Meus atendimentos</strong><span>Evoluir pacientes</span></a>{% endif %}
-  {% if "Faturamento" in grupos %}<a class="cartao" href="{% url 'faturamento' %}"><strong>Faturamento</strong><span>Conferir guias e gerar XML</span></a>{% endif %}
-  {% if "Recepção" in grupos %}<a class="cartao" href="{% url 'lista_espera' %}"><strong>Lista de espera</strong><span>Avisar quem espera quando abrir horário</span></a>{% endif %}
-  {% if "Recepção" in grupos or "Faturamento" in grupos %}<a class="cartao" href="{% url 'autorizacoes' %}"><strong>Autorizações</strong><span>Senhas, sessões e vencimentos</span></a>
-  <a class="cartao" href="{% url 'relatorios' %}"><strong>Relatórios</strong><span>Faltas, produtividade, faturamento e glosas</span></a>{% endif %}
-  <a class="cartao" href="{% url 'agendar' %}"><strong>Página de agendamento</strong><span>O que o paciente vê</span></a>
+<div class="boas-vindas">
+  <p class="sub" id="saudacao">Olá</p>
+  <h1>{{ user.first_name|default:user.username }}, por onde vamos começar?</h1>
 </div>
+<div class="cartoes atalhos">
+  {% if "Recepção" in grupos %}<a class="cartao" href="{% url 'agenda_dia' %}"><svg class="ic"><use href="#i-agenda"/></svg><strong>Agenda do dia</strong><span>Confirmar, dar baixa na chegada, faltas</span></a>{% endif %}
+  {% if "Profissional" in grupos %}<a class="cartao" href="{% url 'meus_atendimentos' %}"><svg class="ic"><use href="#i-atend"/></svg><strong>Meus atendimentos</strong><span>Chamar e evoluir pacientes</span></a>{% endif %}
+  {% if "Faturamento" in grupos %}<a class="cartao" href="{% url 'faturamento' %}"><svg class="ic"><use href="#i-guia"/></svg><strong>Faturamento</strong><span>Conferir guias e gerar o XML</span></a>{% endif %}
+  {% if user.is_superuser or "Gestão" in grupos %}<a class="cartao" href="{% url 'painel_gestao' %}"><svg class="ic"><use href="#i-grafico"/></svg><strong>Painel de gestão</strong><span>Os números da clínica, comparados mês a mês</span></a>{% endif %}
+  {% if "Recepção" in grupos %}<a class="cartao" href="{% url 'lista_espera' %}"><svg class="ic"><use href="#i-espera"/></svg><strong>Lista de espera</strong><span>Avisar quem espera quando abrir horário</span></a>{% endif %}
+  {% if "Recepção" in grupos or "Faturamento" in grupos %}<a class="cartao" href="{% url 'autorizacoes' %}"><svg class="ic"><use href="#i-escudo"/></svg><strong>Autorizações</strong><span>Senhas, sessões e vencimentos</span></a>
+  <a class="cartao" href="{% url 'relatorios' %}"><svg class="ic"><use href="#i-relatorio"/></svg><strong>Relatórios</strong><span>Faltas, produtividade, faturamento e glosas</span></a>{% endif %}
+  {% if user.is_superuser %}<a class="cartao" href="{% url 'importar_dados' %}"><svg class="ic"><use href="#i-importar"/></svg><strong>Importar dados</strong><span>Trazer o backup do Konsist e planilhas</span></a>{% endif %}
+  <a class="cartao" href="{% url 'agendar' %}" target="_blank"><svg class="ic"><use href="#i-link"/></svg><strong>Página de agendamento</strong><span>O que o paciente vê</span></a>
+</div>
+<p class="sub dica-atalho">Dica: aperte <kbd>Ctrl</kbd> + <kbd>K</kbd> em qualquer tela para achar um paciente ou ir direto a uma tela.</p>
 {% endblock %}
+{% block scripts %}<script>(function(){var h=new Date().getHours();document.getElementById('saudacao').textContent=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';})();</script>{% endblock %}

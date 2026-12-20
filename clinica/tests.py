@@ -1261,3 +1261,23 @@ class GestaoTest(Base):
         csv = self.client.get(url + "?periodo=outro&inicio=2026-01-01&fim=2026-12-31&formato=csv")
         self.assertEqual(csv["Content-Type"], "text/csv; charset=utf-8")
         self.assertIn("Atendimentos", csv.content.decode("utf-8"))
+
+
+class BuscaRapidaTest(Base):
+    def test_busca_paciente_por_nome_cpf_e_permissao(self):
+        url = reverse("buscar")
+        self.client.login(username="recepcao", password="clinica123")
+        r = self.client.get(url, {"q": "maria tes"}).json()["resultados"]
+        self.assertEqual([x["nome"] for x in r], ["Maria Teste"])
+        self.assertIn("529.982.247-25", r[0]["detalhe"])
+        self.assertEqual(self.client.get(url, {"q": "529982"}).json()["resultados"][0]["nome"], "Maria Teste")
+        self.assertEqual(self.client.get(url, {"q": "m"}).json()["resultados"], [])
+        self.client.logout()
+        self.assertNotEqual(self.client.get(url, {"q": "maria"}).status_code, 200)
+
+    def test_layout_tem_menu_e_busca(self):
+        self.client.login(username="recepcao", password="clinica123")
+        r = self.client.get(reverse("agenda_dia"))
+        self.assertContains(r, 'class="lateral"')
+        self.assertContains(r, 'id="paleta"')
+        self.assertNotContains(r, "Painel de gestão")  # recepção não vê a gestão

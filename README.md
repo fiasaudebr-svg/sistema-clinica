@@ -4,6 +4,8 @@ Substituto próprio para o Konsist Med (Atendimento + Faturamento), feito em Pyt
 
 ## O que já funciona
 
+**Visual** — menu lateral com ícones, tema claro e escuro (botão da lua/sol, lembra a escolha), busca rápida com **Ctrl + K** (acha paciente por nome, CPF ou telefone e qualquer tela), tela de entrada nova e páginas do paciente redesenhadas. Funciona no celular (menu recolhível).
+
 **Paciente (sem login)** — `/agendar/`
 - Escolhe o profissional, vê os horários livres e marca sozinho
 - Preenche o próprio cadastro (CPF validado) e envia documentos: documento com foto, carteirinha, pedido médico

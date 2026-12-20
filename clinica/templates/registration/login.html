@@ -1,12 +1,35 @@
 {% extends "clinica/base.html" %}
+{% block titulo %}Entrar · {{ CLINICA.nome }}{% endblock %}
+{% block corpo_classe %}pagina-entrar{% endblock %}
 {% block conteudo %}
-<div class="caixa estreita">
-<h1>Entrar</h1>
-<form method="post">{% csrf_token %}
-  {% if form.errors %}<div class="aviso error">Usuário ou senha incorretos.</div>{% endif %}
-  <label>Usuário {{ form.username }}</label>
-  <label>Senha {{ form.password }}</label>
-  <button class="botao">Entrar</button>
-</form>
-</div>
+<section class="entrar-arte">
+  <div class="marca"><span class="marca-icone">{{ CLINICA.nome|slice:":1" }}</span><span class="marca-nome">{{ CLINICA.nome }}</span></div>
+  <div>
+    <h2>A clínica inteira num lugar só.</h2>
+    <p>Agenda, prontuário, convênios e financeiro conversando entre si — e o que é repetitivo, o sistema faz sozinho.</p>
+    <ul>
+      <li>Agendamento online e confirmação pelo WhatsApp</li>
+      <li>Guias TISS geradas ao finalizar o atendimento</li>
+      <li>Autorizações, glosas e recursos sob controle</li>
+      <li>Painel de gestão com números bem definidos</li>
+    </ul>
+  </div>
+  <span class="rodape">Dados de saúde protegidos conforme a LGPD.</span>
+  <span class="entrar-orbita" aria-hidden="true"></span>
+</section>
+<section class="entrar-form" style="position:relative">
+  <button type="button" class="icone-botao tema-canto" data-tema-botao aria-label="Trocar tema">
+    <svg class="ic so-claro"><use href="#i-lua"/></svg><svg class="ic so-escuro"><use href="#i-sol"/></svg></button>
+  <form method="post">{% csrf_token %}
+    <div class="marca marca-login"><span class="marca-icone">{{ CLINICA.nome|slice:":1" }}</span><span class="marca-nome">{{ CLINICA.nome }}</span></div>
+    <h1>Bem-vindo de volta</h1>
+    <p class="sub">Entre com o usuário e a senha da clínica.</p>
+    {% if form.errors %}<div class="aviso error">Usuário ou senha incorretos.</div>{% endif %}
+    <label for="id_username">Usuário</label>{{ form.username }}
+    <label for="id_password">Senha</label>{{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="botao">Entrar</button>
+    <p class="sub" style="font-size:.82rem;margin-top:1.2rem">Paciente? <a href="{% url 'agendar' %}">Agende seu horário aqui</a>.</p>
+  </form>
+</section>
 {% endblock %}

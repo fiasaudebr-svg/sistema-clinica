@@ -12,6 +12,7 @@ from django.conf import settings
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -1196,3 +1197,25 @@ def painel_gestao(request):
         "profissional": profissional, "convenio_sel": conv_param,
         "query": request.GET.urlencode(),
     })
+
+
+@grupo_requerido(RECEPCAO, PROFISSIONAL, FATURAMENTO)
+def buscar(request):
+    """Busca rápida (Ctrl+K): pacientes por nome, CPF ou telefone."""
+    termo = (request.GET.get("q") or "").strip()[:80]
+    if len(termo) < 2:
+        return JsonResponse({"resultados": []})
+    numeros = servicos.so_numeros(termo)
+    filtro = models_q(nome__icontains=termo)
+    for parte in termo.split()[1:]:
+        filtro |= models_q(nome__icontains=termo.split()[0]) & models_q(nome__icontains=parte)
+    if len(numeros) >= 3:
+        filtro |= models_q(cpf__contains=numeros) | models_q(telefone__contains=numeros)
+    pacientes = Paciente.objects.filter(filtro).select_related("convenio").order_by("nome")[:8]
+    return JsonResponse({"resultados": [{
+        "nome": p.nome,
+        "detalhe": " · ".join(x for x in [
+            p.cpf_formatado if p.cpf else "", p.data_nascimento.strftime("%d/%m/%Y") if p.data_nascimento else "",
+            p.convenio.nome if p.convenio else "Particular"] if x),
+        "url": reverse("ficha_paciente", args=[p.pk]),
+    } for p in pacientes]})
