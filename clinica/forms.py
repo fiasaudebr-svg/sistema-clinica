@@ -42,7 +42,7 @@ class CadastroPacienteForm(forms.Form):
 
     doc_identidade = forms.FileField(label="Documento com foto (RG ou CNH)")
     doc_carteirinha = forms.FileField(label="Foto da carteirinha do convênio", required=False)
-    doc_pedido = forms.FileField(label="Pedido ou encaminhamento médico", required=False)
+    doc_pedido = forms.FileField(label="Guia ou pedido médico (para autorização do convênio)", required=False)
 
     aceite_lgpd = forms.BooleanField(
         label="Autorizo a clínica a usar meus dados e documentos para agendamento, "

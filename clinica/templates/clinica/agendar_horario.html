@@ -1,8 +1,10 @@
 {% extends "clinica/base.html" %}
+{% block titulo %}Agendar - {{ CLINICA.nome }}{% endblock %}
 {% block conteudo %}
-<a href="{% url 'agendar' %}" class="voltar">← Outro profissional</a>
+<a href="{% url 'agendar' %}?{% if unidade %}unidade={{ unidade.id }}&{% endif %}especialidade={{ profissional.especialidade_id }}" class="voltar">← Outro profissional</a>
 <h1>{{ profissional.nome }}</h1>
-<p class="sub">{{ profissional.especialidade }} · escolha um horário</p>
+<p class="sub">{{ profissional.especialidade }}{% if unidade %} · 📍 Unidade {{ unidade.nome }}{% endif %}</p>
+{% include "clinica/_passos_agendar.html" %}
 {% if unidades|length > 1 %}
 <nav class="chips-unidade" aria-label="Unidade">
   <span class="sub">Unidade:</span>
@@ -10,17 +12,48 @@
   {% for u in unidades %}<a class="chip{% if unidade == u %} ativo{% endif %}" href="?unidade={{ u.id }}">{{ u.nome }}</a>{% endfor %}
 </nav>
 {% endif %}
-{% if unidade %}<p class="local-unidade">📍 <strong>Unidade {{ unidade.nome }}</strong>{% if unidade.endereco %} · {{ unidade.endereco }}{% endif %}</p>{% endif %}
-{% for dia, horarios in dias %}
-  <h3>{{ dia|date:"l, d/m" }}</h3>
-  <div class="horarios">
-    {% for inicio, fim in horarios %}
-      <a class="horario" href="{% url 'agendar_dados' profissional.id inicio|date:'YmdHi' %}">{{ inicio|time:"H:i" }}</a>
-    {% endfor %}
-  </div>
-{% empty %}
-  <p>Não há horários livres nos próximos dias.{% if CLINICA.telefone %} Ligue para {{ CLINICA.telefone }}.{% endif %}</p>
-{% endfor %}
+
+{% if tem_livres %}
+<div class="agenda-paciente">
+  <section class="caixa calendario" aria-label="Calendário">
+    <h2 class="calendario-titulo">4. Escolha o dia</h2>
+    <div class="calendario-mes">
+      {% if mes_anterior %}<a href="?{% if unidade %}unidade={{ unidade.id }}&{% endif %}mes={{ mes_anterior|date:'Y-m' }}" aria-label="Mês anterior">←</a>{% else %}<span></span>{% endif %}
+      <strong>{{ mes|date:"F Y"|capfirst }}</strong>
+      {% if mes_seguinte %}<a href="?{% if unidade %}unidade={{ unidade.id }}&{% endif %}mes={{ mes_seguinte|date:'Y-m' }}" aria-label="Próximo mês">→</a>{% else %}<span></span>{% endif %}
+    </div>
+    <table class="calendario-grade">
+      <thead><tr>{% for d in dias_semana %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for semana in semanas %}<tr>
+        {% for d in semana %}<td>
+          {% if d.fora %}<span class="cal-dia fora"></span>
+          {% elif d.livre %}<a class="cal-dia livre{% if d.data == dia %} escolhido{% endif %}{% if d.hoje %} hoje{% endif %}" href="?{% if unidade %}unidade={{ unidade.id }}&{% endif %}dia={{ d.data|date:'Y-m-d' }}#horarios" aria-label="{{ d.data|date:'l, d/m' }}: {{ d.qtd }} horário(s) livre(s)">{{ d.data.day }}</a>
+          {% else %}<span class="cal-dia{% if d.hoje %} hoje{% endif %}">{{ d.data.day }}</span>{% endif %}
+        </td>{% endfor %}
+      </tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="sub cal-legenda"><span class="cal-dia livre mini"></span> dias com horário livre</p>
+  </section>
+
+  <section class="caixa" id="horarios" aria-live="polite">
+    <h2>5. Escolha o horário</h2>
+    {% if dia %}
+      <p class="sub">{{ dia|date:"l, d/m/Y"|capfirst }}</p>
+      <div class="horarios">
+        {% for inicio, fim in horarios %}
+          <a class="horario" href="{% url 'agendar_dados' profissional.id inicio|date:'YmdHi' %}">{{ inicio|time:"H:i" }}</a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="sub">Toque em um dia destacado no calendário para ver os horários.</p>
+    {% endif %}
+  </section>
+</div>
+{% else %}
+  <p>Não há horários livres nos próximos dias.{% if CLINICA.telefone %} Fale com a clínica: {{ CLINICA.telefone }}.{% endif %}</p>
+{% endif %}
 <div class="caixa">
   <strong>Não encontrou um horário bom?</strong>
   <p class="sub">Entre na lista de espera. Se abrir um horário com {{ profissional.nome }}, a clínica avisa você pelo WhatsApp.</p>

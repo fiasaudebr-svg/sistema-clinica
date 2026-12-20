@@ -687,3 +687,34 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .proximos-dias b { font-weight: 600; font-size: .85rem; }
 @media (max-width: 900px) { .colunas-atend { grid-template-columns: 1fr; } }
 .form-dados > .doc-aviso { grid-column: 1 / -1; margin: 0 0 .75rem; }
+
+/* Agendamento online em etapas */
+.passos-agendar { counter-reset: none; }
+.passos-agendar li { opacity: .6; }
+.passos-agendar li.atual, .passos-agendar li.feito { opacity: 1; }
+.passos-agendar li.atual { color: var(--cor-texto); }
+.passos-agendar li.atual b { background: var(--cor); border-color: var(--cor); color: #fff; }
+.passos-agendar li.feito b { background: var(--cor-suave); border-color: var(--cor); color: var(--cor-texto); }
+.cartoes-unidade .unidade-cartao { gap: .35rem; }
+.unidade-pino { font-size: 1.4rem; }
+.unidade-esp { font-size: .85rem; font-weight: 600; color: var(--cor-texto); }
+.esp-cartao strong { font-size: 1.05rem; }
+.agenda-paciente { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.calendario-titulo { margin: 0 0 .5rem; }
+.calendario-mes { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+.calendario-mes a { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--borda-forte); text-decoration: none; color: var(--texto); }
+.calendario-mes a:hover { border-color: var(--cor); color: var(--cor-texto); }
+.calendario-grade { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.calendario-grade th { font-size: .72rem; font-weight: 650; color: var(--texto-2); text-transform: uppercase; padding: .2rem 0; }
+.calendario-grade td { padding: 0; text-align: center; }
+.cal-dia { display: grid; place-items: center; aspect-ratio: 1; max-width: 46px; margin: auto; border-radius: 10px; font-size: .92rem; color: var(--texto-2); opacity: .45; }
+.cal-dia.fora { visibility: hidden; }
+.cal-dia.hoje { outline: 1px dashed var(--borda-forte); }
+.cal-dia.livre { opacity: 1; background: var(--cor-suave); color: var(--cor-texto); font-weight: 700; text-decoration: none; border: 1px solid color-mix(in srgb, var(--cor) 30%, transparent); }
+.cal-dia.livre:hover { background: var(--cor); color: #fff; }
+.cal-dia.escolhido { background: var(--cor); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--cor) 35%, transparent); }
+.cal-dia.mini { display: inline-block; width: 14px; height: 14px; aspect-ratio: auto; vertical-align: middle; margin-right: .3rem; border-radius: 4px; }
+.cal-legenda { margin: .5rem 0 0; font-size: .82rem; }
+.autorizacao-paciente .aut-ok { color: var(--ok-fg); font-size: 1.05rem; }
+@media (max-width: 800px) { .agenda-paciente { grid-template-columns: 1fr; } }
+.link-quebra a { overflow-wrap: anywhere; }

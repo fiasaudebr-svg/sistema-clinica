@@ -6,7 +6,21 @@
 {{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}</p>
 {% if agendamento.unidade %}<p>📍 <strong>Unidade {{ agendamento.unidade.nome }}</strong>{% if agendamento.unidade.endereco %}<br>{{ agendamento.unidade.endereco }}{% endif %}</p>
 {% elif CLINICA.endereco %}<p>{{ CLINICA.endereco }}</p>{% endif %}
-<p class="sub">Guarde este link para confirmar ou cancelar depois:<br><a href="{{ link }}">{{ link }}</a></p>
+<p class="sub link-quebra">Guarde este link para confirmar ou cancelar depois:<br><a href="{{ link }}">{{ link }}</a></p>
+{% if agendamento.convenio %}{% with aut=autorizacao.0 %}
+<div class="caixa autorizacao-paciente">
+  <h2>Autorização do {{ agendamento.convenio }}</h2>
+  {% if aut %}
+    <p class="aut-ok">✓ <strong>Autorizado</strong>{% if aut.senha %} · senha {{ aut.senha }}{% endif %}{% if aut.validade %} · válida até {{ aut.validade|date:"d/m/Y" }}{% endif %}</p>
+    <p class="sub">{{ aut.sessoes_restantes }} de {{ aut.sessoes_autorizadas }} sessão(ões) disponível(is).</p>
+  {% elif solicitacao %}
+    <p>Sua guia foi enviada para autorização: <strong>{{ solicitacao.get_status_display }}</strong>.</p>
+    <p class="sub">A clínica acompanha a resposta do convênio e avisa você pelo WhatsApp se precisar de algo.</p>
+  {% else %}
+    <p class="sub">Se o seu atendimento precisa de guia/pedido médico, traga no dia ou envie pelo WhatsApp da clínica.</p>
+  {% endif %}
+</div>
+{% endwith %}{% endif %}
 {% with c=agendamento.cobranca %}{% if c and c.status == "pendente" %}
 <div class="caixa pix">
   <h2>Pagamento antecipado (opcional)</h2>

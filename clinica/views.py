@@ -107,37 +107,75 @@ def _unidade_escolhida(request):
         return None
 
 
+def _profissionais_online():
+    return Profissional.objects.filter(ativo=True, agendamento_online=True).select_related("especialidade")
+
+
 def agendar_escolher_profissional(request):
-    unidades = list(Unidade.objects.filter(ativa=True, horarios__isnull=False).distinct())
+    """Passos 1 a 3 do agendamento online: unidade -> especialidade -> profissional."""
+    unidades = list(Unidade.objects.filter(
+        ativa=True, horarios__profissional__ativo=True, horarios__profissional__agendamento_online=True,
+    ).distinct())
     unidade = _unidade_escolhida(request)
-    especialidades = (
-        Especialidade.objects.filter(profissional__ativo=True, profissional__agendamento_online=True)
-        .distinct()
-        .prefetch_related("profissional_set")
-    )
-    com_unidade = None
-    if unidade:
-        com_unidade = set(HorarioAtendimento.objects.filter(unidade=unidade).values_list("profissional_id", flat=True))
-    lista = []
-    for esp in especialidades:
-        profs = [p for p in esp.profissional_set.all() if p.ativo and p.agendamento_online
-                 and (com_unidade is None or p.id in com_unidade)]
-        if profs:
-            lista.append((esp, profs))
+    if unidade is None and len(unidades) == 1:
+        unidade = unidades[0]
+    profissionais = _profissionais_online()
+    if unidades:
+        if unidade is None:
+            for u in unidades:
+                u.especialidades = sorted({p.especialidade.nome for p in profissionais.filter(horarios__unidade=u)})
+            return render(request, "clinica/agendar_unidade.html", {"unidades": unidades, "passo": 1})
+        profissionais = profissionais.filter(horarios__unidade=unidade).distinct()
+
+    especialidades = Especialidade.objects.filter(profissional__in=profissionais).distinct()
+    try:
+        especialidade = especialidades.filter(pk=int(request.GET.get("especialidade", ""))).first()
+    except ValueError:
+        especialidade = None
+    if especialidade is None:
+        return render(request, "clinica/agendar_especialidade.html", {
+            "unidade": unidade, "unidades": unidades, "passo": 2,
+            "especialidades": [(e, sum(1 for p in profissionais if p.especialidade_id == e.id)) for e in especialidades],
+        })
     return render(request, "clinica/agendar_profissional.html", {
-        "lista": lista, "unidades": unidades, "unidade": unidade,
+        "unidade": unidade, "unidades": unidades, "especialidade": especialidade, "passo": 3,
+        "profissionais": [p for p in profissionais if p.especialidade_id == especialidade.id],
     })
 
 
 def agendar_escolher_horario(request, profissional_id):
+    """Passos 4 e 5: o dia no calendário e o horário."""
+    import calendar
     profissional = get_object_or_404(Profissional, pk=profissional_id, ativo=True, agendamento_online=True)
     unidades = servicos.unidades_do_profissional(profissional)
     unidade = _unidade_escolhida(request)
     if unidade not in unidades:
         unidade = unidades[0] if len(unidades) == 1 else None
-    dias = servicos.dias_com_horario(profissional, unidade=unidade)
+    livres = dict(servicos.dias_com_horario(profissional, unidade=unidade))
+    hoje = timezone.localdate()
+
+    dia = _ler_data(request.GET.get("dia"))
+    if dia not in livres:
+        dia = None
+    try:
+        mes = datetime.strptime(request.GET.get("mes", ""), "%Y-%m").date()
+    except ValueError:
+        mes = (dia or (min(livres) if livres else hoje)).replace(day=1)
+    ultimo = hoje + timedelta(days=settings.AGENDAMENTO["dias_a_frente"])
+    mes = max(min(mes, ultimo.replace(day=1)), hoje.replace(day=1))
+
+    semanas = []
+    for semana in calendar.Calendar(firstweekday=6).monthdatescalendar(mes.year, mes.month):
+        semanas.append([{"data": d, "fora": d.month != mes.month, "livre": d in livres and d.month == mes.month,
+                         "qtd": len(livres.get(d, [])), "hoje": d == hoje} for d in semana])
+    mes_anterior = (mes - timedelta(days=1)).replace(day=1)
+    mes_seguinte = (mes + timedelta(days=32)).replace(day=1)
     return render(request, "clinica/agendar_horario.html", {
-        "profissional": profissional, "dias": dias, "unidades": unidades, "unidade": unidade,
+        "profissional": profissional, "unidades": unidades, "unidade": unidade, "passo": 5 if dia else 4,
+        "semanas": semanas, "mes": mes, "dia": dia, "horarios": livres.get(dia, []), "tem_livres": bool(livres),
+        "mes_anterior": mes_anterior if mes_anterior >= hoje.replace(day=1) else None,
+        "mes_seguinte": mes_seguinte if mes_seguinte <= ultimo else None,
+        "dias_semana": ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
     })
 
 
@@ -185,6 +223,7 @@ def agendar_dados(request, profissional_id, horario):
                 with transaction.atomic():
                     paciente = servicos.salvar_paciente(dados)
                     agendamento = servicos.agendar(paciente, profissional, inicio, origem="online")
+                    pedido = None
                     for campo, tipo in [
                         ("doc_identidade", "identidade"),
                         ("doc_carteirinha", "carteirinha"),
@@ -192,13 +231,18 @@ def agendar_dados(request, profissional_id, horario):
                     ]:
                         arquivo = dados.get(campo)
                         if arquivo:
-                            DocumentoPaciente.objects.create(
+                            doc = DocumentoPaciente.objects.create(
                                 paciente=paciente, tipo=tipo, arquivo=arquivo,
                                 nome_original=arquivo.name[:200],
                             )
+                            if tipo == "pedido":
+                                pedido = doc
             except servicos.HorarioIndisponivel as erro:
                 messages.error(request, str(erro))
                 return redirect("agendar_horario", profissional_id=profissional.id)
+            if agendamento.convenio_id and pedido:
+                # Guia anexada: usa a autorização que já existe ou pede ao convênio na hora
+                servicos.solicitar_autorizacao_automatica(agendamento, pedido)
             if agendamento.convenio_id is None and settings.ASAAS["cobrar_online"]:
                 try:
                     servicos.criar_cobranca(agendamento)
@@ -210,7 +254,7 @@ def agendar_dados(request, profissional_id, horario):
 
     return render(request, "clinica/agendar_dados.html", {
         "form": form, "profissional": profissional, "inicio": inicio,
-        "unidade": servicos.unidade_do_horario(profissional, inicio),
+        "unidade": servicos.unidade_do_horario(profissional, inicio), "passo": 6,
     })
 
 
@@ -218,6 +262,8 @@ def agendamento_pronto(request, token):
     agendamento = get_object_or_404(Agendamento, token=token)
     return render(request, "clinica/agendamento_pronto.html", {
         "agendamento": agendamento, "link": servicos.link_confirmacao(agendamento),
+        "autorizacao": servicos.situacao_autorizacao(agendamento),
+        "solicitacao": agendamento.solicitacoes.order_by("-criada_em").first(),
     })
 
 
@@ -1076,8 +1122,7 @@ def ver_solicitacao(request, pk):
                 resposta["Content-Disposition"] = f'attachment; filename="solicitacao_{sol.pk}.xml"'
                 return resposta
             if acao == "webservice":
-                servicos.preparar_solicitacao(sol)
-                tiss.enviar_solicitacao_webservice(sol)
+                servicos.enviar_solicitacao(sol)
                 sol.refresh_from_db()
                 messages.success(request, f"Enviada. Situação: {sol.get_status_display()}.")
             elif acao == "resposta":
@@ -1094,12 +1139,14 @@ def ver_solicitacao(request, pk):
                     })
                     messages.success(request, "Resposta registrada.")
                 else:
-                    return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form})
+                    return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form,
+                   "envio_automatico": servicos.envio_automatico_disponivel(sol.convenio)})
             return redirect("ver_solicitacao", pk=pk)
         except (ValueError, tiss.TissErro) as erro:
             messages.error(request, str(erro))
             return redirect("ver_solicitacao", pk=pk)
-    return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form})
+    return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form,
+                   "envio_automatico": servicos.envio_automatico_disponivel(sol.convenio)})
 
 
 # ===========================================================================

@@ -11,7 +11,7 @@ from django.utils import timezone
 from . import servicos
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Convenio, Especialidade, Evolucao, Guia, ListaEspera, Paciente,
-    Procedimento, Profissional,
+    Procedimento, Profissional, SolicitacaoAutorizacao,
 )
 import tempfile
 
@@ -536,7 +536,7 @@ class RotinasTest(Base):
         _ag(self, agora - timedelta(hours=6), Agendamento.ATENDIDO)
         # autorização acabando
         Autorizacao.objects.create(paciente=self.paciente, convenio=self.conv, especialidade=self.ana.especialidade,
-                                   sessoes_autorizadas=1, validade=timezone.localdate() + timedelta(days=60))
+                                   sessoes_autorizadas=1, validade=timezone.localdate() + timedelta(days=3))
         # aniversário hoje (com consentimento)
         hoje = timezone.localdate()
         self.paciente.data_nascimento = date(1990, hoje.month, min(hoje.day, 28))
@@ -1303,6 +1303,8 @@ class UnidadeAmbienteTesteTest(TestCase):
         self.assertEqual(rachel.horarios.count(), 10)
 
         r = self.client.get(reverse("agendar") + f"?unidade={vp.id}")
+        self.assertContains(r, "Geriatria")
+        r = self.client.get(reverse("agendar") + f"?unidade={vp.id}&especialidade={rachel.especialidade_id}")
         self.assertContains(r, "Dra. Rachel Soares")
         r = self.client.get(reverse("agendar_horario", args=[rachel.id]))
         self.assertContains(r, "Unidade Vicente Pires")
@@ -1480,3 +1482,149 @@ class PedidosRecepcaoProfissionalTest(Base):
         antes = Agendamento.objects.count()
         self.client.post(reverse("evolucao_retroativa"), {"cpf": self.paciente.cpf, "quando": velho})
         self.assertEqual(Agendamento.objects.count(), antes)
+
+
+@override_settings(AMBIENTE_TESTE=True)
+class CaminhoDoPacienteTest(TestCase):
+    """
+    O caminho completo do paciente no agendamento online, nas 3 agendas de teste:
+    unidade -> especialidade -> profissional -> dia no calendário -> horário -> dados,
+    e a guia anexada indo sozinha para autorização do convênio.
+    """
+    CENARIOS = [
+        ("Águas Claras · Big Center", "Fisioterapia", "Dra. Brunna"),
+        ("Águas Claras · Albany", "Endoscopia", "Dr. Guilherme"),
+        ("Vicente Pires", "Geriatria", "Dra. Rachel Soares"),
+    ]
+    CPFS = ["529.982.247-25", "111.444.777-35", "390.533.447-05"]
+
+    def setUp(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": "senha-de-teste-123"}):
+            call_command("ambiente_teste", stdout=io.StringIO())
+        self.convenio = Convenio.objects.get(nome="Convênio Teste")
+
+    def _arquivo(self, nome):
+        return SimpleUploadedFile(nome, b"%PDF-1.4 teste", content_type="application/pdf")
+
+    def _caminho(self, unidade_nome, esp_nome, prof_nome):
+        from .models import Unidade
+        unidade = Unidade.objects.get(nome=unidade_nome)
+        esp = Especialidade.objects.get(nome=esp_nome)
+        prof = Profissional.objects.get(nome=prof_nome)
+
+        # 1. unidade
+        r = self.client.get(reverse("agendar"))
+        self.assertContains(r, "1. Escolha a unidade")
+        self.assertContains(r, unidade_nome)
+        self.assertContains(r, f"?unidade={unidade.id}")
+        # 2. especialidade (só as da unidade)
+        r = self.client.get(reverse("agendar") + f"?unidade={unidade.id}")
+        self.assertContains(r, "2. Escolha a especialidade")
+        self.assertContains(r, f"<strong>{esp_nome}</strong>")
+        for _u, outra, _p in self.CENARIOS:
+            if outra != esp_nome:
+                self.assertNotContains(r, f"<strong>{outra}</strong>")
+        # 3. profissional
+        r = self.client.get(reverse("agendar") + f"?unidade={unidade.id}&especialidade={esp.id}")
+        self.assertContains(r, "3. Escolha o profissional")
+        self.assertContains(r, prof_nome)
+        # 4. dia no calendário
+        r = self.client.get(reverse("agendar_horario", args=[prof.id]) + f"?unidade={unidade.id}")
+        self.assertContains(r, "4. Escolha o dia")
+        dias = servicos.dias_com_horario(prof, unidade=unidade)
+        dia = dias[0][0]
+        self.assertContains(r, f"dia={dia:%Y-%m-%d}")
+        # 5. horário
+        r = self.client.get(reverse("agendar_horario", args=[prof.id]) + f"?unidade={unidade.id}&dia={dia:%Y-%m-%d}")
+        inicio = dias[0][1][0][0]
+        url_dados = reverse("agendar_dados", args=[prof.id, timezone.localtime(inicio).strftime("%Y%m%d%H%M")])
+        self.assertContains(r, url_dados)
+        # 6. dados
+        r = self.client.get(url_dados)
+        self.assertContains(r, "6. Seus dados")
+        self.assertContains(r, f"Unidade {unidade_nome}")
+        return prof, unidade, url_dados
+
+    def test_tres_agendas_com_guia_autorizada_na_hora(self):
+        for (unidade_nome, esp_nome, prof_nome), cpf in zip(self.CENARIOS, self.CPFS):
+            with self.subTest(prof_nome):
+                prof, unidade, url_dados = self._caminho(unidade_nome, esp_nome, prof_nome)
+                r = self.client.post(url_dados, {
+                    "nome": f"Paciente {esp_nome}", "cpf": cpf, "data_nascimento": "1950-03-03",
+                    "telefone": "61999990000", "convenio": self.convenio.id, "numero_carteirinha": "0001",
+                    "aceite_lgpd": "on",
+                    "doc_identidade": self._arquivo("rg.pdf"), "doc_carteirinha": self._arquivo("cart.pdf"),
+                    "doc_pedido": self._arquivo("guia.pdf"),
+                })
+                self.assertEqual(r.status_code, 302, r.content.decode()[:2000])
+                ag = Agendamento.objects.get(paciente__cpf=servicos.so_numeros(cpf))
+                self.assertEqual(ag.profissional, prof)
+                self.assertEqual(ag.unidade, unidade)
+                sol = ag.solicitacoes.get()
+                self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+                self.assertEqual(sol.documento.tipo, "pedido")
+                self.assertTrue(sol.autorizacao.senha)
+                self.assertEqual(sol.autorizacao.especialidade, prof.especialidade)
+                self.assertEqual(sol.quantidade, 10 if esp_nome == "Fisioterapia" else 1)
+                # a agenda da recepção já mostra a senha; o paciente vê "Autorizado"
+                aut, avisos = servicos.situacao_autorizacao(ag)
+                self.assertEqual(aut, sol.autorizacao)
+                r = self.client.get(reverse("agendamento_pronto", args=[ag.token]))
+                self.assertContains(r, "Autorizado")
+                self.assertContains(r, sol.autorizacao.senha)
+
+    def test_autorizacao_existente_e_usada_sem_novo_pedido(self):
+        prof = Profissional.objects.get(nome="Dra. Brunna")
+        paciente = Paciente.objects.create(nome="Já Autorizada", cpf="52998224725", data_nascimento=date(1960, 1, 1),
+                                           telefone="61988887777", convenio=self.convenio, numero_carteirinha="9")
+        Autorizacao.objects.create(paciente=paciente, convenio=self.convenio, especialidade=prof.especialidade,
+                                   senha="777", sessoes_autorizadas=10)
+        inicio = servicos.dias_com_horario(prof)[0][1][0][0]
+        ag = servicos.agendar(paciente, prof, inicio, origem="online")
+        resultado = servicos.solicitar_autorizacao_automatica(ag, None)
+        self.assertIsInstance(resultado, Autorizacao)
+        self.assertEqual(SolicitacaoAutorizacao.objects.count(), 0)
+
+    def test_sem_webservice_fica_para_o_portal_e_aparece_na_agenda(self):
+        self.convenio.autorizacao_simulada = False
+        self.convenio.save()
+        prof = Profissional.objects.get(nome="Dr. Guilherme")
+        paciente = Paciente.objects.create(nome="Portal", cpf="52998224725", data_nascimento=date(1960, 1, 1),
+                                           telefone="61988887777", convenio=self.convenio, numero_carteirinha="9")
+        inicio = servicos.dias_com_horario(prof)[0][1][0][0]
+        ag = servicos.agendar(paciente, prof, inicio, origem="online")
+        sol = servicos.solicitar_autorizacao_automatica(ag, None)
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.RASCUNHO)
+        self.assertEqual(servicos.situacao_autorizacao(ag)[1], ["guia aguardando envio pelo portal do convênio"])
+
+    def test_webservice_da_operadora_recebe_e_responde(self):
+        from xml.etree import ElementTree as ET
+        from .integracoes import tiss
+        self.convenio.autorizacao_simulada = False
+        self.convenio.ws_url_solicitacao = "https://operadora.exemplo/ws"
+        self.convenio.save()
+        enviados = []
+
+        def operadora(url, elemento, xml, acao):
+            enviados.append(xml)
+            return ET.fromstring(
+                f'<r xmlns="{tiss.NS}"><statusSolicitacao>1</statusSolicitacao><senha>4321</senha>'
+                f'<numeroGuiaOperadora>G1</numeroGuiaOperadora><quantidadeAutorizada>8</quantidadeAutorizada></r>')
+
+        prof = Profissional.objects.get(nome="Dra. Brunna")
+        paciente = Paciente.objects.create(nome="WS", cpf="52998224725", data_nascimento=date(1960, 1, 1),
+                                           telefone="61988887777", convenio=self.convenio, numero_carteirinha="9")
+        inicio = servicos.dias_com_horario(prof)[0][1][0][0]
+        ag = servicos.agendar(paciente, prof, inicio, origem="online")
+        sol = servicos.solicitar_autorizacao_automatica(ag, None, enviar=operadora)
+        self.assertEqual(len(enviados), 1)
+        self.assertIn("solicitacaoSP-SADT", enviados[0])
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+        self.assertEqual(sol.autorizacao.senha, "4321")
+        self.assertEqual(sol.autorizacao.sessoes_autorizadas, 8)
+
+    @override_settings(AMBIENTE_TESTE=False)
+    def test_operadora_simulada_nao_vale_em_producao(self):
+        self.assertFalse(servicos.envio_automatico_disponivel(self.convenio))

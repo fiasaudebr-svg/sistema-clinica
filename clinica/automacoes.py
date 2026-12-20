@@ -312,6 +312,23 @@ def rotina_documentos_ia(agora, limite=10):
     return n
 
 
+def rotina_solicitacoes(agora):
+    """Tenta de novo enviar as solicitações automáticas que não chegaram à operadora."""
+    from .models import SolicitacaoAutorizacao
+    n = 0
+    for sol in (SolicitacaoAutorizacao.objects.filter(status=SolicitacaoAutorizacao.RASCUNHO,
+                                                      agendamento__isnull=False)
+                .select_related("convenio")[:20]):
+        if not servicos.envio_automatico_disponivel(sol.convenio):
+            continue
+        try:
+            servicos.enviar_solicitacao(sol)
+            n += 1
+        except Exception as erro:  # noqa: BLE001
+            log.warning("Solicitação %s continua sem envio: %s", sol.pk, erro)
+    return n
+
+
 def rotina_notas_fiscais(agora):
     from .integracoes import asaas
     if not (asaas.configurado() and settings.ASAAS["nfse_automatica"]):
@@ -342,7 +359,7 @@ def rodar_rotinas(agora=None):
         ("faltas", rotina_faltas), ("autorizacoes", rotina_autorizacoes), ("pesquisas", rotina_pesquisas),
         ("aniversarios", rotina_aniversarios), ("reativacao", rotina_reativacao),
         ("relatorio_mensal", rotina_relatorio_mensal), ("documentos_ia", rotina_documentos_ia),
-        ("notas_fiscais", rotina_notas_fiscais),
+        ("notas_fiscais", rotina_notas_fiscais), ("solicitacoes", rotina_solicitacoes),
     ]:
         try:
             resultado[nome] = func(agora)

@@ -50,6 +50,11 @@ class Convenio(models.Model):
         "webservice: senha do prestador", max_length=120, blank=True,
         help_text="Vai no cabeçalho TISS (loginSenhaPrestador). Só administradores veem.",
     )
+    autorizacao_simulada = models.BooleanField(
+        "simular a resposta da operadora (só ambiente de teste)", default=False,
+        help_text="Para testar o fluxo sem operadora de verdade: a solicitação volta autorizada na hora. "
+                  "Só funciona com AMBIENTE_TESTE=1; em produção é ignorado.",
+    )
     ativo = models.BooleanField(default=True)
 
     class Meta:
@@ -453,7 +458,8 @@ class Autorizacao(models.Model):
         restantes = self.sessoes_restantes
         if restantes == 0:
             avisos.append("sessões esgotadas")
-        elif restantes <= settings.AUTORIZACAO_AVISO_SESSOES:
+        elif restantes <= settings.AUTORIZACAO_AVISO_SESSOES and self.sessoes_autorizadas > restantes:
+            # só avisa de tratamento acabando; guia de sessão única (consulta, exame) ainda intacta não
             avisos.append(f"resta(m) {restantes} sessão(ões)")
         return avisos
 
@@ -704,6 +710,14 @@ class SolicitacaoAutorizacao(models.Model):
     resposta = models.TextField(blank=True)
     protocolo = models.CharField(max_length=50, blank=True)
     autorizacao = models.OneToOneField(Autorizacao, on_delete=models.SET_NULL, null=True, blank=True)
+    agendamento = models.ForeignKey(
+        "Agendamento", on_delete=models.SET_NULL, null=True, blank=True, related_name="solicitacoes",
+        help_text="Preenchido quando a solicitação foi aberta sozinha a partir do agendamento.",
+    )
+    documento = models.ForeignKey(
+        "DocumentoPaciente", on_delete=models.SET_NULL, null=True, blank=True, related_name="solicitacoes",
+        verbose_name="guia / pedido anexado",
+    )
     criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:

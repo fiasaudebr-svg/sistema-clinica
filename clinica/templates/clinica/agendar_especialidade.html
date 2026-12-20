@@ -1,0 +1,18 @@
+{% extends "clinica/base.html" %}
+{% block titulo %}Agendar - {{ CLINICA.nome }}{% endblock %}
+{% block conteudo %}
+{% if unidades|length > 1 %}<a href="{% url 'agendar' %}" class="voltar">← Outra unidade</a>{% endif %}
+<h1>2. Escolha a especialidade</h1>
+{% if unidade %}<p class="local-unidade">📍 <strong>Unidade {{ unidade.nome }}</strong>{% if unidade.endereco %} · {{ unidade.endereco }}{% endif %}</p>{% endif %}
+{% include "clinica/_passos_agendar.html" %}
+<div class="cartoes">
+  {% for esp, qtd in especialidades %}
+  <a class="cartao esp-cartao" href="?{% if unidade %}unidade={{ unidade.id }}&{% endif %}especialidade={{ esp.id }}">
+    <strong>{{ esp.nome }}</strong>
+    <span class="sub">{{ qtd }} profissional{{ qtd|pluralize:"is" }}</span>
+  </a>
+  {% empty %}
+  <p>Nenhuma especialidade com agendamento online nesta unidade.{% if CLINICA.telefone %} Fale com a clínica: {{ CLINICA.telefone }}.{% endif %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

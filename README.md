@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (94 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (99 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -198,19 +198,36 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ## Testar pela internet (endereço fixo, atualiza sozinho)
 
 O arquivo `render.yaml` publica o sistema no [Render](https://render.com) já com o
-**ambiente de teste**: unidade **Vicente Pires** e a agenda da **Dra. Rachel Soares**
-(segunda a sexta, 8h–12h e 14h–18h, consultas de 30 min).
+**ambiente de teste** (segunda a sexta, 8h–12h e 14h–18h):
+
+| Unidade | Especialidade | Profissional |
+|---|---|---|
+| Águas Claras · Big Center | Fisioterapia | Dra. Brunna |
+| Águas Claras · Albany | Endoscopia | Dr. Guilherme |
+| Vicente Pires | Geriatria | Dra. Rachel Soares |
+
+O paciente marca em 6 etapas: unidade → especialidade → profissional → dia no calendário →
+horário → dados (documento com foto obrigatório; carteirinha obrigatória no convênio).
 
 1. Crie uma conta grátis no Render entrando com o GitHub.
 2. **New → Blueprint**, escolha o repositório deste sistema e clique em **Apply**.
 3. Em 5–10 minutos aparece o endereço `https://sistema-clinica-xxxx.onrender.com`.
 4. A senha dos usuários fica em **sistema-clinica → Environment → SENHA_TESTE**.
-   Usuários: `admin`, `recepcao`, `faturamento`, `gestao`, `rachel.soares`.
+   Usuários: `admin`, `recepcao`, `faturamento`, `gestao`, `brunna`, `guilherme`, `rachel.soares`.
 
 Cada atualização enviada ao GitHub é publicada sozinha: não precisa baixar nada.
 Plano gratuito: o site "dorme" após 15 min sem uso (o primeiro acesso leva ~1 min),
 o banco gratuito expira em 30 dias e os arquivos enviados somem a cada publicação.
 **Só dados fictícios** nesse ambiente. Para pacientes reais, veja a seção abaixo.
+
+**Autorização automática do convênio.** Quando o paciente marca pelo convênio e anexa a guia
+ou o pedido médico, o sistema: (1) usa a autorização válida que já existir; senão (2) abre a
+solicitação ao convênio (SP/SADT) e, se a operadora tem webservice TISS cadastrado
+(Cadastros → Convênios → "webservice: solicitação de procedimento"), envia na hora e grava a
+resposta (senha, validade e sessões). Sem webservice, a solicitação fica em **Solicitações**
+para envio pelo portal, e a agenda mostra "guia aguardando envio pelo portal do convênio".
+A rotina diária tenta de novo o que falhou. No ambiente de teste o **Convênio Teste** usa uma
+operadora simulada que autoriza na hora (só com `AMBIENTE_TESTE=1`; em produção é ignorada).
 
 Unidades: cadastre em **Cadastros → Unidades** e escolha a unidade em cada horário do
 profissional. O paciente vê a unidade ao marcar, na confirmação e no WhatsApp;

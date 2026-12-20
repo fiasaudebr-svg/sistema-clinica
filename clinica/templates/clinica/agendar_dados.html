@@ -1,12 +1,13 @@
 {% extends "clinica/base.html" %}
 {% block conteudo %}
-<a href="{% url 'agendar_horario' profissional.id %}" class="voltar">← Outro horário</a>
-<h1>Seus dados</h1>
+<a href="{% url 'agendar_horario' profissional.id %}?{% if unidade %}unidade={{ unidade.id }}&{% endif %}dia={{ inicio|date:'Y-m-d' }}#horarios" class="voltar">← Outro horário</a>
+<h1>6. Seus dados</h1>
 <p class="sub"><strong>{{ profissional.nome }}</strong> · {{ inicio|date:"l, d/m/Y" }} às {{ inicio|time:"H:i" }}{% if unidade %} · 📍 Unidade {{ unidade.nome }}{% endif %}</p>
+{% include "clinica/_passos_agendar.html" %}
 <form method="post" enctype="multipart/form-data" class="caixa form-dados">{% csrf_token %}
   {{ form.non_field_errors }}
   {% for campo in form %}
-    {% if campo.name == "doc_identidade" %}<h3>Documentos <small>(PDF ou foto tirada pelo celular)</small></h3><p class="sub doc-aviso">O documento com foto é obrigatório. Se for pelo convênio, envie também a foto da carteirinha.</p>{% endif %}
+    {% if campo.name == "doc_identidade" %}<h3>Documentos <small>(PDF ou foto tirada pelo celular)</small></h3><p class="sub doc-aviso">O documento com foto é obrigatório. Se for pelo convênio, envie também a foto da carteirinha. Anexe a guia ou o pedido médico para a clínica pedir a autorização ao convênio na hora.</p>{% endif %}
     <div class="campo campo-{{ campo.name }} {% if campo.errors %}com-erro{% endif %} {% if campo.name == 'aceite_lgpd' or campo.name == 'aceita_mensagens' %}check{% endif %}">
       {% if campo.name == "aceite_lgpd" or campo.name == "aceita_mensagens" %}{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
       {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}

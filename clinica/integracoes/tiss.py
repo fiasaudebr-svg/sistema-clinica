@@ -315,3 +315,22 @@ def enviar_solicitacao_webservice(sol, enviar=None):
     raiz = (enviar or _soap)(convenio.ws_url_solicitacao, "solicitacaoProcedimentoWS", sol.xml,
                              "tissSolicitacaoProcedimento")
     return ler_resposta_solicitacao(raiz)
+
+
+def resposta_simulada(sol):
+    """
+    Operadora de mentira para o ambiente de teste: monta a resposta TISS de uma solicitação
+    AUTORIZADA (como a operadora devolveria) e passa pela mesma leitura da resposta real.
+    """
+    import secrets
+    from datetime import timedelta
+    raiz = ET.Element(f"{{{NS}}}mensagemTISS")
+    resp = _el(_el(raiz, "operadoraParaPrestador"), "autorizacaoServico")
+    _el(resp, "numeroGuiaPrestador", f"S{sol.pk:07d}")
+    _el(resp, "numeroGuiaOperadora", f"SIM{sol.pk:07d}")
+    _el(resp, "senha", f"{secrets.randbelow(10**8):08d}")
+    _el(resp, "dataValidadeSenha", (timezone.localdate() + timedelta(days=30)).isoformat())
+    _el(resp, "statusSolicitacao", "1")
+    _el(resp, "quantidadeAutorizada", sol.quantidade)
+    _el(resp, "numeroProtocolo", f"PROT{sol.pk:06d}")
+    return ler_resposta_solicitacao(raiz)

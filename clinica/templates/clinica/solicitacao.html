@@ -11,7 +11,7 @@
   {% if sol.resposta %}<p class="sub">{{ sol.resposta|linebreaksbr }}</p>{% endif %}
   {% if sol.autorizacao %}<p class="aviso success">Autorização criada: senha {{ sol.autorizacao.senha|default:"—" }} · {{ sol.autorizacao.sessoes_autorizadas }} sessões{% if sol.autorizacao.validade %} · até {{ sol.autorizacao.validade|date:"d/m/Y" }}{% endif %}.</p>{% endif %}
   <form method="post" class="acoes">{% csrf_token %}
-    {% if sol.convenio.ws_url_solicitacao %}<button class="botao destaque" name="acao" value="webservice">Enviar pelo webservice</button>{% endif %}
+    {% if envio_automatico %}<button class="botao destaque" name="acao" value="webservice">Enviar ao convênio agora</button>{% endif %}
     <button class="botao secundario" name="acao" value="xml">Baixar XML (para enviar no portal)</button>
   </form>
 </div>

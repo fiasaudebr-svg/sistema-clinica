@@ -156,6 +156,9 @@ CLINICA = {
 }
 
 # Regras do agendamento online
+# Ambiente de teste publicado (Render): libera a operadora simulada do "Convênio Teste"
+AMBIENTE_TESTE = os.environ.get("AMBIENTE_TESTE", "") == "1"
+
 AGENDAMENTO = {
     "antecedencia_minima_horas": 2,   # paciente não marca para daqui a menos de 2h
     "dias_a_frente": 30,              # quantos dias aparecem para o paciente escolher

@@ -1,0 +1,21 @@
+{% extends "clinica/base.html" %}
+{% block titulo %}Agendar - {{ CLINICA.nome }}{% endblock %}
+{% block conteudo %}
+<section class="heroi">
+  <span class="selo">Agendamento online · sem ligação</span>
+  <h1>Agende seu atendimento em poucos cliques</h1>
+  <p class="sub">Comece escolhendo a unidade mais perto de você.</p>
+  {% include "clinica/_passos_agendar.html" %}
+</section>
+<h2>1. Escolha a unidade</h2>
+<div class="cartoes cartoes-unidade">
+  {% for u in unidades %}
+  <a class="cartao unidade-cartao" href="?unidade={{ u.id }}">
+    <span class="unidade-pino" aria-hidden="true">📍</span>
+    <strong>{{ u.nome }}</strong>
+    {% if u.endereco %}<span class="sub">{{ u.endereco }}</span>{% endif %}
+    {% if u.especialidades %}<span class="unidade-esp">{{ u.especialidades|join:" · " }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

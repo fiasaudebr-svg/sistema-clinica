@@ -349,6 +349,9 @@ def situacao_autorizacao(agendamento):
         agendamento.paciente, agendamento.convenio, agendamento.profissional.especialidade, dia,
     )
     if aut is None:
+        sol = agendamento.solicitacoes.order_by("-criada_em").first()
+        if sol:
+            return None, [f"guia {situacao_solicitacao(sol)}"]
         return None, ["sem autorização válida"]
     return aut, aut.alertas(dia)
 
@@ -778,6 +781,99 @@ def aplicar_resposta_solicitacao(sol, resposta):
         )
     sol.save()
     return sol
+
+
+def envio_automatico_disponivel(convenio):
+    """A operadora recebe a solicitação sozinha? (webservice TISS ou operadora simulada no teste)"""
+    if convenio is None:
+        return False
+    return bool(convenio.ws_url_solicitacao) or (convenio.autorizacao_simulada and settings.AMBIENTE_TESTE)
+
+
+def enviar_solicitacao(sol, enviar=None):
+    """Monta o XML, envia para a operadora e grava a resposta (autorizada já vira Autorização)."""
+    from .integracoes import tiss
+    preparar_solicitacao(sol)
+    if sol.convenio.autorizacao_simulada and settings.AMBIENTE_TESTE and not sol.convenio.ws_url_solicitacao:
+        resposta = tiss.resposta_simulada(sol)
+    else:
+        resposta = tiss.enviar_solicitacao_webservice(sol, enviar=enviar)
+    if resposta.get("status") not in dict(SolicitacaoAutorizacao.STATUS):
+        resposta["status"] = SolicitacaoAutorizacao.ENVIADA
+    return aplicar_resposta_solicitacao(sol, resposta)
+
+
+def _quantidade_padrao(especialidade):
+    nome = (especialidade.nome if especialidade else "").lower()
+    return 10 if any(p in nome for p in ("fisio", "pilates", "rpg", "fono", "psico", "acupun")) else 1
+
+
+def solicitar_autorizacao_automatica(agendamento, documento=None, enviar=None):
+    """
+    Depois do agendamento pelo convênio com a guia/pedido anexado:
+    - se já existe autorização válida, o atendimento usa ela (nada a pedir);
+    - senão abre a solicitação ao convênio e, se a operadora tem webservice
+      (ou é a operadora simulada do teste), já envia e grava a resposta.
+    Devolve a Autorizacao existente, a SolicitacaoAutorizacao criada, ou None.
+    Nunca derruba o agendamento: erro de envio fica registrado na solicitação.
+    """
+    from .models import Procedimento
+    convenio = agendamento.convenio
+    if convenio is None:
+        return None
+    prof = agendamento.profissional
+    dia = timezone.localtime(agendamento.inicio).date()
+    existente = autorizacao_para(agendamento.paciente, convenio, prof.especialidade, dia)
+    if existente:
+        return existente
+    aberta = agendamento.solicitacoes.exclude(status=SolicitacaoAutorizacao.NEGADA).first()
+    if aberta:
+        return aberta
+    procedimento = agendamento.procedimento or Procedimento.objects.filter(especialidade=prof.especialidade).first()
+    if procedimento is None:
+        log.warning("Sem procedimento cadastrado para %s: solicitação automática não aberta.", prof.especialidade)
+        return None
+
+    lido = {}
+    if documento is not None:
+        from .integracoes import ia
+        if ia.ativa():
+            try:
+                lido = ia.ler_documento(documento) or {}
+            except Exception as erro:  # noqa: BLE001 - IA fora do ar não impede o pedido
+                log.warning("IA não leu a guia %s: %s", documento.pk, erro)
+    quantidade = lido.get("quantidade_sessoes")
+    if not isinstance(quantidade, int) or quantidade < 1:
+        quantidade = _quantidade_padrao(prof.especialidade)
+    sol = SolicitacaoAutorizacao.objects.create(
+        paciente=agendamento.paciente, convenio=convenio, profissional=prof, procedimento=procedimento,
+        quantidade=quantidade, agendamento=agendamento, documento=documento,
+        indicacao_clinica=(lido.get("procedimento_solicitado")
+                           or f"{prof.especialidade}: conforme guia/pedido médico anexado pelo paciente.")[:500],
+        cid=(lido.get("cid") or "")[:10],
+        medico_solicitante=" - ".join(x for x in [lido.get("medico_solicitante"), lido.get("crm")] if x)[:120],
+    )
+    if envio_automatico_disponivel(convenio):
+        try:
+            enviar_solicitacao(sol, enviar=enviar)
+        except Exception as erro:  # noqa: BLE001 - fica para a rotina tentar de novo / recepção ver
+            log.warning("Envio automático da solicitação %s falhou: %s", sol.pk, erro)
+            sol.resposta = f"Envio automático falhou: {erro}"[:2000]
+            sol.save(update_fields=["resposta"])
+    return sol
+
+
+def situacao_solicitacao(sol):
+    """Texto curto para a agenda e para o paciente."""
+    if sol.status == SolicitacaoAutorizacao.AUTORIZADA:
+        return "autorizada"
+    if sol.status == SolicitacaoAutorizacao.NEGADA:
+        return "negada pelo convênio"
+    if sol.status in (SolicitacaoAutorizacao.ENVIADA, SolicitacaoAutorizacao.EM_ANALISE):
+        return "em análise no convênio"
+    if envio_automatico_disponivel(sol.convenio):
+        return "aguardando envio automático"
+    return "aguardando envio pelo portal do convênio"
 
 
 # ---------------------------------------------------------------------------

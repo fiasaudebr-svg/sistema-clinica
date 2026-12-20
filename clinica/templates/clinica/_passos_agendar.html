@@ -1,0 +1,5 @@
+<ol class="passos passos-agendar" aria-label="Etapas do agendamento">
+  {% for n, nome in passos_nomes %}
+  <li class="{% if n == passo %}atual{% elif n < passo %}feito{% endif %}"{% if n == passo %} aria-current="step"{% endif %}><b>{% if n < passo %}✓{% else %}{{ n }}{% endif %}</b>{{ nome }}</li>
+  {% endfor %}
+</ol>

@@ -19,6 +19,10 @@ def versao_estilo():
     return _versao["valor"]
 
 
+PASSOS_AGENDAR = [(1, "Unidade"), (2, "Especialidade"), (3, "Profissional"), (4, "Dia"), (5, "Horário"),
+                  (6, "Seus dados")]
+
+
 def clinica(request):
     grupos = set()
     if request.user.is_authenticated:
@@ -26,4 +30,5 @@ def clinica(request):
             grupos = {"Recepção", "Profissional", "Faturamento"}
         else:
             grupos = set(request.user.groups.values_list("name", flat=True))
-    return {"CLINICA": settings.CLINICA, "meus_grupos": grupos, "ESTILO_VERSAO": versao_estilo()}
+    return {"CLINICA": settings.CLINICA, "meus_grupos": grupos, "ESTILO_VERSAO": versao_estilo(),
+            "passos_nomes": PASSOS_AGENDAR}
