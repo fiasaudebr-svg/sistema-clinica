@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from functools import wraps
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -23,7 +24,7 @@ from .forms import (
 )
 from .integracoes import asaas, ia, tiss, whatsapp
 from .models import (
-    Agendamento, Autorizacao, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico, Especialidade,
+    Agendamento, Autorizacao, Cobranca, Convenio, ConversaWhatsApp, DocumentoPaciente, EnvioAutomatico, Especialidade,
     Evolucao, Guia, HorarioAtendimento, ListaEspera, Lote, ModeloEvolucao, Paciente, PesquisaSatisfacao,
     Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade,
 )
@@ -1516,3 +1517,59 @@ def buscar(request):
             p.convenio.nome if p.convenio else "Particular"] if x),
         "url": reverse("ficha_paciente", args=[p.pk]),
     } for p in pacientes]})
+
+
+# ===========================================================================
+# SIMULADOR DA CONVERSA NO WHATSAPP (teste sem conta da Meta)
+# ===========================================================================
+def _simulador_liberado(request):
+    return settings.AMBIENTE_TESTE or settings.DEBUG or (request.user.is_authenticated and request.user.is_staff)
+
+
+def simulador_whatsapp(request):
+    """
+    Imita o WhatsApp do paciente: cada mensagem passa pela mesma conversa (clinica/conversa.py)
+    que vai atender no WhatsApp de verdade. Só no ambiente de teste ou para a equipe.
+    """
+    import random
+    from . import conversa
+    from .forms import validar_arquivo
+    if not _simulador_liberado(request):
+        raise Http404
+    sim = request.session.get("simulador")
+    if not sim or request.POST.get("acao") == "nova":
+        if sim:
+            ConversaWhatsApp.objects.filter(telefone=sim["telefone"], simulada=True).delete()
+        # Número fictício para o teste: 55 61 9000 + 5 dígitos
+        sim = {"telefone": f"55619000{random.randint(0, 99999):05d}", "historico": []}
+
+    if request.method == "POST" and request.POST.get("acao") != "nova":
+        entrada, mostrar = None, None
+        if request.FILES.get("arquivo"):
+            arquivo = request.FILES["arquivo"]
+            try:
+                validar_arquivo(arquivo)
+                entrada = {"tipo": "arquivo", "valor": "", "arquivo": arquivo}
+                mostrar = f"📎 {arquivo.name}"
+            except forms.ValidationError as erro:
+                messages.error(request, " ".join(erro.messages))
+        elif request.POST.get("opcao"):
+            entrada = {"tipo": "botao", "valor": request.POST["opcao"]}
+            mostrar = request.POST.get("titulo") or request.POST["opcao"]
+        elif request.POST.get("texto", "").strip():
+            entrada = {"tipo": "texto", "valor": request.POST["texto"].strip()[:500]}
+            mostrar = entrada["valor"]
+        if entrada:
+            sim["historico"].append({"de": "paciente", "msg": {"tipo": "texto", "texto": mostrar}})
+            for resposta in conversa.processar(sim["telefone"], entrada, simulada=True):
+                sim["historico"].append({"de": "clinica", "msg": resposta})
+            sim["historico"] = sim["historico"][-80:]
+        request.session["simulador"] = sim
+        return redirect(reverse("simulador_whatsapp") + "#fim")
+
+    request.session["simulador"] = sim
+    conv = ConversaWhatsApp.objects.filter(telefone=sim["telefone"]).first()
+    return render(request, "clinica/simulador_whatsapp.html", {
+        "historico": sim["historico"], "telefone": sim["telefone"],
+        "etapa": conv.etapa if conv else "inicio", "pede_arquivo": bool(conv and conv.etapa.startswith("doc_")),
+    })

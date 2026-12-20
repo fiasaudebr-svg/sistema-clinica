@@ -11,7 +11,7 @@ from django.utils import timezone
 from . import servicos
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Convenio, Especialidade, Evolucao, Guia, ListaEspera, Paciente,
-    Procedimento, Profissional, SolicitacaoAutorizacao,
+    ConversaWhatsApp, Procedimento, Profissional, SolicitacaoAutorizacao,
 )
 import tempfile
 
@@ -1806,3 +1806,169 @@ class AtendimentoOnlineTest(TestCase):
         r = self.client.get(reverse("agendar") + f"?unidade={online.id}&especialidade={erika.especialidade_id}")
         self.assertContains(r, "Erika Diniz")
         self.assertTrue(servicos.dias_com_horario(erika, unidade=online))
+
+
+@override_settings(AMBIENTE_TESTE=True)
+class ConversaWhatsAppTest(TestCase):
+    """Agendamento pela conversa do WhatsApp, com as agendas reais e a operadora simulada."""
+    TEL = "5561900012345"
+
+    def setUp(self):
+        import os
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": "senha-de-teste-123"}):
+            call_command("ambiente_teste", stdout=io.StringIO())
+
+    def _diz(self, valor, tipo="texto", arquivo=None):
+        from . import conversa
+        entrada = {"tipo": tipo, "valor": valor}
+        if arquivo:
+            entrada = {"tipo": "arquivo", "valor": "", "arquivo": arquivo}
+        self.ultimas = conversa.processar(self.TEL, entrada, simulada=True)
+        return self.ultimas
+
+    def _opcao(self, comeca=None, titulo=None):
+        for _pagina in range(5):
+            opcoes = [o for m in self.ultimas for o in m.get("opcoes", [])]
+            for o in opcoes:
+                if (comeca and o["id"].startswith(comeca)) or (
+                        titulo and titulo in (o["titulo"] + o.get("descricao", ""))):
+                    return o["id"]
+            if not any(o["id"] == "mais" for o in opcoes):
+                break
+            self._diz("mais", "botao")  # próxima página da lista
+        self.fail(f"Opção {comeca or titulo} não está em {opcoes}")
+
+    def _ate_horario(self, unidade, especialidade, profissional, periodo=""):
+        self._diz("Oi")
+        self.assertIn("Como podemos ajudar", self.ultimas[-1]["texto"])
+        self._diz("c:marcar", "botao")
+        self._diz(self._opcao(titulo=unidade), "botao")
+        self._diz(self._opcao(titulo=especialidade), "botao")
+        self._diz(f"p:{periodo}", "botao")
+        self._diz(self._opcao(titulo=profissional), "botao")
+        self._diz(self._opcao("d:"), "botao")
+        self._diz(self._opcao("h:"), "botao")
+
+    def _foto(self, nome="foto.jpg"):
+        return SimpleUploadedFile(nome, b"\xff\xd8\xff foto", content_type="image/jpeg")
+
+    def test_particular_do_oi_ate_a_consulta_marcada(self):
+        self._ate_horario("Big Center", "Fisioterapia Uroginec", "Bruna Luana Nogueira da Silva", "manha")
+        self.assertIn("LGPD", self.ultimas[-1]["texto"])
+        self._diz("c:aceito", "botao")
+        self._diz("123")  # CPF inválido
+        self.assertIn("CPF inválido", self.ultimas[0]["texto"])
+        self._diz("529.982.247-25")
+        self._diz("Maria")  # só um nome
+        self._diz("Maria Teste da Silva")
+        self._diz("31/02/1990")  # data que não existe
+        self._diz("25/03/1990")
+        self._diz("1")  # Particular, pelo número da opção
+        self.assertIn("documento com foto", self.ultimas[-1]["texto"])
+        self._diz("aqui")  # texto quando era para mandar foto
+        self.assertIn("clipe", self.ultimas[0]["texto"])
+        self._diz("", arquivo=self._foto())
+        self.assertIn("Confira", self.ultimas[-1]["texto"])
+        self.assertIn("Particular", self.ultimas[-1]["texto"])
+        self._diz("c:confirmar", "botao")
+        self.assertIn("Consulta marcada", self.ultimas[0]["texto"])
+        ag = Agendamento.objects.get(paciente__cpf="52998224725")
+        self.assertEqual(ag.origem, "whatsapp")
+        self.assertEqual(ag.paciente.telefone, "61900012345")
+        self.assertEqual(servicos.periodo_de(ag.inicio), "manha")
+        self.assertTrue(ag.paciente.documentos.filter(tipo="identidade").exists())
+        self.assertIsNotNone(ag.paciente.consentimento_lgpd_em)
+
+    def test_convenio_com_guia_autorizada_na_hora(self):
+        convenio = Convenio.objects.get(nome="Convênio Teste")
+        self._ate_horario("Vicente Pires", "Saúde do Idoso", "Rachel Soares")
+        self._diz("c:aceito", "botao")
+        self._diz("11144477735")
+        self._diz("João Teste Pereira")
+        self._diz("10/10/1948")
+        self._diz(f"v:{convenio.id}", "botao")
+        self._diz("ABC0001")
+        self._diz("", arquivo=self._foto("rg.jpg"))
+        self._diz("", arquivo=self._foto("carteirinha.jpg"))
+        self.assertIn("guia ou pedido", self.ultimas[-1]["texto"])
+        self._diz("", arquivo=self._foto("guia.pdf"))
+        self._diz("c:confirmar", "botao")
+        textos = " ".join(m.get("texto", "") for m in self.ultimas)
+        self.assertIn("Consulta marcada", textos)
+        self.assertIn("convênio autorizou", textos)
+        ag = Agendamento.objects.get(paciente__cpf="11144477735")
+        self.assertEqual(ag.convenio, convenio)
+        self.assertEqual(ag.paciente.numero_carteirinha, "ABC0001")
+        self.assertEqual(ag.paciente.documentos.count(), 3)
+
+    def test_cadastro_existente_confere_nascimento_e_voltar(self):
+        Paciente.objects.create(nome="Já Cadastrada", cpf="39053344705", data_nascimento=date(1970, 5, 5),
+                                telefone="61911112222")
+        self._ate_horario("Big Center", "Fisioterapia Uroginec", "Bruna Luana Nogueira da Silva")
+        self._diz("voltar")  # volta para os horários
+        self.assertEqual(self.ultimas[-1]["botao"], "Horários")
+        self._diz("1")
+        self._diz("c:aceito", "botao")
+        self._diz("39053344705")
+        self.assertIn("Encontramos um cadastro", self.ultimas[-1]["texto"])
+        self._diz("01/01/1971")
+        self.assertIn("não confere", self.ultimas[0]["texto"])
+        self._diz("02/02/1972")
+        self.assertIn("recepção", self.ultimas[-1]["texto"])
+        conv = ConversaWhatsApp.objects.get(telefone=self.TEL)
+        self.assertEqual(conv.etapa, "atendente")
+        self.assertIsNotNone(conv.pediu_atendente_em)
+        self.assertEqual(self._diz("alô?"), [])  # robô quieto enquanto a recepção atende
+        self._diz("menu")
+        self.assertIn("Como podemos ajudar", self.ultimas[-1]["texto"])
+
+    def test_lista_com_mais_de_dez_opcoes_tem_ver_mais(self):
+        self._diz("Oi")
+        self._diz("c:marcar", "botao")
+        self._diz(self._opcao(titulo="Big Center"), "botao")
+        self.assertEqual(len(self.ultimas[-1]["opcoes"]), 10)
+        self.assertEqual(self.ultimas[-1]["opcoes"][-1]["id"], "mais")
+        self._diz("mais", "botao")
+        self.assertNotIn("mais", [o["id"] for o in self.ultimas[-1]["opcoes"]])
+        for o in self.ultimas[-1]["opcoes"]:
+            self.assertLessEqual(len(o["titulo"]), 24)
+            self.assertLessEqual(len(o["descricao"]), 72)
+
+    def test_mensagem_do_webhook_vai_para_a_conversa(self):
+        from django.conf import settings
+        from . import automacoes
+        self.enterContext(self.settings(WHATSAPP={**settings.WHATSAPP, "token": "x", "phone_number_id": "1"}))
+        enviadas = []
+        r = automacoes.tratar_mensagem_recebida({"telefone": self.TEL, "tipo": "texto", "valor": "Olá"},
+                                                responder=lambda tel, msg: enviadas.append(msg))
+        self.assertEqual(r, "conversa")
+        self.assertEqual(enviadas[-1]["tipo"], "botoes")
+        r = automacoes.tratar_mensagem_recebida({"telefone": self.TEL, "tipo": "botao", "valor": "c:marcar"},
+                                                responder=lambda tel, msg: enviadas.append(msg))
+        self.assertEqual(enviadas[-1]["tipo"], "lista")
+
+    def test_formato_do_whatsapp_para_lista_e_botoes(self):
+        from .integracoes import whatsapp
+        with mock.patch.object(whatsapp, "_post") as post:
+            whatsapp.enviar_resposta(self.TEL, {"tipo": "lista", "texto": "Qual?", "botao": "Ver", "opcoes": [
+                {"id": "a", "titulo": "A", "descricao": "x"}]})
+            corpo = post.call_args[0][0]
+        self.assertEqual(corpo["interactive"]["type"], "list")
+        self.assertEqual(corpo["interactive"]["action"]["sections"][0]["rows"][0]["id"], "a")
+        payload = {"entry": [{"changes": [{"value": {"messages": [
+            {"from": self.TEL, "type": "image", "image": {"id": "MID", "mime_type": "image/jpeg"}}]}}]}]}
+        self.assertEqual(whatsapp.extrair_mensagens(payload)[0]["tipo"], "arquivo")
+
+    @override_settings(AMBIENTE_TESTE=True)
+    def test_simulador(self):
+        url = reverse("simulador_whatsapp")
+        r = self.client.get(url)
+        self.assertContains(r, "Simulador do WhatsApp")
+        self.client.post(url, {"texto": "Oi"})
+        r = self.client.post(url, {"opcao": "c:marcar", "titulo": "Marcar consulta"}, follow=True)
+        self.assertContains(r, "Em qual unidade")
+        self.assertContains(r, "Marcar consulta")
+
+    @override_settings(AMBIENTE_TESTE=False, DEBUG=False)
+    def test_simulador_fechado_fora_do_teste(self):
+        self.assertEqual(self.client.get(reverse("simulador_whatsapp")).status_code, 404)

@@ -335,7 +335,7 @@ class Agendamento(models.Model):
         (FALTOU, "Faltou"),
         (CANCELADO, "Cancelado"),
     ]
-    ORIGEM = [("online", "Agendamento online"), ("recepcao", "Recepção"),
+    ORIGEM = [("online", "Agendamento online"), ("whatsapp", "Conversa no WhatsApp"), ("recepcao", "Recepção"),
               ("importado", "Trazido do sistema anterior")]
 
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="agendamentos")
@@ -810,3 +810,22 @@ class EnvioAutomatico(models.Model):
 
     def __str__(self):
         return f"{self.tipo} → {self.destino} ({self.status})"
+
+
+class ConversaWhatsApp(models.Model):
+    """Em que ponto está a conversa de agendamento de cada número de WhatsApp."""
+    telefone = models.CharField(max_length=20, unique=True)
+    etapa = models.CharField(max_length=30, default="inicio")
+    dados = models.JSONField(default=dict, blank=True)
+    paciente = models.ForeignKey(Paciente, on_delete=models.SET_NULL, null=True, blank=True)
+    pediu_atendente_em = models.DateTimeField("pediu atendente em", null=True, blank=True)
+    simulada = models.BooleanField(default=False, help_text="Conversa feita no simulador (teste).")
+    atualizada_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-atualizada_em"]
+        verbose_name = "conversa no WhatsApp"
+        verbose_name_plural = "conversas no WhatsApp"
+
+    def __str__(self):
+        return f"{self.telefone} ({self.etapa})"

@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico,
-    Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, Paciente,
+    ConversaWhatsApp, Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, Paciente,
     PesquisaSatisfacao, Procedimento, Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade, ValorConvenio,
 )
 
@@ -271,3 +271,13 @@ class EnvioAutomaticoAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ConversaWhatsApp)
+class ConversaWhatsAppAdmin(admin.ModelAdmin):
+    """Conversas de agendamento no WhatsApp: em que etapa cada número parou e quem pediu atendente."""
+    list_display = ["telefone", "paciente", "etapa", "pediu_atendente_em", "atualizada_em", "simulada"]
+    list_filter = ["etapa", "simulada", ("pediu_atendente_em", admin.EmptyFieldListFilter)]
+    search_fields = ["telefone", "paciente__nome", "paciente__cpf"]
+    readonly_fields = ["atualizada_em"]
+    autocomplete_fields = ["paciente"]

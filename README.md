@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (106 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (114 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -207,6 +207,16 @@ dias, horários, intervalo e quantos pacientes cabem em cada horário. Exemplos:
 | Águas Claras · Big Center | Fisioterapia | Fisioterapia Ortopédica BC (até 18 pacientes por horário) |
 | Águas Claras · Big Center | Clínica Médica e Gastroenterologia | Guilherme Garcia Galeti (login `guilherme`) |
 | Vicente Pires | Saúde do Idoso | Saúde do Idoso - Dra. Rachel Soares (login `rachel.soares`) |
+
+**Agendamento pelo WhatsApp.** A mesma marcação, por conversa: unidade → especialidade →
+período → profissional → dia → horário → autorização LGPD → CPF → nome e nascimento (cadastro
+existente: confere a data de nascimento) → convênio e carteirinha → fotos do documento, da
+carteirinha e da guia → confirmação. A guia enviada vai para a autorização automática.
+"menu" recomeça, "voltar" desfaz a última escolha, "atendente" chama a recepção.
+Teste sem conta da Meta no **simulador**: `/simulador-whatsapp/` (no ambiente de teste, ou no
+menu da equipe). Para ligar no WhatsApp de verdade, cadastre no Render `WHATSAPP_TOKEN`,
+`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` e `WHATSAPP_APP_SECRET` e aponte o webhook da
+Meta para `/webhooks/whatsapp/`.
 
 **Importar a planilha de agendas** (também no sistema definitivo):
 

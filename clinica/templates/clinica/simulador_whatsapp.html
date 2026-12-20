@@ -1,0 +1,57 @@
+{% extends "clinica/base.html" %}
+{% load whatsapp_tags %}
+{% block titulo %}Simulador do WhatsApp - {{ CLINICA.nome }}{% endblock %}
+{% block conteudo %}
+<h1>Simulador do WhatsApp</h1>
+<p class="sub">Teste a conversa de agendamento como se fosse o paciente. É a mesma conversa que vai responder no
+WhatsApp da clínica quando a conta da Meta for ligada. Número fictício deste teste: <b>+{{ telefone }}</b>.
+Use só dados fictícios.</p>
+
+<div class="wa-celular">
+  <header class="wa-topo">
+    <span class="avatar">V</span>
+    <div><strong>{{ CLINICA.nome }}</strong><small>conta comercial · simulação</small></div>
+    <form method="post">{% csrf_token %}<button class="wa-nova" name="acao" value="nova" title="Começar uma conversa nova">Nova conversa</button></form>
+  </header>
+
+  <div class="wa-mensagens" aria-live="polite">
+    {% if not historico %}<p class="wa-dica">Mande um "Oi" para começar 👇</p>{% endif %}
+    {% for item in historico %}
+      {% with m=item.msg %}
+      <div class="wa-balao {% if item.de == 'paciente' %}wa-meu{% else %}wa-clinica{% endif %}"{% if forloop.last %} id="fim"{% endif %}>
+        {{ m.texto|formato_whatsapp }}
+        {% if m.tipo == "botoes" %}
+          <div class="wa-botoes">
+          {% for o in m.opcoes %}
+            {% if forloop.parentloop.last %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="titulo" value="{{ o.titulo }}">
+              <button name="opcao" value="{{ o.id }}">{{ o.titulo }}</button></form>
+            {% else %}<span class="wa-opcao-velha">{{ o.titulo }}</span>{% endif %}
+          {% endfor %}
+          </div>
+        {% elif m.tipo == "lista" %}
+          {% if forloop.last %}
+          <details class="wa-lista" open>
+            <summary>☰ {{ m.botao }}</summary>
+            {% for o in m.opcoes %}
+            <form method="post">{% csrf_token %}<input type="hidden" name="titulo" value="{{ o.titulo }}">
+              <button name="opcao" value="{{ o.id }}"><span>{{ o.titulo }}</span>{% if o.descricao %}<small>{{ o.descricao }}</small>{% endif %}</button></form>
+            {% endfor %}
+          </details>
+          {% else %}<div class="wa-opcao-velha">☰ {{ m.botao }}</div>{% endif %}
+        {% endif %}
+      </div>
+      {% endwith %}
+    {% endfor %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="wa-digitar">{% csrf_token %}
+    <label class="wa-anexo{% if pede_arquivo %} destaque{% endif %}" title="Enviar foto ou PDF">📎
+      <input type="file" name="arquivo" accept="image/*,application/pdf" onchange="this.form.submit()"></label>
+    <input type="text" name="texto" placeholder="{% if pede_arquivo %}Toque no 📎 para enviar a foto{% else %}Mensagem{% endif %}" autocomplete="off" autofocus>
+    <button class="wa-enviar" aria-label="Enviar">➤</button>
+  </form>
+</div>
+<p class="sub wa-rodape">Dicas: escreva <b>menu</b> para recomeçar, <b>voltar</b> para a etapa anterior ou
+<b>atendente</b> para pedir a recepção. Em listas, também dá para responder com o número da opção.</p>
+{% endblock %}

@@ -13,11 +13,12 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 
-from . import servicos
+from . import conversa, servicos
 from .integracoes import whatsapp
 from .models import (
     Agendamento, Autorizacao, Cobranca, DocumentoPaciente, EnvioAutomatico, ListaEspera, Paciente,
@@ -136,6 +137,12 @@ def tratar_mensagem_recebida(msg, responder=None):
         paciente=pacientes_do_telefone(telefone).first(), status=EnvioAutomatico.RECEBIDO, detalhe=valor[:1000],
     )
 
+    # Conversa de agendamento (clinica/conversa.py): botões dela começam com "c:", "u:", "e:"...
+    em_conversa = conversa.conversa_ativa(telefone) or (
+        msg["tipo"] == "botao" and valor[:2] in ("c:", "u:", "e:", "p:", "r:", "d:", "h:", "v:"))
+    if em_conversa and texto not in PALAVRAS_SAIR:
+        return _conversar(telefone, msg, responder)
+
     agendamento = None
     acao = None
     if msg["tipo"] == "botao" and ":" in valor:
@@ -167,7 +174,8 @@ def tratar_mensagem_recebida(msg, responder=None):
         )
 
     if agendamento is None:
-        return "sem_acao"
+        # Nada a confirmar ou remarcar: começa (ou segue) a conversa de agendamento
+        return _conversar(telefone, msg, responder)
     local = timezone.localtime(agendamento.inicio)
     if acao == "CONFIRMAR" and agendamento.status == Agendamento.AGENDADO:
         servicos.mudar_status(agendamento, "confirmar")
@@ -180,6 +188,28 @@ def tratar_mensagem_recebida(msg, responder=None):
                    + _url(f"/agendar/{agendamento.profissional_id}/"), responder)
         return "remarcar"
     return "sem_acao"
+
+
+def _conversar(telefone, msg, responder=None):
+    """Passa a mensagem para a conversa de agendamento e envia as respostas pelo WhatsApp."""
+    entrada = {"tipo": msg["tipo"] if msg["tipo"] in ("texto", "botao", "arquivo") else "texto",
+               "valor": msg.get("valor", "")}
+    if msg["tipo"] == "arquivo":
+        try:
+            conteudo, _mime = whatsapp.baixar_midia(msg["valor"])
+        except whatsapp.WhatsAppErro as erro:
+            log.warning("%s", erro)
+            _responder(telefone, "Não conseguimos abrir o arquivo. Tente mandar a foto de novo.", responder)
+            return "conversa"
+        entrada["arquivo"] = ContentFile(conteudo, name=msg.get("nome") or "whatsapp.jpg")
+    for resposta in conversa.processar(telefone, entrada):
+        if not whatsapp.conta_configurada():
+            continue
+        try:
+            (responder or whatsapp.enviar_resposta)(telefone, resposta)
+        except whatsapp.WhatsAppErro as erro:
+            log.warning("Falha ao responder %s: %s", telefone, erro)
+    return "conversa"
 
 
 # ---------------------------------------------------------------------------

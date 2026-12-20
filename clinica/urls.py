@@ -16,6 +16,7 @@ urlpatterns = [
 
     # Webhooks (WhatsApp e Asaas chamam estes endereços)
     path("webhooks/whatsapp/", views.webhook_whatsapp, name="webhook_whatsapp"),
+    path("simulador-whatsapp/", views.simulador_whatsapp, name="simulador_whatsapp"),
     path("webhooks/asaas/", views.webhook_asaas, name="webhook_asaas"),
 
     # Recepção

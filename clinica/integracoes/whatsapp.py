@@ -92,6 +92,38 @@ def enviar_texto(telefone, texto):
     })
 
 
+def enviar_resposta(telefone, mensagem):
+    """Envia uma mensagem da conversa (clinica/conversa.py): texto, botões ou lista."""
+    para = telefone_internacional(telefone)
+    if mensagem["tipo"] == "texto":
+        return enviar_texto(telefone, mensagem["texto"])
+    if mensagem["tipo"] == "botoes":
+        interativo = {"type": "button", "body": {"text": mensagem["texto"][:1024]}, "action": {"buttons": [
+            {"type": "reply", "reply": {"id": o["id"], "title": o["titulo"][:20]}} for o in mensagem["opcoes"][:3]]}}
+    else:
+        interativo = {"type": "list", "body": {"text": mensagem["texto"][:1024]}, "action": {
+            "button": mensagem.get("botao", "Ver opções")[:20],
+            "sections": [{"title": "Opções", "rows": [
+                {"id": o["id"], "title": o["titulo"][:24], **({"description": o["descricao"][:72]}
+                                                               if o.get("descricao") else {})}
+                for o in mensagem["opcoes"][:10]]}]}}
+    return _post({"messaging_product": "whatsapp", "to": para, "type": "interactive", "interactive": interativo})
+
+
+def baixar_midia(media_id):
+    """Baixa a foto/PDF que o paciente mandou. Devolve (conteúdo, tipo)."""
+    w = _cfg()
+    cabecalho = {"Authorization": f"Bearer {w['token']}"}
+    try:
+        req = urllib.request.Request(f"https://graph.facebook.com/{w['versao_api']}/{media_id}", headers=cabecalho)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            info = json.loads(resp.read() or b"{}")
+        with urllib.request.urlopen(urllib.request.Request(info["url"], headers=cabecalho), timeout=60) as resp:
+            return resp.read(), info.get("mime_type", "")
+    except (urllib.error.URLError, KeyError, ValueError) as erro:
+        raise WhatsAppErro(f"Não consegui baixar a mídia {media_id}: {erro}") from erro
+
+
 def assinatura_valida(corpo, cabecalho):
     """Confere o X-Hub-Signature-256 que a Meta manda em cada webhook."""
     segredo = _cfg()["app_secret"]
@@ -104,7 +136,8 @@ def assinatura_valida(corpo, cabecalho):
 def extrair_mensagens(payload):
     """
     Transforma o JSON do webhook em uma lista simples:
-    [{"telefone": "5561...", "tipo": "botao"|"texto"|"outro", "valor": "..."}]
+    [{"telefone": "5561...", "tipo": "botao"|"texto"|"arquivo"|"outro", "valor": "..."}]
+    No tipo "arquivo" (foto ou PDF), valor = id da mídia na Meta, e vêm também "mime" e "nome".
     """
     saida = []
     for entrada in payload.get("entry", []):
@@ -119,6 +152,12 @@ def extrair_mensagens(payload):
                     inter = msg.get("interactive", {})
                     resp = inter.get("button_reply") or inter.get("list_reply") or {}
                     saida.append({"telefone": tel, "tipo": "botao", "valor": resp.get("id", "")})
+                elif tipo in ("image", "document"):
+                    midia = msg.get(tipo, {})
+                    mime = midia.get("mime_type", "")
+                    nome = midia.get("filename") or ("whatsapp.pdf" if "pdf" in mime else "whatsapp.jpg")
+                    saida.append({"telefone": tel, "tipo": "arquivo", "valor": midia.get("id", ""),
+                                  "mime": mime, "nome": nome})
                 elif tipo == "text":
                     saida.append({"telefone": tel, "tipo": "texto", "valor": msg.get("text", {}).get("body", "")})
                 else:
