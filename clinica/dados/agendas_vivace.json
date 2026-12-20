@@ -1,0 +1,3530 @@
+[
+ {
+  "nome_original": "ADRIANA MARIANO REGO",
+  "nome": "Adriana Mariano Rego",
+  "especialidade": "Nutrição",
+  "especialidade_original": "NUTRICIONISTA",
+  "conselho": "CRN",
+  "cbo": "223710",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 20,
+   "Vicente Pires": 10
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "19:20",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "14:00",
+    "fim": "18:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "14:00",
+    "fim": "18:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "AVALIAÇÃO DE FISIOTERAPIA BC",
+  "nome": "Avaliação de Fisioterapia BC",
+  "especialidade": "Avaliação de Fisioterapia",
+  "especialidade_original": "CONSULTA INICIAL/ REAVALIAÇÃO",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "50",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 82
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:25",
+    "fim": "18:35",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "14:25",
+    "fim": "18:35",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "14:25",
+    "fim": "18:35",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "14:25",
+    "fim": "18:35",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "14:25",
+    "fim": "18:35",
+    "duracao_minutos": 50,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "AVALIAÇÃO FISIOTERAPIA AL",
+  "nome": "Avaliação Fisioterapia AL",
+  "especialidade": "Avaliação de Fisioterapia",
+  "especialidade_original": "CONSULTA INICIAL/ REAVALIAÇÃO",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "60",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 51
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "07:50",
+    "fim": "12:50",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "14:30",
+    "fim": "19:30",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "07:50",
+    "fim": "12:50",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "14:30",
+    "fim": "19:30",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "07:50",
+    "fim": "12:50",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "14:30",
+    "fim": "19:30",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "07:50",
+    "fim": "12:50",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "14:30",
+    "fim": "19:30",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 4,
+    "inicio": "07:50",
+    "fim": "12:50",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 4,
+    "inicio": "14:30",
+    "fim": "19:30",
+    "duracao_minutos": 60,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "AVALIAÇÃO VIP INTERNA PARA TRANSFERENCIA",
+  "nome": "Avaliação VIP Interna Para Transferencia",
+  "especialidade": "Avaliação de Fisioterapia",
+  "especialidade_original": "AVALIAÇÃO FISIO ESPECIAL",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "4",
+  "registros_por_unidade": {
+   "Vicente Pires": 17
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "08:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 4
+   }
+  ],
+  "extras": {
+   "Quinta-feira": [
+    "07:00"
+   ]
+  }
+ },
+ {
+  "nome_original": "AVALIAÇÃO/FISIOTERAPIA ESPECIAL VP",
+  "nome": "Avaliação/Fisioterapia Especial VP",
+  "especialidade": "Avaliação de Fisioterapia",
+  "especialidade_original": "CONSULTA INICIAL/ REAVALIAÇÃO",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "60",
+  "pacientes_por_horario_planilha": "4",
+  "registros_por_unidade": {
+   "Vicente Pires": 97
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "07:00",
+    "fim": "12:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "11:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "07:00",
+    "fim": "12:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "07:00",
+    "fim": "11:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "07:00",
+    "fim": "12:00",
+    "duracao_minutos": 60,
+    "vagas": 4
+   }
+  ],
+  "extras": {
+   "Sexta-feira": [
+    "15:20"
+   ]
+  }
+ },
+ {
+  "nome_original": "BARBARA LIRA CUNHA",
+  "nome": "Barbara Lira Cunha",
+  "especialidade": "Fisioterapia Especial",
+  "especialidade_original": "FISIOTERAPIA ESPECIAL",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "8",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 236
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "07:30",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:30",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "13:30",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "07:30",
+    "fim": "11:00",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "14:30",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "14:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "07:30",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 8
+   }
+  ],
+  "extras": {
+   "Quarta-feira": [
+    "14:00"
+   ],
+   "Quinta-feira": [
+    "13:30"
+   ]
+  }
+ },
+ {
+  "nome_original": "BRUNA LUANA NOGUEIRA DA SILVA-URO",
+  "nome": "Bruna Luana Nogueira da Silva - URO",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLOGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "50",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 46
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "12:50",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "12:00",
+    "fim": "12:50",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "13:00",
+    "fim": "20:00",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:00",
+    "fim": "12:50",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "08:20",
+    "fim": "12:30",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "13:20",
+    "fim": "15:00",
+    "duracao_minutos": 50,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "BRUNA LUANA NOGUEIRA-GAMETERAPIA",
+  "nome": "Bruna Luana Nogueira - Gameterapia",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLÓGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "50",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 29
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:30",
+    "fim": "13:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "13:30",
+    "fim": "20:10",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:30",
+    "fim": "13:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "08:50",
+    "fim": "14:40",
+    "duracao_minutos": 50,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "DANIELA CRISTINA MARTINS",
+  "nome": "Daniela Cristina Martins",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "6",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 90
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "10:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "15:00",
+    "fim": "19:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "09:30",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "09:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "09:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "09:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "09:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "DANIELLE RORIZ",
+  "nome": "Danielle Roriz",
+  "especialidade": "Terapia Ocupacional",
+  "especialidade_original": "TERAPEUTA OCUPACIONAL",
+  "conselho": "CREFITO",
+  "cbo": "223905",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 54
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ELENA ANA PILATTI RAUPP",
+  "nome": "Elena Ana Pilatti Raupp",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 77
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 10,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ELIANA CRISTINA TEIXEIRA",
+  "nome": "Eliana Cristina Teixeira",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLOGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 20
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "13:20",
+    "fim": "17:20",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "15:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "13:20",
+    "fim": "17:20",
+    "duracao_minutos": 40,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ELISA DE JESUS DO NASCIMENTO",
+  "nome": "Elisa de Jesus do Nascimento",
+  "especialidade": "Terapia Ocupacional",
+  "especialidade_original": "TERAPEUTA OCUPACIONAL",
+  "conselho": "CREFITO",
+  "cbo": "223905",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "3",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 37
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 3
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ENTREVISTA INICIAL - VIVACE KIDS",
+  "nome": "Entrevista Inicial - Vivace Kids",
+  "especialidade": "Entrevista Inicial (Vivace Kids)",
+  "especialidade_original": "ENTREVISTA PAIS- VIVACE KIDS",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 2
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ERICA DE LIMA PORTELA RIBEIRO",
+  "nome": "Erica de Lima Portela Ribeiro",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Vicente Pires": 3
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "17:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ERIKA DINIZ",
+  "nome": "Erika Diniz",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "60",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Procedimentos": 14
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 0,
+    "inicio": "16:00",
+    "fim": "21:00",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 2,
+    "inicio": "16:00",
+    "fim": "21:00",
+    "duracao_minutos": 60,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 4,
+    "inicio": "16:00",
+    "fim": "21:00",
+    "duracao_minutos": 60,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "FISIOTERAPIA ORTOPEDICA AL",
+  "nome": "Fisioterapia Ortopedica AL",
+  "especialidade": "Fisioterapia",
+  "especialidade_original": "FISIOTERAPIA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "13",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 773
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "07:10",
+    "fim": "11:50",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "14:10",
+    "fim": "19:30",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "07:10",
+    "fim": "11:50",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "14:10",
+    "fim": "19:30",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "07:10",
+    "fim": "11:50",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "14:10",
+    "fim": "19:30",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "07:10",
+    "fim": "11:50",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "14:10",
+    "fim": "19:30",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 4,
+    "inicio": "07:10",
+    "fim": "11:50",
+    "duracao_minutos": 40,
+    "vagas": 13
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 4,
+    "inicio": "14:10",
+    "fim": "19:30",
+    "duracao_minutos": 40,
+    "vagas": 13
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "FISIOTERAPIA ORTOPÉDICA BC",
+  "nome": "Fisioterapia Ortopédica BC",
+  "especialidade": "Fisioterapia",
+  "especialidade_original": "SESSÃO",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "18",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 1264
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "07:00",
+    "fim": "07:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "19:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "07:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "19:20",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "07:00",
+    "fim": "07:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "14:00",
+    "fim": "19:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:00",
+    "fim": "07:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "14:00",
+    "fim": "19:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "07:00",
+    "fim": "07:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "14:00",
+    "fim": "18:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 18
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "FISIOTERAPIA VIP",
+  "nome": "Fisioterapia VIP",
+  "especialidade": "Fisioterapia",
+  "especialidade_original": "FISIOTERAPIA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "60",
+  "pacientes_por_horario_planilha": "16",
+  "registros_por_unidade": {
+   "Vicente Pires": 371
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "13:20",
+    "fim": "19:00",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "13:20",
+    "fim": "19:00",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "13:20",
+    "fim": "19:00",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "13:20",
+    "fim": "19:00",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 16
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "13:20",
+    "fim": "18:20",
+    "duracao_minutos": 60,
+    "vagas": 16
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "FRANCIELE SILVA NOGUEIRA",
+  "nome": "Franciele Silva Nogueira",
+  "especialidade": "Pilates",
+  "especialidade_original": "PILATES",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "12",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 167
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "07:00",
+    "fim": "12:20",
+    "duracao_minutos": 40,
+    "vagas": 12
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "07:00",
+    "fim": "12:20",
+    "duracao_minutos": 40,
+    "vagas": 12
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "07:00",
+    "fim": "12:20",
+    "duracao_minutos": 40,
+    "vagas": 12
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "GEORGE BRANDAO",
+  "nome": "George Brandao",
+  "especialidade": "Ortopedia",
+  "especialidade_original": "ORTOPEDISTA",
+  "conselho": "CRM",
+  "cbo": "225270",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 10,
+   "Vicente Pires": 2
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "17:10",
+    "duracao_minutos": 10,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "14:30",
+    "fim": "17:10",
+    "duracao_minutos": 10,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "GILMARA SHEILA ARRUDA OKAWACHI",
+  "nome": "Gilmara Sheila Arruda Okawachi",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 69,
+   "Procedimentos": 10
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "17:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 0,
+    "inicio": "18:00",
+    "fim": "21:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "13:30",
+    "fim": "20:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:30",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "14:30",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "13:30",
+    "fim": "15:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "16:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {
+   "Terça-feira": [
+    "13:00"
+   ]
+  }
+ },
+ {
+  "nome_original": "GUILHERME GARCIA GALETI",
+  "nome": "Guilherme Garcia Galeti",
+  "especialidade": "Clínica Médica e Gastroenterologia",
+  "especialidade_original": "CLINICO/GASTROENTEROLOGISTA",
+  "conselho": "CRM",
+  "cbo": "225165",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 22
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "17:40",
+    "fim": "19:40",
+    "duracao_minutos": 10,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "18:00",
+    "fim": "19:40",
+    "duracao_minutos": 10,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "GUSTAVO ROSA DINIZ",
+  "nome": "Gustavo Rosa Diniz",
+  "especialidade": "Ortopedia",
+  "especialidade_original": "ORTOPEDISTA",
+  "conselho": "CRM",
+  "cbo": "225270",
+  "intervalo_planilha": "15",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 49,
+   "Vicente Pires": 16
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "07:30",
+    "fim": "11:15",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "12:00",
+    "fim": "14:15",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "13:30",
+    "fim": "17:15",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "07:30",
+    "fim": "11:15",
+    "duracao_minutos": 15,
+    "vagas": 1
+   }
+  ],
+  "extras": {
+   "Segunda-feira": [
+    "11:15",
+    "11:30",
+    "11:35",
+    "11:45"
+   ],
+   "Quarta-feira": [
+    "11:30"
+   ]
+  }
+ },
+ {
+  "nome_original": "HELLEN CHISTINA BARBOSA REIS",
+  "nome": "Hellen Chistina Barbosa Reis",
+  "especialidade": "Pilates",
+  "especialidade_original": "PILATES",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "8",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 65
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "15:00",
+    "fim": "19:00",
+    "duracao_minutos": 40,
+    "vagas": 8
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "15:00",
+    "fim": "19:00",
+    "duracao_minutos": 40,
+    "vagas": 8
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "IZAIRA FERREIRA DA ROCHA",
+  "nome": "Izaira Ferreira da Rocha",
+  "especialidade": "Fonoaudiologia",
+  "especialidade_original": "FONOAUDIOLOGIA",
+  "conselho": "CRFa",
+  "cbo": "223810",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 131
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "19:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "JANARA BARROS CARDOSO",
+  "nome": "Janara Barros Cardoso",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "10 / 30",
+  "pacientes_por_horario_planilha": "3",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 22,
+   "Águas Claras · Big Center": 20
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "15:00",
+    "fim": "19:00",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "15:00",
+    "fim": "19:00",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 3
+   }
+  ],
+  "extras": {
+   "Sexta-feira": [
+    "07:30"
+   ]
+  }
+ },
+ {
+  "nome_original": "JHENNIFER MARIA GABRIEL SANTOS",
+  "nome": "Jhennifer Maria Gabriel Santos",
+  "especialidade": "Fisioterapia",
+  "especialidade_original": "FISIOTERAPEUTA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 56
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "07:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "07:30",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "JOAO PAULO DE SOUSA",
+  "nome": "Joao Paulo de Sousa",
+  "especialidade": "RPG",
+  "especialidade_original": "RPG",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 92
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "08:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "11:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "KALENA SANTOS",
+  "nome": "Kalena Santos",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "4",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 30,
+   "Procedimentos": 21
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "18:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "19:20",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "09:20",
+    "fim": "12:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "14:20",
+    "fim": "19:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 3,
+    "inicio": "13:20",
+    "fim": "21:20",
+    "duracao_minutos": 40,
+    "vagas": 4
+   }
+  ],
+  "extras": {
+   "Quarta-feira": [
+    "12:00",
+    "12:40",
+    "13:40"
+   ]
+  }
+ },
+ {
+  "nome_original": "KINESIO",
+  "nome": "Kinesio",
+  "especialidade": "Fisioterapia",
+  "especialidade_original": "FISIOTERAPEUTA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 2
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "20:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "07:00",
+    "fim": "20:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "LIVIA KATRICIA SOARES GOMES",
+  "nome": "Livia Katricia Soares Gomes",
+  "especialidade": "Nutrição",
+  "especialidade_original": "NUTRICIONISTA",
+  "conselho": "CRN",
+  "cbo": "223710",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "7",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 85
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "13:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 7
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 7
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 7
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "LUANA LEMOS DE REZENDE CHADUD",
+  "nome": "Luana Lemos de Rezende Chadud",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 24
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "19:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "13:20",
+    "fim": "18:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "LUCIANE CRISTINA",
+  "nome": "Luciane Cristina",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 37
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "07:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MALUANNE DE VASCONCELOS CIRILO",
+  "nome": "Maluanne de Vasconcelos Cirilo",
+  "especialidade": "Psicopedagogia",
+  "especialidade_original": "PSICOPEDAGOGA",
+  "conselho": "a preencher",
+  "cbo": "239425",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "6",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 199
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "13:30",
+    "fim": "15:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "16:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "13:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "14:00",
+    "fim": "15:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "15:30",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 6
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MARCELO FILIPPIN",
+  "nome": "Marcelo Filippin",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "4",
+  "registros_por_unidade": {
+   "Vicente Pires": 150
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "18:10",
+    "duracao_minutos": 10,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "18:10",
+    "duracao_minutos": 10,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "14:00",
+    "fim": "17:30",
+    "duracao_minutos": 10,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "14:00",
+    "fim": "18:10",
+    "duracao_minutos": 10,
+    "vagas": 4
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "14:00",
+    "fim": "18:10",
+    "duracao_minutos": 10,
+    "vagas": 4
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MARIA EDUARDA PESSÔA DIAS",
+  "nome": "Maria Eduarda Pessôa Dias",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 53
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "14:00",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MARIA MARCIA SOARES DE ARAUJO WIDMER",
+  "nome": "Maria Marcia Soares de Araujo Widmer",
+  "especialidade": "Ginecologia e Obstetrícia",
+  "especialidade_original": "GINECOLOGIA E OBSTETRICIA",
+  "conselho": "CRM",
+  "cbo": "225250",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 4
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "14:30",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MARIANA MONTEIRO CARVALHO BRIERE",
+  "nome": "Mariana Monteiro Carvalho Briere",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "3",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 63,
+   "Águas Claras · Albany": 21
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 10,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "19:10",
+    "duracao_minutos": 10,
+    "vagas": 3
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 10,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "14:00",
+    "fim": "19:10",
+    "duracao_minutos": 10,
+    "vagas": 3
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MEL DANIELLI VIEIRA DA SILVA",
+  "nome": "Mel Danielli Vieira da Silva",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "9",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 258
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "09:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "13:00",
+    "fim": "19:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "07:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "09:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "09:30",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "MYLENA FERREIRA LUCAS",
+  "nome": "Mylena Ferreira Lucas",
+  "especialidade": "Fisioterapia",
+  "especialidade_original": "FISIOTERAPEUTA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 94
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "13:30",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "13:30",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "13:30",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "13:30",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 4,
+    "inicio": "13:30",
+    "fim": "19:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "NAYARA QUEIROZ DE PAULA LOPES",
+  "nome": "Nayara Queiroz de Paula Lopes",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLOGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 4
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "NILZA LADEIRA",
+  "nome": "Nilza Ladeira",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Procedimentos": 2
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 0,
+    "inicio": "07:00",
+    "fim": "20:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "PAULO RICARDO CORREA MIRANDA",
+  "nome": "Paulo Ricardo Correa Miranda",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Vicente Pires": 23
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "12:10",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "07:00",
+    "fim": "12:10",
+    "duracao_minutos": 10,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "PILATES VIP - EMILY",
+  "nome": "Pilates VIP - Emily",
+  "especialidade": "Pilates",
+  "especialidade_original": "",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "60",
+  "pacientes_por_horario_planilha": "10",
+  "registros_por_unidade": {
+   "Vicente Pires": 208
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "13:20",
+    "fim": "18:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "07:20",
+    "fim": "11:40",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "13:20",
+    "fim": "18:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "07:20",
+    "fim": "11:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "13:20",
+    "fim": "18:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "07:20",
+    "fim": "11:40",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "13:20",
+    "fim": "18:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "13:20",
+    "fim": "18:20",
+    "duracao_minutos": 60,
+    "vagas": 10
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "POLIANA DE SOUZA CARVALHO",
+  "nome": "Poliana de Souza Carvalho",
+  "especialidade": "RPG",
+  "especialidade_original": "RPG",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 71,
+   "Vicente Pires": 38
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "07:30",
+    "fim": "13:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 3
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "07:30",
+    "fim": "13:30",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 3
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "PRISCILA ROBERTA HORTZ PORTUGAL",
+  "nome": "Priscila Roberta Hortz Portugal",
+  "especialidade": "Nutrição",
+  "especialidade_original": "NUTRICIONISTA",
+  "conselho": "CRN",
+  "cbo": "223710",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 2
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "13:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RACHEL ALMEIDA SOARES",
+  "nome": "Rachel Almeida Soares",
+  "especialidade": "Clínica Médica",
+  "especialidade_original": "CLÍNICA MÉDICA",
+  "conselho": "CRM",
+  "cbo": "225125",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 4,
+   "Vicente Pires": 1
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "16:10",
+    "fim": "17:00",
+    "duracao_minutos": 10,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "14:30",
+    "fim": "15:00",
+    "duracao_minutos": 10,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "16:30",
+    "fim": "17:00",
+    "duracao_minutos": 10,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RAFAELA RIBEIRO LUCAS",
+  "nome": "Rafaela Ribeiro Lucas",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 22,
+   "Procedimentos": 13,
+   "Águas Claras · Albany": 12
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "11:20",
+    "duracao_minutos": 40,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 0,
+    "inicio": "13:20",
+    "fim": "18:00",
+    "duracao_minutos": 40,
+    "vagas": 2
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "18:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "13:20",
+    "fim": "18:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RAQUEL SOUZA SANTOS",
+  "nome": "Raquel Souza Santos",
+  "especialidade": "Musicoterapia",
+  "especialidade_original": "MUSICOTERAPIA",
+  "conselho": "a preencher",
+  "cbo": "226305",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "6",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 52
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 6
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RENAN PARDO CATIARI",
+  "nome": "Renan Pardo Catiari",
+  "especialidade": "Pilates",
+  "especialidade_original": "PILATES",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "12",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 85
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "09:00",
+    "fim": "11:40",
+    "duracao_minutos": 40,
+    "vagas": 12
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "09:00",
+    "fim": "11:40",
+    "duracao_minutos": 40,
+    "vagas": 12
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RENATA GUERRA MARQUES",
+  "nome": "Renata Guerra Marques",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Procedimentos": 23,
+   "Águas Claras · Albany": 8
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 0,
+    "inicio": "19:00",
+    "fim": "21:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 1,
+    "inicio": "18:20",
+    "fim": "21:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 2,
+    "inicio": "19:00",
+    "fim": "21:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 3,
+    "inicio": "19:00",
+    "fim": "21:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RENATA MENDES ABREU SILVA",
+  "nome": "Renata Mendes Abreu Silva",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLÓGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Vicente Pires": 8
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "11:30",
+    "duracao_minutos": 30,
+    "vagas": 2
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "13:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "ROBERTO GERASSI",
+  "nome": "Roberto Gerassi",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 47,
+   "Procedimentos": 5,
+   "Vicente Pires": 5
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "13:00",
+    "fim": "17:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "11:20",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 1,
+    "inicio": "20:30",
+    "fim": "23:10",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "13:20",
+    "fim": "20:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "13:00",
+    "fim": "19:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 3,
+    "inicio": "20:00",
+    "fim": "20:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 4,
+    "inicio": "13:20",
+    "fim": "18:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "RUBEM MARTINS DE VASCONCELOS",
+  "nome": "Rubem Martins de Vasconcelos",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "15",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Vicente Pires": 28,
+   "Águas Claras · Big Center": 24
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "16:00",
+    "fim": "19:15",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "11:45",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "15:30",
+    "fim": "19:15",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "11:45",
+    "duracao_minutos": 15,
+    "vagas": 1
+   },
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "11:45",
+    "duracao_minutos": 15,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "SABRINNA GARCIA",
+  "nome": "Sabrinna Garcia",
+  "especialidade": "Acupuntura",
+  "especialidade_original": "ACUPUNTURA",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "10",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 162
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "11:40",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "07:30",
+    "fim": "11:40",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 2,
+    "inicio": "08:00",
+    "fim": "11:40",
+    "duracao_minutos": 10,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "07:30",
+    "fim": "11:40",
+    "duracao_minutos": 10,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "SAÚDE DO IDOSO - DRA RACHEL SOARES",
+  "nome": "Saúde do Idoso - Dra. Rachel Soares",
+  "especialidade": "Saúde do Idoso",
+  "especialidade_original": "CLÍNICA MÉDICA",
+  "conselho": "CRM",
+  "cbo": "225125",
+  "intervalo_planilha": "30 / 60",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Vicente Pires": 7,
+   "Águas Claras · Albany": 3
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "16:00",
+    "duracao_minutos": 30,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 2,
+    "inicio": "13:30",
+    "fim": "18:00",
+    "duracao_minutos": 60,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "SORAIA GONÇALVES PSICOLOGIA",
+  "nome": "Soraia Gonçalves Psicologia",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "40 / 80",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Procedimentos": 27,
+   "Águas Claras · Albany": 10
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 0,
+    "inicio": "07:20",
+    "fim": "12:40",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 1,
+    "inicio": "07:20",
+    "fim": "18:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Procedimentos",
+    "dia_semana": 2,
+    "inicio": "07:20",
+    "fim": "18:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "13:20",
+    "duracao_minutos": 80,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "TALITA A. GAMETERAPIA-BIOFEEDBACK ELETROMIOGRAFICO",
+  "nome": "Talita A. Gameterapia - Biofeedback Eletromiografico",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLOGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "100",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 7
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "07:00",
+    "fim": "14:30",
+    "duracao_minutos": 100,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "07:50",
+    "fim": "14:30",
+    "duracao_minutos": 100,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "TALITA ARAUJO PINTO",
+  "nome": "Talita Araujo Pinto",
+  "especialidade": "Fisioterapia Uroginecológica",
+  "especialidade_original": "FISIOTERAPIA UROGINECOLOGICA",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "50",
+  "pacientes_por_horario_planilha": "2",
+  "registros_por_unidade": {
+   "Águas Claras · Albany": 8
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 1,
+    "inicio": "07:20",
+    "fim": "12:40",
+    "duracao_minutos": 50,
+    "vagas": 2
+   },
+   {
+    "unidade": "Águas Claras · Albany",
+    "dia_semana": 3,
+    "inicio": "07:20",
+    "fim": "12:20",
+    "duracao_minutos": 50,
+    "vagas": 2
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "TALITHA CARVALHO SOUSA",
+  "nome": "Talitha Carvalho Sousa",
+  "especialidade": "Psicologia Infantil (Vivace Kids)",
+  "especialidade_original": "PSICOLOGIA - VIVACE KIDS",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "4",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 29
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 4
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "THAIANY REBECA CURVINA DO AMARAL",
+  "nome": "Thaiany Rebeca Curvina do Amaral",
+  "especialidade": "Fonoaudiologia",
+  "especialidade_original": "FONOAUDIOLOGIA",
+  "conselho": "CRFa",
+  "cbo": "223810",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "3",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 35
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "13:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 3
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "08:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 3
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "THAIS MAYARA DIAS DA SILVA",
+  "nome": "Thais Mayara Dias da Silva",
+  "especialidade": "Psicologia",
+  "especialidade_original": "PSICOLOGIA",
+  "conselho": "CRP",
+  "cbo": "251510",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "5",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 106
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "13:30",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "14:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 5
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "THAIS VIANA",
+  "nome": "Thais Viana",
+  "especialidade": "Psicomotricidade",
+  "especialidade_original": "PSICOMOTRICIDADE-FISIO",
+  "conselho": "CREFITO",
+  "cbo": "223605",
+  "intervalo_planilha": "30",
+  "pacientes_por_horario_planilha": "9",
+  "registros_por_unidade": {
+   "Águas Claras · Albany · Vivace Kids": 235
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "08:00",
+    "fim": "12:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 0,
+    "inicio": "13:00",
+    "fim": "15:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 1,
+    "inicio": "13:00",
+    "fim": "18:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 2,
+    "inicio": "15:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 3,
+    "inicio": "13:30",
+    "fim": "16:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "08:00",
+    "fim": "12:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 4,
+    "inicio": "13:00",
+    "fim": "17:30",
+    "duracao_minutos": 30,
+    "vagas": 9
+   },
+   {
+    "unidade": "Águas Claras · Albany · Vivace Kids",
+    "dia_semana": 5,
+    "inicio": "08:00",
+    "fim": "11:00",
+    "duracao_minutos": 30,
+    "vagas": 9
+   }
+  ],
+  "extras": {}
+ },
+ {
+  "nome_original": "THAIS VITORINO DE SOUZA",
+  "nome": "Thais Vitorino de Souza",
+  "especialidade": "Pilates",
+  "especialidade_original": "PILATES",
+  "conselho": "a preencher",
+  "cbo": "",
+  "intervalo_planilha": "40",
+  "pacientes_por_horario_planilha": "10",
+  "registros_por_unidade": {
+   "Águas Claras · Big Center": 174
+  },
+  "agendamento_online": true,
+  "motivo_fora_do_online": "",
+  "horarios": [
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "09:00",
+    "fim": "11:40",
+    "duracao_minutos": 40,
+    "vagas": 10
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 1,
+    "inicio": "14:40",
+    "fim": "19:20",
+    "duracao_minutos": 40,
+    "vagas": 10
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "09:00",
+    "fim": "11:40",
+    "duracao_minutos": 40,
+    "vagas": 10
+   },
+   {
+    "unidade": "Águas Claras · Big Center",
+    "dia_semana": 3,
+    "inicio": "14:40",
+    "fim": "19:20",
+    "duracao_minutos": 40,
+    "vagas": 10
+   }
+  ],
+  "extras": {
+   "Quinta-feira": [
+    "14:00"
+   ]
+  }
+ },
+ {
+  "nome_original": "THAÍS JULIANA PEREIRA MENDONÇA",
+  "nome": "Thaís Juliana Pereira Mendonça",
+  "especialidade": "Fonoaudiologia",
+  "especialidade_original": "FONOAUDIOLOGIA",
+  "conselho": "CRFa",
+  "cbo": "223810",
+  "intervalo_planilha": "A confirmar",
+  "pacientes_por_horario_planilha": "1",
+  "registros_por_unidade": {
+   "Vicente Pires": 2
+  },
+  "agendamento_online": false,
+  "motivo_fora_do_online": "intervalo a confirmar",
+  "horarios": [
+   {
+    "unidade": "Vicente Pires",
+    "dia_semana": 1,
+    "inicio": "14:00",
+    "fim": "18:30",
+    "duracao_minutos": 30,
+    "vagas": 1
+   }
+  ],
+  "extras": {}
+ }
+]

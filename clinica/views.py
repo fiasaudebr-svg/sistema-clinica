@@ -349,10 +349,10 @@ def marcar_consulta(request):
     dia = _ler_data(fonte.get("data"), timezone.localdate())
     livres = []
     if profissional:
-        for ini, fim in servicos.horarios_livres(profissional, dia, sem_antecedencia=True):
+        for ini, fim, vagas in servicos.horarios_com_vagas(profissional, dia, sem_antecedencia=True):
             u = servicos.unidade_do_horario(profissional, ini)
             livres.append({"valor": timezone.localtime(ini).strftime("%H:%M"), "inicio": ini,
-                            "unidade": u.nome if u else ""})
+                            "unidade": u.nome if u else "", "vagas": vagas})
 
     if request.method == "POST":
         form = MarcarConsultaForm(request.POST, request.FILES)
@@ -638,11 +638,9 @@ def evolucao_retroativa(request):
         if not (limite <= inicio <= agora):
             messages.error(request, f"A evolução retroativa vale para atendimentos dos últimos {dias} dias.")
             return redirect(f"{reverse('evolucao_retroativa')}?cpf={cpf}")
-        existente = Agendamento.objects.filter(profissional=prof, inicio=inicio).exclude(
+        # Atendimentos em grupo têm vários pacientes no mesmo horário: procura o deste paciente.
+        existente = Agendamento.objects.filter(profissional=prof, inicio=inicio, paciente=paciente).exclude(
             status=Agendamento.CANCELADO).first()
-        if existente and existente.paciente_id != paciente.id:
-            messages.error(request, "Já existe outro paciente nesse horário na sua agenda.")
-            return redirect(f"{reverse('evolucao_retroativa')}?cpf={cpf}")
         ag = existente or Agendamento.objects.create(
             paciente=paciente, profissional=prof, convenio=paciente.convenio,
             inicio=inicio, fim=inicio + timedelta(minutes=30), status=Agendamento.CHEGOU,

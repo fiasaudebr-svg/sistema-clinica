@@ -113,6 +113,10 @@ class Profissional(models.Model):
                   "A senha NÃO é guardada: é pedida a cada assinatura.",
     )
     ativo = models.BooleanField(default=True)
+    observacoes = models.TextField(
+        "observações", blank=True,
+        help_text="Notas internas (ex.: o que veio da planilha de agendas do sistema anterior).",
+    )
 
     class Meta:
         ordering = ["nome"]
@@ -193,6 +197,10 @@ class HorarioAtendimento(models.Model):
     inicio = models.TimeField("início")
     fim = models.TimeField()
     duracao_minutos = models.PositiveIntegerField("duração de cada consulta (min)", default=30)
+    vagas = models.PositiveIntegerField(
+        "pacientes por horário", default=1,
+        help_text="Quantos pacientes podem ser atendidos ao mesmo tempo (ex.: fisioterapia em grupo).",
+    )
 
     class Meta:
         ordering = ["profissional", "dia_semana", "inicio"]
@@ -358,12 +366,13 @@ class Agendamento(models.Model):
     class Meta:
         ordering = ["inicio"]
         constraints = [
-            # Impede dois pacientes no mesmo horário do mesmo profissional
-            # (agendamentos cancelados não contam).
+            # O mesmo paciente não pode ser marcado duas vezes no mesmo horário do mesmo
+            # profissional (agendamentos cancelados não contam). Quantos pacientes cabem no
+            # horário é conferido no agendamento, pelas vagas do horário de atendimento.
             models.UniqueConstraint(
-                fields=["profissional", "inicio"],
+                fields=["profissional", "inicio", "paciente"],
                 condition=~Q(status="cancelado"),
-                name="um_paciente_por_horario",
+                name="paciente_uma_vez_por_horario",
             ),
         ]
 

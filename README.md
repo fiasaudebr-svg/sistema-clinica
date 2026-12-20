@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (99 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (102 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -198,13 +198,27 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ## Testar pela internet (endereço fixo, atualiza sozinho)
 
 O arquivo `render.yaml` publica o sistema no [Render](https://render.com) já com o
-**ambiente de teste** (segunda a sexta, 8h–12h e 14h–18h):
+**ambiente de teste**, com as **66 agendas reais da clínica** (planilha `AGENDAS.xlsx`,
+convertida em `clinica/dados/agendas_vivace.json`): profissionais, especialidades, unidades,
+dias, horários, intervalo e quantos pacientes cabem em cada horário. Exemplos:
 
-| Unidade | Especialidade | Profissional |
+| Unidade | Especialidade | Agenda |
 |---|---|---|
-| Águas Claras · Big Center | Fisioterapia | Dra. Brunna |
-| Águas Claras · Albany | Endoscopia | Dr. Guilherme |
-| Vicente Pires | Geriatria | Dra. Rachel Soares |
+| Águas Claras · Big Center | Fisioterapia | Fisioterapia Ortopédica BC (até 18 pacientes por horário) |
+| Águas Claras · Big Center | Clínica Médica e Gastroenterologia | Guilherme Garcia Galeti (login `guilherme`) |
+| Vicente Pires | Saúde do Idoso | Saúde do Idoso - Dra. Rachel Soares (login `rachel.soares`) |
+
+**Importar a planilha de agendas** (também no sistema definitivo):
+
+    python manage.py importar_agendas AGENDAS.xlsx            # mostra o que vai ser feito
+    python manage.py importar_agendas AGENDAS.xlsx --aplicar  # cadastra
+
+- Cada faixa de horário vai para a unidade onde a agenda realmente atendeu naquele dia
+  (aba "Realizado por unidade").
+- Agendas com intervalo "A confirmar" e a avaliação interna ficam fora do agendamento online.
+- "Procedimentos" vira uma unidade desativada: a recepção marca, o paciente não vê.
+- Nº do conselho fica "a preencher"; o que a planilha diz e não tem campo próprio vai em
+  **Observações** do profissional. Rodar de novo atualiza, não duplica.
 
 O paciente marca em 6 etapas: unidade → especialidade → profissional → dia no calendário →
 horário → dados (documento com foto obrigatório; carteirinha obrigatória no convênio).
@@ -213,7 +227,7 @@ horário → dados (documento com foto obrigatório; carteirinha obrigatória no
 2. **New → Blueprint**, escolha o repositório deste sistema e clique em **Apply**.
 3. Em 5–10 minutos aparece o endereço `https://sistema-clinica-xxxx.onrender.com`.
 4. A senha dos usuários fica em **sistema-clinica → Environment → SENHA_TESTE**.
-   Usuários: `admin`, `recepcao`, `faturamento`, `gestao`, `brunna`, `guilherme`, `rachel.soares`.
+   Usuários: `admin`, `recepcao`, `faturamento`, `gestao`, `guilherme`, `rachel.soares`.
 
 Cada atualização enviada ao GitHub é publicada sozinha: não precisa baixar nada.
 Plano gratuito: o site "dorme" após 15 min sem uso (o primeiro acesso leva ~1 min),

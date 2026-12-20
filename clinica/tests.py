@@ -1286,7 +1286,7 @@ class BuscaRapidaTest(Base):
 
 
 class UnidadeAmbienteTesteTest(TestCase):
-    """Unidade Vicente Pires + agenda da Dra. Rachel Soares, do agendamento online à recepção."""
+    """Unidade Vicente Pires + agenda Saúde do Idoso da Dra. Rachel Soares, do agendamento online à recepção."""
 
     def setUp(self):
         import os
@@ -1298,16 +1298,17 @@ class UnidadeAmbienteTesteTest(TestCase):
 
     def test_fluxo_paciente_ate_recepcao(self):
         from .models import Unidade
-        rachel = Profissional.objects.get(nome="Dra. Rachel Soares")
+        rachel = Profissional.objects.get(usuario__username="rachel.soares")
+        self.assertEqual(rachel.nome, "Saúde do Idoso - Dra. Rachel Soares")
         vp = Unidade.objects.get(nome="Vicente Pires")
-        self.assertEqual(rachel.horarios.count(), 10)
+        self.assertEqual(rachel.horarios.count(), 2)  # terça em Vicente Pires, quarta no Albany
 
         r = self.client.get(reverse("agendar") + f"?unidade={vp.id}")
-        self.assertContains(r, "Geriatria")
+        self.assertContains(r, "Saúde do Idoso")
         r = self.client.get(reverse("agendar") + f"?unidade={vp.id}&especialidade={rachel.especialidade_id}")
         self.assertContains(r, "Dra. Rachel Soares")
-        r = self.client.get(reverse("agendar_horario", args=[rachel.id]))
-        self.assertContains(r, "Unidade Vicente Pires")
+        r = self.client.get(reverse("agendar_horario", args=[rachel.id]) + f"?unidade={vp.id}")
+        self.assertContains(r, "Vicente Pires")
 
         dias = servicos.dias_com_horario(rachel, unidade=vp)
         inicio = dias[0][1][0][0]
@@ -1487,14 +1488,14 @@ class PedidosRecepcaoProfissionalTest(Base):
 @override_settings(AMBIENTE_TESTE=True)
 class CaminhoDoPacienteTest(TestCase):
     """
-    O caminho completo do paciente no agendamento online, nas 3 agendas de teste:
+    O caminho completo do paciente no agendamento online, em 3 agendas reais da planilha:
     unidade -> especialidade -> profissional -> dia no calendário -> horário -> dados,
     e a guia anexada indo sozinha para autorização do convênio.
     """
     CENARIOS = [
-        ("Águas Claras · Big Center", "Fisioterapia", "Dra. Brunna"),
-        ("Águas Claras · Albany", "Endoscopia", "Dr. Guilherme"),
-        ("Vicente Pires", "Geriatria", "Dra. Rachel Soares"),
+        ("Águas Claras · Big Center", "Fisioterapia", "Fisioterapia Ortopédica BC"),
+        ("Águas Claras · Big Center", "Clínica Médica e Gastroenterologia", "Guilherme Garcia Galeti"),
+        ("Vicente Pires", "Saúde do Idoso", "Saúde do Idoso - Dra. Rachel Soares"),
     ]
     CPFS = ["529.982.247-25", "111.444.777-35", "390.533.447-05"]
 
@@ -1523,9 +1524,8 @@ class CaminhoDoPacienteTest(TestCase):
         r = self.client.get(reverse("agendar") + f"?unidade={unidade.id}")
         self.assertContains(r, "2. Escolha a especialidade")
         self.assertContains(r, f"<strong>{esp_nome}</strong>")
-        for _u, outra, _p in self.CENARIOS:
-            if outra != esp_nome:
-                self.assertNotContains(r, f"<strong>{outra}</strong>")
+        fora = Especialidade.objects.exclude(profissional__horarios__unidade=unidade).first()
+        self.assertNotContains(r, f"<strong>{fora.nome}</strong>")
         # 3. profissional
         r = self.client.get(reverse("agendar") + f"?unidade={unidade.id}&especialidade={esp.id}")
         self.assertContains(r, "3. Escolha o profissional")
@@ -1576,7 +1576,7 @@ class CaminhoDoPacienteTest(TestCase):
                 self.assertContains(r, sol.autorizacao.senha)
 
     def test_autorizacao_existente_e_usada_sem_novo_pedido(self):
-        prof = Profissional.objects.get(nome="Dra. Brunna")
+        prof = Profissional.objects.get(nome="Fisioterapia Ortopédica BC")
         paciente = Paciente.objects.create(nome="Já Autorizada", cpf="52998224725", data_nascimento=date(1960, 1, 1),
                                            telefone="61988887777", convenio=self.convenio, numero_carteirinha="9")
         Autorizacao.objects.create(paciente=paciente, convenio=self.convenio, especialidade=prof.especialidade,
@@ -1590,7 +1590,7 @@ class CaminhoDoPacienteTest(TestCase):
     def test_sem_webservice_fica_para_o_portal_e_aparece_na_agenda(self):
         self.convenio.autorizacao_simulada = False
         self.convenio.save()
-        prof = Profissional.objects.get(nome="Dr. Guilherme")
+        prof = Profissional.objects.get(nome="Guilherme Garcia Galeti")
         paciente = Paciente.objects.create(nome="Portal", cpf="52998224725", data_nascimento=date(1960, 1, 1),
                                            telefone="61988887777", convenio=self.convenio, numero_carteirinha="9")
         inicio = servicos.dias_com_horario(prof)[0][1][0][0]
@@ -1613,7 +1613,7 @@ class CaminhoDoPacienteTest(TestCase):
                 f'<r xmlns="{tiss.NS}"><statusSolicitacao>1</statusSolicitacao><senha>4321</senha>'
                 f'<numeroGuiaOperadora>G1</numeroGuiaOperadora><quantidadeAutorizada>8</quantidadeAutorizada></r>')
 
-        prof = Profissional.objects.get(nome="Dra. Brunna")
+        prof = Profissional.objects.get(nome="Fisioterapia Ortopédica BC")
         paciente = Paciente.objects.create(nome="WS", cpf="52998224725", data_nascimento=date(1960, 1, 1),
                                            telefone="61988887777", convenio=self.convenio, numero_carteirinha="9")
         inicio = servicos.dias_com_horario(prof)[0][1][0][0]
@@ -1628,3 +1628,97 @@ class CaminhoDoPacienteTest(TestCase):
     @override_settings(AMBIENTE_TESTE=False)
     def test_operadora_simulada_nao_vale_em_producao(self):
         self.assertFalse(servicos.envio_automatico_disponivel(self.convenio))
+
+
+class AgendasPlanilhaTest(TestCase):
+    """Importação da planilha de agendas (AGENDAS.xlsx) e horários com várias vagas."""
+
+    def _planilha(self):
+        import openpyxl
+        livro = openpyxl.Workbook()
+        cad = livro.active
+        cad.title = "Agenda revisada"
+        cad.append(["Agendas"])
+        cad.append([None, "Profissional", "Especialidade", "Segunda-feira", "Terça-feira", "Quarta-feira",
+                    "Quinta-feira", "Sexta-feira", "Sábado", "Domingo", "Intervalo estimado (min)",
+                    "Pacientes/horário (est.)"])
+        cad.append([None, "MARIA DA SILVA", "FISIOTERAPIA", "08:00 - 09:00\nExtra: 12:00", "14:00 - 15:00",
+                    None, None, None, None, None, 30, 3])
+        cad.append([None, "JOAO SOUZA", "PSICOLOGIA", "08:00 - 10:00", None, None, None, None, None, None,
+                    "A confirmar", 1])
+        real = livro.create_sheet("Realizado por unidade")
+        real.append([None, "Profissional", "Especialidade", "Unidade", "Registros", "Segunda-feira",
+                     "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo",
+                     "Intervalo estimado (min)", "Pacientes/horário (est.)"])
+        real.append([None, "MARIA DA SILVA", "FISIOTERAPIA", "Big Center", 50, "08:00 - 09:00", None,
+                     None, None, None, None, None, 30, 3])
+        real.append([None, "MARIA DA SILVA", "FISIOTERAPIA", "Vicente Pires", 10, None, "14:00 - 15:00",
+                     None, None, None, None, None, 30, 2])
+        real.append([None, "JOAO SOUZA", "PSICOLOGIA", "Procedimentos", 5, "08:00", None,
+                     None, None, None, None, None, None, 1])
+        caminho = _Path(tempfile.mkdtemp()) / "AGENDAS.xlsx"
+        livro.save(caminho)
+        return caminho
+
+    def test_planilha_vira_agendas(self):
+        from . import agendas_planilha
+        from .models import Unidade
+        plano, avisos = agendas_planilha.plano_da_planilha(self._planilha())
+        maria = next(a for a in plano if a["nome"] == "Maria da Silva")
+        self.assertEqual(maria["especialidade"], "Fisioterapia")
+        self.assertEqual(maria["conselho"], "CREFITO")
+        self.assertEqual(maria["extras"], {"Segunda-feira": ["12:00"]})
+        # segunda no Big Center, terça em Vicente Pires; o fim inclui o último atendimento (09:00 + 30 min)
+        self.assertEqual(maria["horarios"], [
+            {"unidade": "Águas Claras · Big Center", "dia_semana": 0, "inicio": "08:00", "fim": "09:30",
+             "duracao_minutos": 30, "vagas": 3},
+            {"unidade": "Vicente Pires", "dia_semana": 1, "inicio": "14:00", "fim": "15:30",
+             "duracao_minutos": 30, "vagas": 2},
+        ])
+        joao = next(a for a in plano if a["nome"] == "Joao Souza")
+        self.assertFalse(joao["agendamento_online"])  # intervalo "A confirmar"
+
+        resumo = agendas_planilha.aplicar(plano)
+        self.assertEqual(resumo["criadas"], 2)
+        resumo = agendas_planilha.aplicar(plano)  # de novo: atualiza, não duplica
+        self.assertEqual((resumo["criadas"], resumo["atualizadas"]), (0, 2))
+        prof = Profissional.objects.get(nome="Maria da Silva")
+        self.assertEqual(prof.horarios.count(), 2)
+        self.assertEqual(prof.cbo, "223605")
+        self.assertIn("Big Center: 50", prof.observacoes)
+        self.assertIn("Segunda-feira 12:00", prof.observacoes)
+        self.assertFalse(Unidade.objects.get(nome="Procedimentos").ativa)
+
+    def test_varios_pacientes_no_mesmo_horario(self):
+        from .models import HorarioAtendimento
+        esp = Especialidade.objects.create(nome="Fisioterapia")
+        prof = Profissional.objects.create(nome="Grupo", especialidade=esp, conselho="CREFITO",
+                                           numero_conselho="1", uf_conselho="DF")
+        dia = timezone.localdate() + timedelta(days=7)
+        HorarioAtendimento.objects.create(profissional=prof, dia_semana=dia.weekday(), inicio=time(8),
+                                          fim=time(9), duracao_minutos=60, vagas=2)
+        pacientes = [Paciente.objects.create(nome=f"P{i}", cpf=cpf, data_nascimento=date(1980, 1, 1),
+                                             telefone="61999990000")
+                     for i, cpf in enumerate(["52998224725", "11144477735", "39053344705"])]
+        inicio = servicos.horarios_livres(prof, dia)[0][0]
+        servicos.agendar(pacientes[0], prof, inicio)
+        self.assertEqual(servicos.horarios_com_vagas(prof, dia)[0][2], 1)  # ainda cabe 1
+        with self.assertRaises(servicos.HorarioIndisponivel):
+            servicos.agendar(pacientes[0], prof, inicio)  # o mesmo paciente de novo
+        servicos.agendar(pacientes[1], prof, inicio)
+        self.assertEqual(servicos.horarios_livres(prof, dia), [])  # lotou
+        with self.assertRaises(servicos.HorarioIndisponivel):
+            servicos.agendar(pacientes[2], prof, inicio)
+
+    def test_unidade_desativada_fica_fora_do_online(self):
+        from .models import HorarioAtendimento, Unidade
+        esp = Especialidade.objects.create(nome="Psicologia")
+        prof = Profissional.objects.create(nome="Psi", especialidade=esp, conselho="CRP",
+                                           numero_conselho="1", uf_conselho="DF")
+        sala = Unidade.objects.create(nome="Procedimentos", ativa=False)
+        dia = timezone.localdate() + timedelta(days=7)
+        HorarioAtendimento.objects.create(profissional=prof, unidade=sala, dia_semana=dia.weekday(),
+                                          inicio=time(8), fim=time(9))
+        self.assertEqual(len(servicos.horarios_livres(prof, dia)), 2)  # a recepção vê
+        self.assertEqual(servicos.horarios_livres(prof, dia, online=True), [])  # o paciente não
+        self.assertEqual(servicos.dias_com_horario(prof), [])

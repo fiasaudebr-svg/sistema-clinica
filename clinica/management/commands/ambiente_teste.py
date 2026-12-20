@@ -1,30 +1,29 @@
 """
 Prepara o sistema publicado na internet para testes: usuários de cada perfil,
-as unidades e as agendas de teste:
-  Big Center -> Fisioterapia -> Dra. Brunna
-  Albany -> Endoscopia -> Dr. Guilherme
-  Vicente Pires -> Geriatria -> Dra. Rachel Soares
-e o "Convênio Teste" com a operadora simulada (a guia anexada volta autorizada na hora).
+as unidades, as agendas reais da clínica (clinica/dados/agendas_vivace.json,
+convertidas da planilha AGENDAS.xlsx) e o "Convênio Teste" com a operadora simulada (a guia anexada volta autorizada na hora).
 
 Uso:  python manage.py ambiente_teste
 A senha dos usuários vem da variável SENHA_TESTE (o Render gera uma sozinho).
 Pode rodar quantas vezes quiser: não duplica nada e não troca senhas já criadas.
 """
 import os
-from datetime import time
+from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 
-from clinica.models import (
-    Convenio, Especialidade, HorarioAtendimento, Procedimento, Profissional, Unidade, ValorConvenio,
-)
+from clinica import agendas_planilha
+from clinica.models import Convenio, Especialidade, Procedimento, Profissional, Unidade, ValorConvenio
 
 from .configurar_grupos import configurar, criar_modelos_padrao
 
 
+AGENDAS = Path(__file__).resolve().parents[2] / "dados" / "agendas_vivace.json"
+
+
 class Command(BaseCommand):
-    help = "Cria usuários de teste, as unidades e as agendas de teste (Brunna, Guilherme, Rachel)"
+    help = "Cria usuários de teste, as unidades e cadastra as agendas da planilha da clínica"
 
     def handle(self, *args, **opts):
         senha = os.environ.get("SENHA_TESTE", "")
@@ -70,51 +69,40 @@ class Command(BaseCommand):
             convenio.autorizacao_simulada = True
             convenio.save(update_fields=["autorizacao_simulada"])
 
-        # Agendas de teste: unidade -> especialidade -> profissional
-        agendas = [
-            dict(unidade="Águas Claras · Big Center", especialidade="Fisioterapia", nome="Dra. Brunna",
-                 login="brunna", primeiro="Brunna", conselho="CREFITO", cbo="223605", sala="Sala 301",
-                 duracao=40, procedimento=("TESTE-FISIO", "Sessão de fisioterapia (código de teste: troque pelo TUSS)", 120, 60)),
-            dict(unidade="Águas Claras · Albany", especialidade="Endoscopia", nome="Dr. Guilherme",
-                 login="guilherme", primeiro="Guilherme", conselho="CRM", cbo="225165", sala="Sala de exames",
-                 duracao=30, procedimento=("TESTE-EDA", "Endoscopia digestiva alta (código de teste: troque pelo TUSS)", 450, 250)),
-            dict(unidade="Vicente Pires", especialidade="Geriatria", nome="Dra. Rachel Soares",
-                 login="rachel.soares", primeiro="Rachel", conselho="CRM", cbo="225180", sala="Consultório 1",
-                 duracao=30, procedimento=("10101012", "Consulta em consultório", 250, 120)),
-        ]
-        for a in agendas:
-            unidade = Unidade.objects.get(nome=a["unidade"])
-            especialidade, _ = Especialidade.objects.get_or_create(nome=a["especialidade"])
-            login = usuario(a["login"], ["Profissional"], nome=a["primeiro"])
-            prof = Profissional.objects.filter(nome=a["nome"]).first()
-            if prof is None:
-                prof = Profissional.objects.create(
-                    nome=a["nome"], usuario=login, especialidade=especialidade, conselho=a["conselho"],
-                    numero_conselho="a preencher", uf_conselho="DF", cbo=a["cbo"], sala=a["sala"],
-                )
-            elif prof.especialidade_id != especialidade.id and prof.especialidade.nome == "Clínica Médica":
-                # A Dra. Rachel foi criada antes como Clínica Médica; no teste ela é Geriatria
-                prof.especialidade, prof.cbo = especialidade, a["cbo"]
-                prof.save(update_fields=["especialidade", "cbo"])
-            if not prof.horarios.exists():
-                for dia in range(0, 5):  # segunda a sexta
-                    for ini, fim in [(time(8), time(12)), (time(14), time(18))]:
-                        HorarioAtendimento.objects.create(
-                            profissional=prof, unidade=unidade, dia_semana=dia,
-                            inicio=ini, fim=fim, duracao_minutos=a["duracao"],
-                        )
-            codigo, descricao, particular, valor_conv = a["procedimento"]
+        # Agendas reais da clínica (planilha AGENDAS.xlsx já convertida em clinica/dados/agendas_vivace.json).
+        # Os profissionais de teste criados antes viram as agendas reais correspondentes.
+        apelidos = {
+            "GUILHERME GARCIA GALETI": "Dr. Guilherme",
+            "SAÚDE DO IDOSO - DRA RACHEL SOARES": "Dra. Rachel Soares",
+        }
+        plano = agendas_planilha.ler_json(AGENDAS)
+        resumo = agendas_planilha.aplicar(plano, apelidos=apelidos)
+
+        logins = {"guilherme": ("Guilherme", "GUILHERME GARCIA GALETI"),
+                  "rachel.soares": ("Rachel", "SAÚDE DO IDOSO - DRA RACHEL SOARES")}
+        for login, (primeiro, original) in logins.items():
+            prof = Profissional.objects.get(codigo_origem=f"agenda:{agendas_planilha.chave(original)}"[:60])
+            u = usuario(login, ["Profissional"], nome=primeiro)
+            Profissional.objects.filter(usuario=u).exclude(pk=prof.pk).update(usuario=None)
+            if prof.usuario_id != u.id:
+                prof.usuario = u
+                prof.save(update_fields=["usuario"])
+        # A "Dra. Brunna" era só um teste e não está na planilha: sai da agenda (o histórico fica)
+        Profissional.objects.filter(nome="Dra. Brunna").update(ativo=False, agendamento_online=False)
+
+        # Um procedimento de teste por especialidade, para a autorização automática funcionar no teste
+        for esp in Especialidade.objects.filter(profissional__codigo_origem__startswith="agenda:").distinct():
+            if Procedimento.objects.filter(especialidade=esp).exists():
+                continue
+            codigo = f"TESTE-{esp.id:03d}"
             proc, _ = Procedimento.objects.get_or_create(
                 codigo=codigo,
-                defaults=dict(descricao=descricao, especialidade=especialidade, valor_particular=particular),
+                defaults=dict(descricao=f"{esp.nome} (código de teste: troque pelo TUSS)",
+                              especialidade=esp, valor_particular=150),
             )
-            if proc.especialidade_id != especialidade.id:
-                proc.especialidade = especialidade
-                proc.save(update_fields=["especialidade"])
-            ValorConvenio.objects.get_or_create(procedimento=proc, convenio=convenio, defaults={"valor": valor_conv})
+            ValorConvenio.objects.get_or_create(procedimento=proc, convenio=convenio, defaults={"valor": 80})
 
         self.stdout.write(self.style.SUCCESS(
-            "Ambiente de teste pronto: Big Center/Fisioterapia/Dra. Brunna, Albany/Endoscopia/Dr. Guilherme, "
-            "Vicente Pires/Geriatria/Dra. Rachel Soares (seg a sex, 8h-12h e 14h-18h). "
-            "Usuários: admin, recepcao, faturamento, gestao, brunna, guilherme, rachel.soares (senha = SENHA_TESTE)."
+            f"Ambiente de teste pronto: {len(plano)} agendas da planilha ({resumo['horarios']} faixas de horário). "
+            "Usuários: admin, recepcao, faturamento, gestao, guilherme, rachel.soares (senha = SENHA_TESTE)."
         ))

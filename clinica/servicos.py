@@ -51,52 +51,65 @@ def _sobrepoe(inicio_a, fim_a, inicio_b, fim_b):
     return inicio_a < fim_b and inicio_b < fim_a
 
 
-def horarios_livres(profissional, dia, agora=None, unidade=None, sem_antecedencia=False):
+def horarios_com_vagas(profissional, dia, agora=None, unidade=None, sem_antecedencia=False, online=False):
     """
-    Devolve a lista de (início, fim) livres do profissional em um dia,
-    a partir dos horários de atendimento cadastrados, descontando
-    agendamentos existentes, bloqueios e horários muito próximos de agora.
+    Devolve a lista de (início, fim, vagas restantes) do profissional em um dia,
+    a partir dos horários de atendimento cadastrados, descontando agendamentos
+    existentes, bloqueios e horários muito próximos de agora.
+    Um horário com várias vagas (atendimento em grupo) continua livre até lotar.
+    online=True deixa de fora as unidades desativadas (não aparecem para o paciente).
     """
     agora = agora or timezone.now()
     antecedencia = timedelta(hours=0 if sem_antecedencia else settings.AGENDAMENTO["antecedencia_minima_horas"])
     tz = timezone.get_current_timezone()
 
-    candidatos = []
+    candidatos = {}
     turnos = profissional.horarios.filter(dia_semana=dia.weekday())
     if unidade is not None:
         turnos = turnos.filter(unidade=unidade)
+    if online:
+        turnos = turnos.filter(Q(unidade__isnull=True) | Q(unidade__ativa=True))
     for h in turnos:
         atual = timezone.make_aware(datetime.combine(dia, h.inicio), tz)
         fim_periodo = timezone.make_aware(datetime.combine(dia, h.fim), tz)
         passo = timedelta(minutes=h.duracao_minutos)
         while atual + passo <= fim_periodo:
-            candidatos.append((atual, atual + passo))
+            candidatos.setdefault(atual, (atual + passo, max(h.vagas, 1)))
             atual += passo
 
     if not candidatos:
         return []
 
-    inicio_dia = min(c[0] for c in candidatos)
-    fim_dia = max(c[1] for c in candidatos)
+    inicio_dia = min(candidatos)
+    fim_dia = max(f for f, _ in candidatos.values())
 
-    ocupados = list(
+    marcados = list(
         Agendamento.objects.filter(profissional=profissional, inicio__lt=fim_dia, fim__gt=inicio_dia)
         .exclude(status=Agendamento.CANCELADO)
         .values_list("inicio", "fim")
     )
-    ocupados += list(
+    bloqueios = list(
         BloqueioAgenda.objects.filter(profissional=profissional, inicio__lt=fim_dia, fim__gt=inicio_dia)
         .values_list("inicio", "fim")
     )
 
     livres = []
-    for ini, fim in sorted(candidatos):
+    for ini in sorted(candidatos):
+        fim, vagas = candidatos[ini]
         if ini < agora + antecedencia:
             continue
-        if any(_sobrepoe(ini, fim, o_ini, o_fim) for o_ini, o_fim in ocupados):
+        if any(_sobrepoe(ini, fim, b_ini, b_fim) for b_ini, b_fim in bloqueios):
             continue
-        livres.append((ini, fim))
+        restantes = vagas - sum(1 for m_ini, m_fim in marcados if _sobrepoe(ini, fim, m_ini, m_fim))
+        if restantes > 0:
+            livres.append((ini, fim, restantes))
     return livres
+
+
+def horarios_livres(profissional, dia, agora=None, unidade=None, sem_antecedencia=False, online=False):
+    """Os horários (início, fim) em que ainda cabe pelo menos um paciente."""
+    return [(ini, fim) for ini, fim, _ in horarios_com_vagas(
+        profissional, dia, agora=agora, unidade=unidade, sem_antecedencia=sem_antecedencia, online=online)]
 
 
 def unidade_do_horario(profissional, inicio):
@@ -121,7 +134,7 @@ def dias_com_horario(profissional, a_partir_de=None, dias=None, unidade=None):
     resultado = []
     for n in range(dias):
         dia = hoje + timedelta(days=n)
-        livres = horarios_livres(profissional, dia, unidade=unidade)
+        livres = horarios_livres(profissional, dia, unidade=unidade, online=True)
         if livres:
             resultado.append((dia, livres))
     return resultado
@@ -137,12 +150,18 @@ def agendar(paciente, profissional, inicio, origem="recepcao", procedimento=None
     Cria o agendamento conferindo, dentro de uma transação, se o horário
     ainda está livre (dois pacientes podem tentar o mesmo horário ao mesmo tempo).
     """
-    livres = dict(horarios_livres(profissional, timezone.localtime(inicio).date(),
-                                  sem_antecedencia=sem_antecedencia))
-    if inicio not in livres:
-        raise HorarioIndisponivel("Esse horário não está mais disponível.")
+    if Agendamento.objects.filter(paciente=paciente, profissional=profissional, inicio=inicio).exclude(
+            status=Agendamento.CANCELADO).exists():
+        raise HorarioIndisponivel("Esse paciente já está marcado nesse horário.")
     try:
         with transaction.atomic():
+            # Trava o profissional: dois pedidos ao mesmo tempo não passam juntos da última vaga.
+            Profissional.objects.select_for_update().filter(pk=profissional.pk).first()
+            livres = {ini: fim for ini, fim in horarios_livres(
+                profissional, timezone.localtime(inicio).date(), sem_antecedencia=sem_antecedencia,
+                online=origem == "online")}
+            if inicio not in livres:
+                raise HorarioIndisponivel("Esse horário não está mais disponível.")
             return Agendamento.objects.create(
                 paciente=paciente,
                 profissional=profissional,
@@ -155,7 +174,7 @@ def agendar(paciente, profissional, inicio, origem="recepcao", procedimento=None
                 observacoes=observacoes,
             )
     except IntegrityError:
-        raise HorarioIndisponivel("Esse horário acabou de ser ocupado. Escolha outro.")
+        raise HorarioIndisponivel("Esse paciente já está marcado nesse horário.")
 
 
 def salvar_paciente(dados):
