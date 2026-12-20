@@ -81,11 +81,12 @@ class AgendamentoOnlineTest(Base):
             "telefone": "(61) 98888-7777", "convenio": self.conv.id, "numero_carteirinha": "999",
             "aceite_lgpd": "on",
             "doc_carteirinha": SimpleUploadedFile("cart.jpg", b"img", content_type="image/jpeg"),
+            "doc_identidade": SimpleUploadedFile("rg.jpg", b"img", content_type="image/jpeg"),
         })
         self.assertEqual(resp.status_code, 302, resp.content[:2000])
         p = Paciente.objects.get(cpf="11144477735")
         self.assertIsNotNone(p.consentimento_lgpd_em)
-        self.assertEqual(p.documentos.count(), 1)
+        self.assertEqual(p.documentos.count(), 2)
         a = p.agendamentos.get()
         self.assertEqual(a.origem, "online")
         self.assertEqual(a.convenio, self.conv)
@@ -1311,7 +1312,8 @@ class UnidadeAmbienteTesteTest(TestCase):
         r = self.client.post(
             reverse("agendar_dados", args=[rachel.id, timezone.localtime(inicio).strftime("%Y%m%d%H%M")]),
             {"nome": "Paciente Teste", "cpf": "529.982.247-25", "data_nascimento": "1990-01-01",
-             "telefone": "61999990000", "sexo": "F", "aceite_lgpd": "on"},
+             "telefone": "61999990000", "sexo": "F", "aceite_lgpd": "on",
+             "doc_identidade": SimpleUploadedFile("rg.pdf", b"%PDF-1.4", content_type="application/pdf")},
         )
         ag = Agendamento.objects.filter(profissional=rachel).first()
         self.assertIsNotNone(ag, r.content.decode()[:3000])
@@ -1364,3 +1366,117 @@ class WhatsAppSiteTest(TestCase):
             r = self.client.get(reverse("inicio"))
         self.assertContains(r, "https://wa.me/5561999990000?text=")
         self.assertContains(r, "Falar no WhatsApp")
+
+
+class PedidosRecepcaoProfissionalTest(Base):
+    """Documentos obrigatórios, recepção marca consulta, médico vê outros dias e evolui retroativo."""
+
+    def _arquivo(self, nome="rg.jpg"):
+        return SimpleUploadedFile(nome, b"img", content_type="image/jpeg")
+
+    def _url_online(self):
+        return reverse("agendar_dados", args=[self.ana.id, em(self.seg, 9, 20).astimezone(
+            timezone.get_current_timezone()).strftime("%Y%m%d%H%M")])
+
+    def _dados_online(self, **extra):
+        dados = {"nome": "Bia Teste", "cpf": "111.444.777-35", "data_nascimento": "1985-05-05",
+                 "telefone": "(61) 98888-7777", "aceite_lgpd": "on"}
+        dados.update(extra)
+        return dados
+
+    def test_documento_com_foto_obrigatorio(self):
+        r = self.client.post(self._url_online(), self._dados_online())
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Paciente.objects.filter(cpf="11144477735").exists())
+        r = self.client.post(self._url_online(), self._dados_online(doc_identidade=self._arquivo()))
+        self.assertEqual(r.status_code, 302)
+
+    def test_carteirinha_obrigatoria_no_convenio(self):
+        r = self.client.post(self._url_online(), self._dados_online(
+            convenio=self.conv.id, doc_identidade=self._arquivo()))
+        self.assertContains(r, "número da carteirinha")
+        self.assertContains(r, "foto da carteirinha")
+        r = self.client.post(self._url_online(), self._dados_online(
+            convenio=self.conv.id, numero_carteirinha="123", doc_identidade=self._arquivo(),
+            doc_carteirinha=self._arquivo("cart.jpg")))
+        self.assertEqual(r.status_code, 302)
+
+    def _recepcao(self):
+        u = User.objects.create_user("rec2", password="x")
+        u.groups.add(Group.objects.get_or_create(name="Recepção")[0])
+        self.client.force_login(u)
+
+    def test_recepcao_marca_consulta_paciente_novo_e_existente(self):
+        self._recepcao()
+        dia = self.seg.strftime("%Y-%m-%d")
+        r = self.client.get(reverse("marcar_consulta") + f"?profissional={self.ana.id}&data={dia}")
+        self.assertContains(r, 'value="09:20"')
+        base = {"profissional": self.ana.id, "data": dia, "horario": "09:20", "cpf": "111.444.777-35",
+                "nome": "Caio Novo", "data_nascimento": "1990-02-02", "telefone": "61988887777"}
+        # sem documento: não marca
+        r = self.client.post(reverse("marcar_consulta"), base)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "documento com foto")
+        r = self.client.post(reverse("marcar_consulta"), {**base, "doc_identidade": self._arquivo()})
+        self.assertEqual(r.status_code, 302)
+        p = Paciente.objects.get(cpf="11144477735")
+        a = p.agendamentos.get()
+        self.assertEqual(a.origem, "recepcao")
+        # paciente já cadastrado (com documento): só o CPF basta
+        j = self.client.get(reverse("paciente_por_cpf") + "?cpf=11144477735").json()
+        self.assertTrue(j["encontrado"] and j["tem_identidade"])
+        r = self.client.post(reverse("marcar_consulta"), {
+            "profissional": self.ana.id, "data": dia, "horario": "10:00", "cpf": "11144477735"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(p.agendamentos.count(), 2)
+        # convênio sem carteirinha: não marca
+        r = self.client.post(reverse("marcar_consulta"), {
+            "profissional": self.ana.id, "data": dia, "horario": "10:40", "cpf": "11144477735",
+            "convenio": self.conv.id})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(p.agendamentos.count(), 2)
+
+    def _logar_ana(self):
+        u = User.objects.create_user("ana.login", password="x")
+        u.groups.add(Group.objects.get_or_create(name="Profissional")[0])
+        self.ana.usuario = u
+        self.ana.save()
+        self.client.force_login(u)
+
+    def test_medico_ve_outros_dias(self):
+        self._logar_ana()
+        futuro = timezone.localdate() + timedelta(days=3)
+        inicio = timezone.make_aware(datetime.combine(futuro, time(9, 0)))
+        Agendamento.objects.create(paciente=self.paciente, profissional=self.ana, inicio=inicio,
+                                   fim=inicio + timedelta(minutes=20))
+        r = self.client.get(reverse("meus_atendimentos"))
+        self.assertContains(r, "Próximos dias")
+        self.assertContains(r, f"?data={futuro:%Y-%m-%d}")
+        r = self.client.get(reverse("meus_atendimentos") + f"?data={futuro:%Y-%m-%d}")
+        self.assertContains(r, self.paciente.nome)
+
+    def test_evolucao_retroativa_ate_7_dias(self):
+        self._logar_ana()
+        agora = timezone.now()
+        recente = Agendamento.objects.create(
+            paciente=self.paciente, profissional=self.ana, origem="importado",
+            inicio=agora - timedelta(days=3), fim=agora - timedelta(days=3) + timedelta(minutes=20))
+        antigo = Agendamento.objects.create(
+            paciente=self.paciente, profissional=self.ana, origem="importado",
+            inicio=agora - timedelta(days=9), fim=agora - timedelta(days=9) + timedelta(minutes=20))
+        r = self.client.get(reverse("evolucao_retroativa") + f"?cpf={self.paciente.cpf}")
+        self.assertContains(r, "backup")
+        self.assertContains(r, reverse("evoluir", args=[recente.id]))
+        self.assertNotContains(r, reverse("evoluir", args=[antigo.id]))
+        self.assertEqual(self.client.get(reverse("evoluir", args=[recente.id])).status_code, 200)
+        self.assertNotEqual(self.client.get(reverse("evoluir", args=[antigo.id])).status_code, 200)
+
+        # atendimento fora da agenda: registra e abre a evolução (só dentro dos 7 dias)
+        quando = timezone.localtime(agora - timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+        r = self.client.post(reverse("evolucao_retroativa"), {"cpf": self.paciente.cpf, "quando": quando})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/evoluir/", r.url)
+        velho = timezone.localtime(agora - timedelta(days=8)).strftime("%Y-%m-%dT%H:%M")
+        antes = Agendamento.objects.count()
+        self.client.post(reverse("evolucao_retroativa"), {"cpf": self.paciente.cpf, "quando": velho})
+        self.assertEqual(Agendamento.objects.count(), antes)

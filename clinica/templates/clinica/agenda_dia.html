@@ -14,7 +14,7 @@
     {% for u in unidades %}<option value="{{ u.id }}" {% if unidade_id == u.id|stringformat:"s" %}selected{% endif %}>{{ u.nome }}</option>{% endfor %}
   </select>{% endif %}
   <button class="botao pequeno">Ver</button>
-  <a class="botao pequeno secundario" href="{% url 'admin:clinica_agendamento_add' %}">+ Marcar paciente</a>
+  <a class="botao pequeno" href="{% url 'marcar_consulta' %}?data={{ dia|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}">+ Marcar consulta</a>
 </form>
 <p class="resumo">
   Agendados {{ resumo.agendado }} · Confirmados {{ resumo.confirmado }} · Aguardando {{ resumo.chegou }} · Atendidos {{ resumo.atendido }} · Faltas {{ resumo.faltou }}

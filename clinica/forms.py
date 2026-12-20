@@ -40,8 +40,8 @@ class CadastroPacienteForm(forms.Form):
     )
     numero_carteirinha = forms.CharField(label="Nº da carteirinha", required=False, max_length=30)
 
-    doc_identidade = forms.FileField(label="Documento com foto", required=False)
-    doc_carteirinha = forms.FileField(label="Foto da carteirinha", required=False)
+    doc_identidade = forms.FileField(label="Documento com foto (RG ou CNH)")
+    doc_carteirinha = forms.FileField(label="Foto da carteirinha do convênio", required=False)
     doc_pedido = forms.FileField(label="Pedido ou encaminhamento médico", required=False)
 
     aceite_lgpd = forms.BooleanField(
@@ -77,8 +77,75 @@ class CadastroPacienteForm(forms.Form):
 
     def clean(self):
         dados = super().clean()
-        if dados.get("convenio") and not dados.get("numero_carteirinha"):
-            self.add_error("numero_carteirinha", "Informe o número da carteirinha do convênio.")
+        if dados.get("convenio"):
+            if not dados.get("numero_carteirinha"):
+                self.add_error("numero_carteirinha", "Informe o número da carteirinha do convênio.")
+            if not dados.get("doc_carteirinha") and "doc_carteirinha" not in self.errors:
+                self.add_error("doc_carteirinha", "Para atendimento pelo convênio, envie a foto da carteirinha.")
+        return dados
+
+
+class MarcarConsultaForm(forms.Form):
+    """A recepção marca a consulta: o CPF identifica o paciente (novo ou já cadastrado)."""
+    cpf = forms.CharField(label="CPF do paciente", max_length=14)
+    nome = forms.CharField(label="Nome completo", max_length=150, required=False)
+    data_nascimento = forms.DateField(
+        label="Data de nascimento", required=False, widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    telefone = forms.CharField(label="Celular com DDD (WhatsApp)", max_length=20, required=False)
+    convenio = forms.ModelChoiceField(
+        label="Convênio", required=False, queryset=Convenio.objects.filter(ativo=True),
+        empty_label="Particular (sem convênio)",
+    )
+    numero_carteirinha = forms.CharField(label="Nº da carteirinha", required=False, max_length=30)
+    doc_identidade = forms.FileField(label="Documento com foto (RG ou CNH)", required=False)
+    doc_carteirinha = forms.FileField(label="Foto da carteirinha do convênio", required=False)
+    observacoes = forms.CharField(label="Observações", required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+    def clean_doc_identidade(self):
+        return validar_arquivo(self.cleaned_data.get("doc_identidade"))
+
+    def clean_doc_carteirinha(self):
+        return validar_arquivo(self.cleaned_data.get("doc_carteirinha"))
+
+    def _tem_documento(self, tipo):
+        return bool(self.paciente and self.paciente.documentos.filter(tipo=tipo).exists())
+
+    def clean_cpf(self):
+        cpf = so_numeros(self.cleaned_data["cpf"])
+        if not cpf_valido(cpf):
+            raise forms.ValidationError("CPF inválido.")
+        return cpf
+
+    def clean_telefone(self):
+        tel = so_numeros(self.cleaned_data.get("telefone") or "")
+        if tel and len(tel) not in (10, 11):
+            raise forms.ValidationError("Informe DDD + número.")
+        return tel
+
+    def clean(self):
+        from .models import Paciente
+        dados = super().clean()
+        cpf = dados.get("cpf")
+        if not cpf:
+            return dados
+        self.paciente = Paciente.objects.filter(cpf=cpf).first()
+        if self.paciente is None:
+            for campo, msg in [("nome", "Informe o nome."), ("data_nascimento", "Informe a data de nascimento."),
+                               ("telefone", "Informe o celular.")]:
+                if not dados.get(campo) and campo not in self.errors:
+                    self.add_error(campo, msg)
+        convenio = dados.get("convenio")
+        if convenio and not (dados.get("numero_carteirinha") or (
+                self.paciente and self.paciente.convenio_id == convenio.id and self.paciente.numero_carteirinha)):
+            self.add_error("numero_carteirinha", "Convênio exige o número da carteirinha.")
+        # Documentos obrigatórios: só pede o que o cadastro do paciente ainda não tem
+        if (not dados.get("doc_identidade") and "doc_identidade" not in self.errors
+                and not self._tem_documento("identidade")):
+            self.add_error("doc_identidade", "Envie o documento com foto do paciente.")
+        if (convenio and not dados.get("doc_carteirinha") and "doc_carteirinha" not in self.errors
+                and not self._tem_documento("carteirinha")):
+            self.add_error("doc_carteirinha", "Para atendimento pelo convênio, envie a foto da carteirinha.")
         return dados
 
 

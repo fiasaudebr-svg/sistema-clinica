@@ -51,14 +51,14 @@ def _sobrepoe(inicio_a, fim_a, inicio_b, fim_b):
     return inicio_a < fim_b and inicio_b < fim_a
 
 
-def horarios_livres(profissional, dia, agora=None, unidade=None):
+def horarios_livres(profissional, dia, agora=None, unidade=None, sem_antecedencia=False):
     """
     Devolve a lista de (início, fim) livres do profissional em um dia,
     a partir dos horários de atendimento cadastrados, descontando
     agendamentos existentes, bloqueios e horários muito próximos de agora.
     """
     agora = agora or timezone.now()
-    antecedencia = timedelta(hours=settings.AGENDAMENTO["antecedencia_minima_horas"])
+    antecedencia = timedelta(hours=0 if sem_antecedencia else settings.AGENDAMENTO["antecedencia_minima_horas"])
     tz = timezone.get_current_timezone()
 
     candidatos = []
@@ -131,12 +131,14 @@ class HorarioIndisponivel(Exception):
     pass
 
 
-def agendar(paciente, profissional, inicio, origem="recepcao", procedimento=None, observacoes=""):
+def agendar(paciente, profissional, inicio, origem="recepcao", procedimento=None, observacoes="",
+            sem_antecedencia=False):
     """
     Cria o agendamento conferindo, dentro de uma transação, se o horário
     ainda está livre (dois pacientes podem tentar o mesmo horário ao mesmo tempo).
     """
-    livres = dict(horarios_livres(profissional, timezone.localtime(inicio).date()))
+    livres = dict(horarios_livres(profissional, timezone.localtime(inicio).date(),
+                                  sem_antecedencia=sem_antecedencia))
     if inicio not in livres:
         raise HorarioIndisponivel("Esse horário não está mais disponível.")
     try:
@@ -396,6 +398,13 @@ def mensagem_vaga(espera, agendamento=None):
 # Atendimento → Faturamento
 # ---------------------------------------------------------------------------
 @transaction.atomic
+def pode_evoluir_retroativo(agendamento, agora=None):
+    """Atendimento passado, dentro do prazo de evolução retroativa (padrão: 7 dias)."""
+    agora = agora or timezone.now()
+    limite = agora - timedelta(days=settings.AGENDAMENTO["dias_evolucao_retroativa"])
+    return agendamento.status != Agendamento.CANCELADO and limite <= agendamento.inicio <= agora
+
+
 def finalizar_evolucao(evolucao, senha_certificado=None):
     """
     Finaliza a evolução, marca o paciente como atendido e, se for convênio,

@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 
 from . import automacoes, servicos
 from .forms import (
-    CadastroPacienteForm, EvolucaoForm, GuiaForm, ImportarRetornoForm, ListaEsperaForm,
+    CadastroPacienteForm, EvolucaoForm, GuiaForm, ImportarRetornoForm, ListaEsperaForm, MarcarConsultaForm,
     RespostaSolicitacaoForm, SolicitacaoForm,
 )
 from .integracoes import asaas, ia, tiss, whatsapp
@@ -287,6 +287,90 @@ def agenda_dia(request):
     })
 
 
+def _ler_data(texto, padrao=None):
+    try:
+        return datetime.strptime(texto or "", "%Y-%m-%d").date()
+    except ValueError:
+        return padrao
+
+
+@grupo_requerido(RECEPCAO)
+def marcar_consulta(request):
+    """A recepção escolhe profissional, dia e horário livre e identifica o paciente pelo CPF."""
+    profissionais = Profissional.objects.filter(ativo=True).select_related("especialidade")
+    fonte = request.POST if request.method == "POST" else request.GET
+    profissional = profissionais.filter(pk=fonte.get("profissional") or 0).first()
+    dia = _ler_data(fonte.get("data"), timezone.localdate())
+    livres = []
+    if profissional:
+        for ini, fim in servicos.horarios_livres(profissional, dia, sem_antecedencia=True):
+            u = servicos.unidade_do_horario(profissional, ini)
+            livres.append({"valor": timezone.localtime(ini).strftime("%H:%M"), "inicio": ini,
+                            "unidade": u.nome if u else ""})
+
+    if request.method == "POST":
+        form = MarcarConsultaForm(request.POST, request.FILES)
+        horario = request.POST.get("horario", "")
+        escolhido = next((h for h in livres if h["valor"] == horario), None)
+        if not profissional or not escolhido:
+            messages.error(request, "Escolha o profissional e um horário livre.")
+        elif form.is_valid():
+            d = form.cleaned_data
+            paciente = form.paciente
+            with transaction.atomic():
+                if paciente is None:
+                    paciente = Paciente.objects.create(
+                        cpf=d["cpf"], nome=d["nome"].strip(), data_nascimento=d["data_nascimento"],
+                        telefone=d["telefone"], convenio=d["convenio"],
+                        numero_carteirinha=d["numero_carteirinha"],
+                    )
+                else:
+                    paciente.convenio = d["convenio"]
+                    if d["numero_carteirinha"]:
+                        paciente.numero_carteirinha = d["numero_carteirinha"]
+                    if d["telefone"]:
+                        paciente.telefone = d["telefone"]
+                    paciente.save()
+                for campo, tipo in [("doc_identidade", "identidade"), ("doc_carteirinha", "carteirinha")]:
+                    arquivo = d.get(campo)
+                    if arquivo:
+                        DocumentoPaciente.objects.create(paciente=paciente, tipo=tipo, arquivo=arquivo,
+                                                         nome_original=arquivo.name[:200])
+                try:
+                    ag = servicos.agendar(paciente, profissional, escolhido["inicio"], origem="recepcao",
+                                          observacoes=d["observacoes"], sem_antecedencia=True)
+                except servicos.HorarioIndisponivel as erro:
+                    messages.error(request, str(erro))
+                    return redirect(f"{reverse('marcar_consulta')}?profissional={profissional.id}&data={dia:%Y-%m-%d}")
+            local = timezone.localtime(ag.inicio)
+            messages.success(request, f"Consulta marcada: {paciente.nome} com {profissional.nome}, "
+                                      f"{local:%d/%m às %H:%M}{' · ' + ag.unidade.nome if ag.unidade else ''}.")
+            return redirect(f"{reverse('agenda_dia')}?data={dia:%Y-%m-%d}")
+    else:
+        form = MarcarConsultaForm()
+
+    return render(request, "clinica/marcar_consulta.html", {
+        "form": form, "profissionais": profissionais, "profissional": profissional, "dia": dia,
+        "anterior": dia - timedelta(days=1), "proximo": dia + timedelta(days=1),
+        "livres": livres, "horario": request.POST.get("horario", ""),
+    })
+
+
+@grupo_requerido(RECEPCAO, PROFISSIONAL)
+def paciente_por_cpf(request):
+    """Dados do paciente para preencher o formulário depois de digitar o CPF (JSON)."""
+    p = Paciente.objects.filter(cpf=servicos.so_numeros(request.GET.get("cpf", ""))).first()
+    if not p:
+        return JsonResponse({"encontrado": False})
+    return JsonResponse({
+        "encontrado": True, "nome": p.nome,
+        "data_nascimento": p.data_nascimento.isoformat() if p.data_nascimento else "",
+        "telefone": p.telefone, "convenio": p.convenio_id or "", "numero_carteirinha": p.numero_carteirinha,
+        "tem_identidade": p.documentos.filter(tipo="identidade").exists(),
+        "tem_carteirinha": p.documentos.filter(tipo="carteirinha").exists(),
+    })
+
+
 @require_POST
 @grupo_requerido(RECEPCAO)
 def agenda_acao(request, pk):
@@ -454,17 +538,87 @@ def meus_atendimentos(request):
         messages.warning(request, "Seu login não está ligado a um profissional. Peça ao administrador.")
         return render(request, "clinica/meus_atendimentos.html", {"agendamentos": []})
     hoje = timezone.localdate()
+    dia = _ler_data(request.GET.get("data"), hoje)
     agendamentos = (
-        Agendamento.objects.filter(profissional=prof, inicio__date=hoje)
+        Agendamento.objects.filter(profissional=prof, inicio__date=dia)
         .exclude(status=Agendamento.CANCELADO)
-        .select_related("paciente", "convenio")
+        .select_related("paciente", "convenio", "unidade")
     )
     pendentes = (
         Agendamento.objects.filter(profissional=prof, status=Agendamento.CHEGOU, inicio__date__lt=hoje)
         .select_related("paciente")
     )
+    # Próximos dias com pacientes (para o profissional se programar)
+    from django.db.models import Count
+    from django.db.models.functions import TruncDate
+    proximos = (
+        Agendamento.objects.filter(profissional=prof, inicio__date__gt=hoje,
+                                   inicio__date__lte=hoje + timedelta(days=30))
+        .exclude(status=Agendamento.CANCELADO)
+        .annotate(dia=TruncDate("inicio", tzinfo=timezone.get_current_timezone()))
+        .values("dia").annotate(total=Count("id")).order_by("dia")
+    )
     return render(request, "clinica/meus_atendimentos.html", {
         "agendamentos": agendamentos, "pendentes": pendentes, "profissional": prof,
+        "dia": dia, "hoje": hoje, "anterior": dia - timedelta(days=1), "proximo": dia + timedelta(days=1),
+        "proximos": proximos,
+        "pode_retroativo": hoje - timedelta(days=settings.AGENDAMENTO["dias_evolucao_retroativa"]) <= dia < hoje,
+    })
+
+
+@grupo_requerido(PROFISSIONAL)
+def evolucao_retroativa(request):
+    """
+    O profissional busca o paciente pelo CPF e evolui atendimentos dos últimos dias
+    (inclusive os trazidos do backup do sistema anterior) que ficaram sem evolução.
+    """
+    prof = _profissional_logado(request)
+    if prof is None:
+        raise PermissionDenied
+    dias = settings.AGENDAMENTO["dias_evolucao_retroativa"]
+    agora = timezone.now()
+    limite = agora - timedelta(days=dias)
+    cpf = servicos.so_numeros(request.GET.get("cpf") or request.POST.get("cpf") or "")
+    paciente = Paciente.objects.filter(cpf=cpf).first() if cpf else None
+
+    if request.method == "POST" and paciente:
+        # Atendimento que aconteceu mas não estava na agenda: registra e abre a evolução
+        try:
+            ingenuo = datetime.strptime(request.POST.get("quando", ""), "%Y-%m-%dT%H:%M")
+        except ValueError:
+            messages.error(request, "Informe a data e a hora do atendimento.")
+            return redirect(f"{reverse('evolucao_retroativa')}?cpf={cpf}")
+        inicio = timezone.make_aware(ingenuo, timezone.get_current_timezone())
+        if not (limite <= inicio <= agora):
+            messages.error(request, f"A evolução retroativa vale para atendimentos dos últimos {dias} dias.")
+            return redirect(f"{reverse('evolucao_retroativa')}?cpf={cpf}")
+        existente = Agendamento.objects.filter(profissional=prof, inicio=inicio).exclude(
+            status=Agendamento.CANCELADO).first()
+        if existente and existente.paciente_id != paciente.id:
+            messages.error(request, "Já existe outro paciente nesse horário na sua agenda.")
+            return redirect(f"{reverse('evolucao_retroativa')}?cpf={cpf}")
+        ag = existente or Agendamento.objects.create(
+            paciente=paciente, profissional=prof, convenio=paciente.convenio,
+            inicio=inicio, fim=inicio + timedelta(minutes=30), status=Agendamento.CHEGOU,
+            observacoes="Atendimento registrado depois pelo profissional (evolução retroativa).",
+        )
+        return redirect("evoluir", pk=ag.pk)
+
+    atendimentos = []
+    if paciente:
+        atendimentos = list(
+            Agendamento.objects.filter(paciente=paciente, profissional=prof, inicio__gte=limite, inicio__lte=agora)
+            .exclude(status=Agendamento.CANCELADO).select_related("convenio", "unidade").order_by("-inicio")
+        )
+        for a in atendimentos:
+            ev = Evolucao.objects.filter(agendamento=a).first()
+            a.evolucao_feita = bool(ev and ev.finalizada)
+    elif cpf:
+        messages.error(request, "Nenhum paciente com esse CPF. Confira o número ou se o backup já foi importado.")
+    return render(request, "clinica/evolucao_retroativa.html", {
+        "cpf": cpf, "paciente": paciente, "atendimentos": atendimentos, "dias": dias,
+        "minimo": timezone.localtime(limite).strftime("%Y-%m-%dT%H:%M"),
+        "maximo": timezone.localtime(agora).strftime("%Y-%m-%dT%H:%M"),
     })
 
 
@@ -506,7 +660,9 @@ def evoluir(request, pk):
     agendamento = get_object_or_404(Agendamento, pk=pk)
     if prof is None or agendamento.profissional_id != prof.id:
         raise PermissionDenied
-    if agendamento.status not in (Agendamento.CHEGOU, Agendamento.ATENDIDO):
+    retroativa = (agendamento.status not in (Agendamento.CHEGOU, Agendamento.ATENDIDO)
+                  and servicos.pode_evoluir_retroativo(agendamento))
+    if agendamento.status not in (Agendamento.CHEGOU, Agendamento.ATENDIDO) and not retroativa:
         messages.error(request, "A recepção ainda não deu baixa na chegada deste paciente.")
         return redirect("meus_atendimentos")
 
@@ -552,6 +708,7 @@ def evoluir(request, pk):
     return render(request, "clinica/evoluir.html", {
         "form": form, "agendamento": agendamento, "anteriores": anteriores, "modelos": modelos,
         "ia_ativa": ia.ativa(), "com_certificado": com_certificado,
+        "retroativa": timezone.localtime(agendamento.inicio).date() < timezone.localdate(),
     })
 
 

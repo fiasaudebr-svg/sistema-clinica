@@ -662,3 +662,28 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .whats-flutuante::before { content: ""; width: 30px; height: 30px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1a16 16 0 0 1-6.7-5.6c-.6-.9-1.3-2.4-1.3-3.6 0-1.3.7-2 1-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.8-.2 1.7z'/%3E%3C/svg%3E") center/contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1a16 16 0 0 1-6.7-5.6c-.6-.9-1.3-2.4-1.3-3.6 0-1.3.7-2 1-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.8-.2 1.7z'/%3E%3C/svg%3E") center/contain no-repeat; }
+
+/* Marcar consulta (recepção) */
+.barra-dia h2 { margin: 0; font-size: 1.1rem; }
+.escolha-horario { margin-top: .75rem; }
+.horario-opcao { position: relative; cursor: pointer; }
+.horario-opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.horario-opcao span {
+  display: flex; flex-direction: column; align-items: center; min-width: 84px; padding: .5rem .8rem;
+  border: 1px solid var(--borda-forte); border-radius: 12px; background: var(--superficie);
+}
+.horario-opcao small { font-size: .7rem; color: var(--texto-2); }
+.horario-opcao:hover span { border-color: var(--cor); }
+.horario-opcao input:checked + span { background: var(--cor); border-color: var(--cor); color: #fff; }
+.horario-opcao input:checked + span small { color: #fff; }
+.horario-opcao input:focus-visible + span { outline: 2px solid var(--cor); outline-offset: 2px; }
+.marcar .form-dados { margin-top: 1rem; }
+
+/* Meus atendimentos: lista + próximos dias */
+.colunas-atend { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 1.25rem; align-items: start; }
+.proximos-dias h3 { margin: 0 0 .5rem; }
+.proximos-dias a { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem .5rem; border-radius: 8px; text-decoration: none; color: var(--texto); }
+.proximos-dias a:hover, .proximos-dias a.ativo { background: var(--cor-suave); color: var(--cor-texto); }
+.proximos-dias b { font-weight: 600; font-size: .85rem; }
+@media (max-width: 900px) { .colunas-atend { grid-template-columns: 1fr; } }
+.form-dados > .doc-aviso { grid-column: 1 / -1; margin: 0 0 .75rem; }

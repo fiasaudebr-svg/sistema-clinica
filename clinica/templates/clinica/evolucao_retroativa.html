@@ -1,0 +1,44 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'meus_atendimentos' %}" class="voltar">← Atendimentos</a>
+<h1>Evolução retroativa</h1>
+<p class="sub">Busque o paciente pelo CPF para evoluir atendimentos dos últimos {{ dias }} dias, inclusive os que vieram do backup do sistema anterior.</p>
+
+<form method="get" class="filtros">
+  <input type="text" name="cpf" value="{{ cpf }}" placeholder="CPF do paciente" inputmode="numeric" autocomplete="off" aria-label="CPF do paciente" required autofocus>
+  <button class="botao pequeno">Buscar</button>
+</form>
+
+{% if paciente %}
+<div class="caixa">
+  <h2>{{ paciente.nome }}</h2>
+  <p class="sub">{% if paciente.data_nascimento %}Nascimento {{ paciente.data_nascimento|date:"d/m/Y" }} · {% endif %}{{ paciente.convenio|default:"Particular" }}</p>
+  <table class="tabela">
+  <thead><tr><th>Data</th><th>Local</th><th>Convênio</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for a in atendimentos %}
+  <tr>
+    <td>{{ a.inicio|date:"d/m/Y H:i" }}{% if a.origem == "importado" %} <small class="tag" title="Veio do backup do sistema anterior">backup</small>{% endif %}</td>
+    <td>{{ a.unidade.nome|default:"—" }}</td>
+    <td>{{ a.convenio|default:"Particular" }}</td>
+    <td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td>
+    <td>{% if a.evolucao_feita %}<a href="{% url 'evoluir' a.id %}">Evolução feita · ver</a>{% else %}<a class="botao pequeno destaque" href="{% url 'evoluir' a.id %}">Evoluir</a>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5">Nenhum atendimento seu com este paciente nos últimos {{ dias }} dias.</td></tr>
+  {% endfor %}
+  </tbody>
+  </table>
+</div>
+
+<form method="post" class="caixa">{% csrf_token %}
+  <h3>Atendimento que não estava na agenda</h3>
+  <p class="sub">Informe quando atendeu (até {{ dias }} dias atrás). O sistema registra o atendimento e abre a evolução.</p>
+  <input type="hidden" name="cpf" value="{{ cpf }}">
+  <div class="filtros">
+    <input type="datetime-local" name="quando" min="{{ minimo }}" max="{{ maximo }}" required aria-label="Data e hora do atendimento">
+    <button class="botao pequeno">Registrar e evoluir</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

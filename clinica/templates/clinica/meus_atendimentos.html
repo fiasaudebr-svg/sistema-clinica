@@ -1,25 +1,44 @@
 {% extends "clinica/base.html" %}
 {% block conteudo %}
-<h1>Meus atendimentos de hoje</h1>
-{% if not profissional.sala %}<p class="sub">Dica: cadastre a sua sala em Cadastros → Profissionais para ela aparecer no painel de chamada.</p>{% endif %}
+<div class="barra">
+  <a href="?data={{ anterior|date:'Y-m-d' }}" aria-label="Dia anterior">←</a>
+  <h1>{% if dia == hoje %}Meus atendimentos de hoje{% else %}Atendimentos de {{ dia|date:"l, d/m" }}{% endif %}</h1>
+  <a href="?data={{ proximo|date:'Y-m-d' }}" aria-label="Próximo dia">→</a>
+</div>
+<form method="get" class="filtros">
+  <input type="date" name="data" value="{{ dia|date:'Y-m-d' }}" onchange="this.form.submit()" aria-label="Escolher dia">
+  {% if dia != hoje %}<a class="botao pequeno secundario" href="{% url 'meus_atendimentos' %}">Hoje</a>{% endif %}
+  <a class="botao pequeno" href="{% url 'evolucao_retroativa' %}">Evolução retroativa (por CPF)</a>
+</form>
+{% if profissional and not profissional.sala %}<p class="sub">Dica: cadastre a sua sala em Cadastros → Profissionais para ela aparecer no painel de chamada.</p>{% endif %}
 {% if pendentes %}
 <div class="aviso warning">Evoluções pendentes de dias anteriores:
   {% for a in pendentes %}<a href="{% url 'evoluir' a.id %}">{{ a.paciente.nome }} ({{ a.inicio|date:"d/m" }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}
 </div>
 {% endif %}
+<div class="colunas-atend">
 <table class="tabela">
 <thead><tr><th>Hora</th><th>Paciente</th><th>Convênio</th><th>Situação</th><th></th></tr></thead>
 <tbody>
 {% for a in agendamentos %}
 <tr class="{{ a.status }}">
   <td>{{ a.inicio|time:"H:i" }}</td>
-  <td>{{ a.paciente.nome }}</td>
+  <td>{{ a.paciente.nome }}{% if a.unidade %}<br><small class="sub">📍 {{ a.unidade.nome }}</small>{% endif %}</td>
   <td>{{ a.convenio|default:"Particular" }}</td>
   <td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td>
-  <td>{% if a.status == "chegou" %}<form method="post" action="{% url 'chamar_paciente' a.id %}" class="inline">{% csrf_token %}<button class="botao pequeno">{% if a.chamado_em %}Chamar de novo{% else %}Chamar no painel{% endif %}</button></form>
-    <a class="botao pequeno destaque" href="{% url 'evoluir' a.id %}">Evoluir</a>{% elif a.status == "atendido" %}<a href="{% url 'evoluir' a.id %}">Ver</a>{% endif %}</td>
+  <td>{% if a.status == "chegou" %}{% if dia == hoje %}<form method="post" action="{% url 'chamar_paciente' a.id %}" class="inline">{% csrf_token %}<button class="botao pequeno">{% if a.chamado_em %}Chamar de novo{% else %}Chamar no painel{% endif %}</button></form>{% endif %}
+    <a class="botao pequeno destaque" href="{% url 'evoluir' a.id %}">Evoluir</a>{% elif a.status == "atendido" %}<a href="{% url 'evoluir' a.id %}">Ver</a>{% elif pode_retroativo %}<a class="botao pequeno" href="{% url 'evoluir' a.id %}">Evoluir</a>{% endif %}</td>
 </tr>
-{% empty %}<tr><td colspan="5">Nenhum paciente hoje.</td></tr>{% endfor %}
+{% empty %}<tr><td colspan="5">{% if dia == hoje %}Nenhum paciente hoje.{% else %}Nenhum paciente neste dia.{% endif %}</td></tr>{% endfor %}
 </tbody>
 </table>
+<aside class="caixa proximos-dias">
+  <h3>Próximos dias</h3>
+  {% for p in proximos %}
+    <a href="?data={{ p.dia|date:'Y-m-d' }}" class="{% if p.dia == dia %}ativo{% endif %}"><span>{{ p.dia|date:"D, d/m" }}</span><b>{{ p.total }} paciente{{ p.total|pluralize }}</b></a>
+  {% empty %}
+    <p class="sub">Nenhum paciente marcado nos próximos 30 dias.</p>
+  {% endfor %}
+</aside>
+</div>
 {% endblock %}

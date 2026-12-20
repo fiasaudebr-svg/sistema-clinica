@@ -1,0 +1,85 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<a href="{% url 'agenda_dia' %}?data={{ dia|date:'Y-m-d' }}" class="voltar">← Agenda</a>
+<h1>Marcar consulta</h1>
+<p class="sub">Escolha o profissional e o dia, clique num horário livre e identifique o paciente pelo CPF.</p>
+
+<form method="get" class="filtros">
+  <select name="profissional" onchange="this.form.submit()" aria-label="Profissional">
+    <option value="">Escolha o profissional</option>
+    {% for p in profissionais %}<option value="{{ p.id }}" {% if profissional and profissional.id == p.id %}selected{% endif %}>{{ p.nome }}{% if p.especialidade %} · {{ p.especialidade.nome }}{% endif %}</option>{% endfor %}
+  </select>
+  <input type="date" name="data" value="{{ dia|date:'Y-m-d' }}" onchange="this.form.submit()" aria-label="Dia">
+  <button class="botao pequeno">Ver horários</button>
+</form>
+
+{% if profissional %}
+<form method="post" enctype="multipart/form-data" class="marcar">{% csrf_token %}
+  <input type="hidden" name="profissional" value="{{ profissional.id }}">
+  <input type="hidden" name="data" value="{{ dia|date:'Y-m-d' }}">
+
+  <div class="caixa">
+    <div class="barra barra-dia">
+      <a href="?profissional={{ profissional.id }}&data={{ anterior|date:'Y-m-d' }}" aria-label="Dia anterior">←</a>
+      <h2>{{ dia|date:"l, d/m/Y" }}</h2>
+      <a href="?profissional={{ profissional.id }}&data={{ proximo|date:'Y-m-d' }}" aria-label="Próximo dia">→</a>
+    </div>
+    {% if livres %}
+    <div class="horarios escolha-horario">
+      {% for h in livres %}
+      <label class="horario-opcao">
+        <input type="radio" name="horario" value="{{ h.valor }}" {% if horario == h.valor %}checked{% endif %} required>
+        <span><b>{{ h.valor }}</b>{% if h.unidade %}<small>{{ h.unidade }}</small>{% endif %}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="sub">Nenhum horário livre neste dia. Use as setas para ver outro dia.</p>
+    {% endif %}
+  </div>
+
+  {% if livres %}
+  <div class="caixa form-dados">
+    <h3>Paciente</h3>
+    {{ form.non_field_errors }}
+    {% for campo in form %}
+      {% if campo.name == "doc_identidade" %}<h3>Documentos <small>(PDF ou foto)</small></h3><p class="sub doc-aviso" id="aviso-docs">Documento com foto é obrigatório. Para convênio, também a foto da carteirinha. Se o paciente já tiver enviado, não precisa de novo.</p>{% endif %}
+      <div class="campo campo-{{ campo.name }} {% if campo.errors %}com-erro{% endif %}">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% if campo.name == "cpf" %}<small class="sub" id="cpf-estado" aria-live="polite"></small>{% endif %}
+        {{ campo.errors }}
+      </div>
+    {% endfor %}
+    <button class="botao botao-enviar">Marcar consulta</button>
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+
+<script>
+(function () {
+  const cpf = document.getElementById("id_cpf");
+  if (!cpf) return;
+  const estado = document.getElementById("cpf-estado");
+  const campo = (n) => document.getElementById("id_" + n);
+  cpf.addEventListener("blur", async () => {
+    const numero = cpf.value.replace(/\D/g, "");
+    if (numero.length !== 11) { estado.textContent = ""; return; }
+    try {
+      const r = await fetch("{% url 'paciente_por_cpf' %}?cpf=" + numero, {headers: {"Accept": "application/json"}});
+      const d = await r.json();
+      if (!d.encontrado) { estado.textContent = "Paciente novo: preencha os dados abaixo."; return; }
+      estado.textContent = "✓ Paciente já cadastrado: " + d.nome;
+      for (const n of ["nome", "data_nascimento", "telefone", "numero_carteirinha"]) {
+        if (campo(n) && !campo(n).value && d[n]) campo(n).value = d[n];
+      }
+      if (campo("convenio") && !campo("convenio").value && d.convenio) campo("convenio").value = d.convenio;
+      const faltam = [];
+      if (d.tem_identidade) faltam.push("documento com foto já enviado");
+      if (d.tem_carteirinha) faltam.push("carteirinha já enviada");
+      if (faltam.length) estado.textContent += " (" + faltam.join(", ") + ")";
+    } catch (e) { estado.textContent = ""; }
+  });
+})();
+</script>
+{% endblock %}

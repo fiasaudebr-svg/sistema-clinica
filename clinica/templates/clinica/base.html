@@ -58,10 +58,12 @@
     <p class="menu-grupo">Atendimento</p>
     {% if "Recepção" in meus_grupos %}
       <a href="{% url 'agenda_dia' %}" class="{% if u == 'agenda_dia' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-agenda"/></svg>Agenda</a>
+      <a href="{% url 'marcar_consulta' %}" class="{% if u == 'marcar_consulta' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-agenda"/></svg>Marcar consulta</a>
       <a href="{% url 'lista_espera' %}" class="{% if u == 'lista_espera' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-espera"/></svg>Lista de espera</a>
     {% endif %}
     {% if "Profissional" in meus_grupos %}
       <a href="{% url 'meus_atendimentos' %}" class="{% if u == 'meus_atendimentos' or u == 'evoluir' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-atend"/></svg>Atendimentos</a>
+      <a href="{% url 'evolucao_retroativa' %}" class="{% if u == 'evolucao_retroativa' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-espera"/></svg>Evolução retroativa</a>
     {% endif %}
     {% if "Recepção" in meus_grupos %}
       <a href="{% url 'mensagens' %}" class="{% if u == 'mensagens' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-msg"/></svg>Mensagens</a>

@@ -159,6 +159,7 @@ CLINICA = {
 AGENDAMENTO = {
     "antecedencia_minima_horas": 2,   # paciente não marca para daqui a menos de 2h
     "dias_a_frente": 30,              # quantos dias aparecem para o paciente escolher
+    "dias_evolucao_retroativa": 7,    # o profissional evolui atendimentos de até 7 dias atrás
 }
 
 # ---------------------------------------------------------------------------

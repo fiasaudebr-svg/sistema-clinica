@@ -22,6 +22,8 @@ urlpatterns = [
     path("recepcao/", views.agenda_dia, name="agenda_dia"),
     path("recepcao/<int:pk>/acao/", views.agenda_acao, name="agenda_acao"),
     path("recepcao/espera/", views.lista_espera, name="lista_espera"),
+    path("recepcao/marcar/", views.marcar_consulta, name="marcar_consulta"),
+    path("pacientes/cpf/", views.paciente_por_cpf, name="paciente_por_cpf"),
     path("autorizacoes/", views.autorizacoes, name="autorizacoes"),
     path("relatorios/", views.relatorios, name="relatorios"),
     path("gestao/", views.painel_gestao, name="painel_gestao"),
@@ -42,6 +44,7 @@ urlpatterns = [
     # Profissional
     path("atendimentos/", views.meus_atendimentos, name="meus_atendimentos"),
     path("atendimentos/<int:pk>/evoluir/", views.evoluir, name="evoluir"),
+    path("atendimentos/retroativa/", views.evolucao_retroativa, name="evolucao_retroativa"),
     path("atendimentos/<int:pk>/chamar/", views.chamar_paciente, name="chamar_paciente"),
     path("atendimentos/<int:pk>/organizar/", views.organizar_evolucao, name="organizar_evolucao"),
     path("evolucoes/<int:pk>/assinatura.<str:formato>", views.baixar_assinatura, name="baixar_assinatura"),

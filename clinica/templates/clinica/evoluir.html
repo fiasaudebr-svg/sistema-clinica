@@ -3,6 +3,7 @@
 <a href="{% url 'meus_atendimentos' %}" class="voltar">← Atendimentos</a>
 <h1>{{ agendamento.paciente.nome }}</h1>
 <p class="sub">{{ agendamento.inicio|date:"d/m/Y H:i" }} · {{ agendamento.convenio|default:"Particular" }}</p>
+{% if retroativa %}<div class="aviso info">Evolução retroativa referente ao atendimento de {{ agendamento.inicio|date:"d/m/Y \à\s H:i" }}.</div>{% endif %}
 <div class="colunas">
 <form method="post" class="caixa" id="form-evolucao">{% csrf_token %}
   <div class="ferramentas">
