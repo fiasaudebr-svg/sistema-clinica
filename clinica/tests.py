@@ -1742,3 +1742,49 @@ class AgendasPlanilhaTest(TestCase):
         r = self.client.get(reverse("admin:clinica_horarioatendimento_changelist") + f"?unidade__id__exact={vp.id}")
         self.assertContains(r, "Maria da Silva")
         self.assertNotContains(r, "Joao Souza")
+
+
+class PeriodoPreferidoTest(TestCase):
+    """O paciente escolhe manhã, tarde ou noite e vê só quem tem horário livre nesse período."""
+
+    def setUp(self):
+        from .models import HorarioAtendimento, Unidade
+        self.unidade = Unidade.objects.create(nome="Unidade Teste")
+        self.esp = Especialidade.objects.create(nome="Psicologia")
+        self.manha = Profissional.objects.create(nome="Ana Manhã", especialidade=self.esp, conselho="CRP",
+                                                 numero_conselho="1", uf_conselho="DF")
+        self.noite = Profissional.objects.create(nome="Bia Noite", especialidade=self.esp, conselho="CRP",
+                                                 numero_conselho="2", uf_conselho="DF")
+        for dia in range(7):
+            HorarioAtendimento.objects.create(profissional=self.manha, unidade=self.unidade, dia_semana=dia,
+                                              inicio=time(8), fim=time(10), duracao_minutos=60)
+            HorarioAtendimento.objects.create(profissional=self.noite, unidade=self.unidade, dia_semana=dia,
+                                              inicio=time(18), fim=time(20), duracao_minutos=60)
+        self.url = reverse("agendar") + f"?unidade={self.unidade.id}&especialidade={self.esp.id}"
+
+    def test_aba_do_periodo_mostra_quem_pode(self):
+        r = self.client.get(self.url)
+        self.assertContains(r, "Período que você prefere")
+        self.assertContains(r, "Ana Manhã")
+        self.assertContains(r, "Bia Noite")
+        r = self.client.get(self.url + "&periodo=manha")
+        self.assertContains(r, "Ana Manhã")
+        self.assertNotContains(r, "Bia Noite")
+        self.assertContains(r, "Próximo horário (manhã)")
+        self.assertContains(r, f"?unidade={self.unidade.id}&periodo=manha")
+        r = self.client.get(self.url + "&periodo=tarde")
+        self.assertNotContains(r, "Ana Manhã")
+        self.assertContains(r, "Ninguém desta especialidade tem horário livre de tarde")
+
+    def test_calendario_e_horarios_so_do_periodo(self):
+        dias = servicos.dias_com_horario(self.manha, unidade=self.unidade, periodo="noite")
+        self.assertEqual(dias, [])
+        dias = servicos.dias_com_horario(self.noite, unidade=self.unidade, periodo="noite")
+        self.assertTrue(dias)
+        dia = dias[0][0]
+        r = self.client.get(reverse("agendar_horario", args=[self.noite.id])
+                            + f"?unidade={self.unidade.id}&periodo=noite&dia={dia:%Y-%m-%d}")
+        self.assertContains(r, ">18:00<")
+        self.assertContains(r, f"unidade={self.unidade.id}&amp;periodo=noite&amp;dia=")
+        r = self.client.get(reverse("agendar_horario", args=[self.manha.id]) + f"?unidade={self.unidade.id}&periodo=noite")
+        self.assertContains(r, "Não há horários livres de noite")

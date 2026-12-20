@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (102 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (105 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -221,7 +221,8 @@ dias, horários, intervalo e quantos pacientes cabem em cada horário. Exemplos:
   **Observações** do profissional. Rodar de novo atualiza, não duplica.
 
 O paciente marca em 6 etapas: unidade → especialidade → profissional → dia no calendário →
-horário → dados (documento com foto obrigatório; carteirinha obrigatória no convênio).
+horário → dados. Na escolha do profissional ele indica o **período que prefere** (manhã, tarde
+ou noite) e vê só quem tem vaga nesse período, com o próximo horário de cada um (documento com foto obrigatório; carteirinha obrigatória no convênio).
 
 1. Crie uma conta grátis no Render entrando com o GitHub.
 2. **New → Blueprint**, escolha o repositório deste sistema e clique em **Apply**.

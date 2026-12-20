@@ -718,3 +718,14 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .autorizacao-paciente .aut-ok { color: var(--ok-fg); font-size: 1.05rem; }
 @media (max-width: 800px) { .agenda-paciente { grid-template-columns: 1fr; } }
 .link-quebra a { overflow-wrap: anywhere; }
+
+/* Período que o paciente prefere (manhã / tarde / noite) */
+.abas-periodo .chip small { opacity: .75; font-weight: 400; margin-left: .2rem; }
+.abas-periodo .chip b { margin-left: .35rem; font-size: .8em; background: rgba(0,0,0,.08); border-radius: 999px; padding: 0 .45rem; }
+.abas-periodo .chip.ativo b { background: rgba(255,255,255,.25); }
+.abas-periodo .chip.vazio { opacity: .55; }
+.cartao.pessoa .proximo-horario { margin-top: .4rem; font-size: .9rem; color: var(--cor-texto); }
+.cartao.pessoa .periodos-atende { font-size: .82rem; }
+.cartao.pessoa.sem-horario { opacity: .7; }
+.cartao span.avatar { color: #fff; font-size: 1rem; }
+.abas-periodo .chip.ativo small { color: #fff; opacity: .85; }

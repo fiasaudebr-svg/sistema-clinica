@@ -127,17 +127,59 @@ def unidades_do_profissional(profissional):
     return list(Unidade.objects.filter(horarios__profissional=profissional, ativa=True).distinct())
 
 
-def dias_com_horario(profissional, a_partir_de=None, dias=None, unidade=None):
-    """Próximos dias que têm pelo menos um horário livre: [(data, [horários])]."""
+# Períodos do dia que o paciente pode preferir no agendamento online: (chave, nome, faixa, hora início, hora fim)
+PERIODOS = [
+    ("manha", "Manhã", "até 12h", 0, 12),
+    ("tarde", "Tarde", "12h às 18h", 12, 18),
+    ("noite", "Noite", "a partir das 18h", 18, 24),
+]
+CHAVES_PERIODO = {p[0] for p in PERIODOS}
+
+
+def periodo_de(inicio):
+    hora = timezone.localtime(inicio).hour
+    return next(chave for chave, _n, _f, de, ate in PERIODOS if de <= hora < ate)
+
+
+def dias_com_horario(profissional, a_partir_de=None, dias=None, unidade=None, periodo=None):
+    """Próximos dias que têm pelo menos um horário livre: [(data, [horários])]. periodo: manha/tarde/noite."""
     hoje = timezone.localdate() if a_partir_de is None else a_partir_de
     dias = dias or settings.AGENDAMENTO["dias_a_frente"]
+    dias_semana = set(profissional.horarios.values_list("dia_semana", flat=True))
     resultado = []
     for n in range(dias):
         dia = hoje + timedelta(days=n)
+        if dia.weekday() not in dias_semana:
+            continue
         livres = horarios_livres(profissional, dia, unidade=unidade, online=True)
+        if periodo:
+            livres = [h for h in livres if periodo_de(h[0]) == periodo]
         if livres:
             resultado.append((dia, livres))
     return resultado
+
+
+def proximos_por_periodo(profissional, unidade=None, a_partir_de=None):
+    """
+    O próximo horário livre do profissional em cada período do dia, para o paciente
+    escolher quem pode atender quando ele prefere: {"manha": início, "tarde": ..., "noite": ...}.
+    Para de procurar assim que achar os três.
+    """
+    hoje = timezone.localdate() if a_partir_de is None else a_partir_de
+    turnos = profissional.horarios.all()
+    if unidade is not None:
+        turnos = turnos.filter(unidade=unidade)
+    dias_semana = set(turnos.values_list("dia_semana", flat=True))
+    achados = {}
+    for n in range(settings.AGENDAMENTO["dias_a_frente"]):
+        dia = hoje + timedelta(days=n)
+        if dia.weekday() not in dias_semana:
+            continue
+        for ini, _fim in horarios_livres(profissional, dia, unidade=unidade, online=True):
+            achados.setdefault(periodo_de(ini), ini)
+        if len(achados) == len(PERIODOS):
+            break
+    return achados
 
 
 class HorarioIndisponivel(Exception):

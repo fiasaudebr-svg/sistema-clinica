@@ -1,0 +1,6 @@
+<nav class="chips-unidade abas-periodo" aria-label="Período que você prefere">
+  <span class="sub">Período que você prefere:</span>
+  {% for a in abas_periodo %}
+  <a class="chip{% if a.chave == periodo %} ativo{% endif %}{% if a.qtd == 0 and a.chave %} vazio{% endif %}" href="?{{ base_periodo }}{% if a.chave %}periodo={{ a.chave }}{% endif %}"{% if a.chave == periodo %} aria-current="true"{% endif %}{% if a.faixa %} title="{{ a.faixa }}"{% endif %}>{{ a.nome }}{% if a.faixa %} <small>{{ a.faixa }}</small>{% endif %}{% if a.qtd is not None %} <b>{{ a.qtd }}</b>{% endif %}</a>
+  {% endfor %}
+</nav>

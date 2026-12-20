@@ -107,6 +107,19 @@ def _unidade_escolhida(request):
         return None
 
 
+def _periodo_escolhido(request):
+    periodo = request.GET.get("periodo", "")
+    return periodo if periodo in servicos.CHAVES_PERIODO else ""
+
+
+def _abas_periodo(contagem=None):
+    """Abas "Qualquer horário / Manhã / Tarde / Noite" (com quantos profissionais podem em cada uma)."""
+    abas = [{"chave": "", "nome": "Qualquer horário", "faixa": "", "qtd": (contagem or {}).get("")}]
+    for chave, nome, faixa, _de, _ate in servicos.PERIODOS:
+        abas.append({"chave": chave, "nome": nome, "faixa": faixa, "qtd": (contagem or {}).get(chave)})
+    return abas
+
+
 def _profissionais_online():
     return Profissional.objects.filter(ativo=True, agendamento_online=True).select_related("especialidade")
 
@@ -137,9 +150,25 @@ def agendar_escolher_profissional(request):
             "unidade": unidade, "unidades": unidades, "passo": 2,
             "especialidades": [(e, sum(1 for p in profissionais if p.especialidade_id == e.id)) for e in especialidades],
         })
+    # Passo 3: quem pode atender no período que o paciente prefere, com o próximo horário de cada um
+    periodo = _periodo_escolhido(request)
+    da_especialidade = [p for p in profissionais if p.especialidade_id == especialidade.id]
+    contagem = {"": 0}
+    for p in da_especialidade:
+        p.proximos = servicos.proximos_por_periodo(p, unidade=unidade)
+        p.periodos = [nome for chave, nome, *_ in servicos.PERIODOS if chave in p.proximos]
+        p.proximo = p.proximos.get(periodo) if periodo else min(p.proximos.values(), default=None)
+        contagem[""] += 1 if p.proximos else 0
+        for chave in p.proximos:
+            contagem[chave] = contagem.get(chave, 0) + 1
+    com_horario = sorted((p for p in da_especialidade if p.proximo), key=lambda p: (p.proximo, p.nome))
+    sem_horario = [] if periodo else [p for p in da_especialidade if not p.proximo]
     return render(request, "clinica/agendar_profissional.html", {
         "unidade": unidade, "unidades": unidades, "especialidade": especialidade, "passo": 3,
-        "profissionais": [p for p in profissionais if p.especialidade_id == especialidade.id],
+        "profissionais": com_horario + sem_horario, "periodo": periodo,
+        "base_query": (f"unidade={unidade.id}&" if unidade else "") + f"especialidade={especialidade.id}&",
+        "abas_periodo": _abas_periodo({k: contagem.get(k, 0) for k in [""] + list(servicos.CHAVES_PERIODO)}),
+        "nome_periodo": next((n for c, n, *_ in servicos.PERIODOS if c == periodo), ""),
     })
 
 
@@ -151,7 +180,10 @@ def agendar_escolher_horario(request, profissional_id):
     unidade = _unidade_escolhida(request)
     if unidade not in unidades:
         unidade = unidades[0] if len(unidades) == 1 else None
-    livres = dict(servicos.dias_com_horario(profissional, unidade=unidade))
+    periodo = _periodo_escolhido(request)
+    livres = dict(servicos.dias_com_horario(profissional, unidade=unidade, periodo=periodo or None))
+    from urllib.parse import urlencode
+    filtro = urlencode({k: v for k, v in [("unidade", unidade.id if unidade else ""), ("periodo", periodo)] if v})
     hoje = timezone.localdate()
 
     dia = _ler_data(request.GET.get("dia"))
@@ -173,6 +205,9 @@ def agendar_escolher_horario(request, profissional_id):
     return render(request, "clinica/agendar_horario.html", {
         "profissional": profissional, "unidades": unidades, "unidade": unidade, "passo": 5 if dia else 4,
         "semanas": semanas, "mes": mes, "dia": dia, "horarios": livres.get(dia, []), "tem_livres": bool(livres),
+        "periodo": periodo, "abas_periodo": _abas_periodo(), "filtro": filtro + "&" if filtro else "",
+        "base_query": f"unidade={unidade.id}&" if unidade else "",
+        "nome_periodo": next((n for c, n, *_ in servicos.PERIODOS if c == periodo), ""),
         "mes_anterior": mes_anterior if mes_anterior >= hoje.replace(day=1) else None,
         "mes_seguinte": mes_seguinte if mes_seguinte <= ultimo else None,
         "dias_semana": ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],

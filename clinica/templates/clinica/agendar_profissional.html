@@ -5,13 +5,18 @@
 <h1>3. Escolha o profissional</h1>
 <p class="sub"><strong>{{ especialidade.nome }}</strong>{% if unidade %} · 📍 Unidade {{ unidade.nome }}{% endif %}</p>
 {% include "clinica/_passos_agendar.html" %}
+{% include "clinica/_abas_periodo.html" with base_periodo=base_query %}
 <div class="cartoes">
 {% for p in profissionais %}
-  <a class="cartao pessoa" href="{% url 'agendar_horario' p.id %}{% if unidade %}?unidade={{ unidade.id }}{% endif %}">
+  <a class="cartao pessoa{% if not p.proximo %} sem-horario{% endif %}" href="{% url 'agendar_horario' p.id %}?{% if unidade %}unidade={{ unidade.id }}{% endif %}{% if periodo %}&periodo={{ periodo }}{% endif %}">
     <span class="avatar grande-avatar">{{ p.iniciais }}</span>
-    <strong>{{ p.nome }}</strong><span>{{ p.especialidade.nome }}</span>{% if p.registro %}<span>{{ p.registro }}</span>{% endif %}</a>
+    <strong>{{ p.nome }}</strong><span>{{ p.especialidade.nome }}</span>{% if p.registro %}<span>{{ p.registro }}</span>{% endif %}
+    {% if p.proximo %}<span class="proximo-horario">Próximo horário{% if nome_periodo %} ({{ nome_periodo|lower }}){% endif %}: <b>{{ p.proximo|date:"D, d/m" }} às {{ p.proximo|time:"H:i" }}</b></span>
+    <span class="periodos-atende">Tem vaga de: {{ p.periodos|join:" · "|lower }}</span>
+    {% else %}<span class="proximo-horario">Sem horário livre nos próximos dias · lista de espera</span>{% endif %}
+  </a>
 {% empty %}
-  <p>Nenhum profissional disponível.{% if CLINICA.telefone %} Fale com a clínica: {{ CLINICA.telefone }}.{% endif %}</p>
+  <p>{% if nome_periodo %}Ninguém desta especialidade tem horário livre de {{ nome_periodo|lower }} nos próximos dias. <a href="?{{ base_query }}">Ver todos os horários</a>{% else %}Nenhum profissional disponível.{% endif %}{% if CLINICA.telefone %} Fale com a clínica: {{ CLINICA.telefone }}.{% endif %}</p>
 {% endfor %}
 </div>
 {% endblock %}
