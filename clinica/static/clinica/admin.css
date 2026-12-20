@@ -1,7 +1,7 @@
 /* Cadastros (admin do Django) com as cores do sistema */
 :root, html[data-theme="light"] {
-  --primary: #2563eb;
-  --secondary: #0b1220;
+  --primary: #314299;
+  --secondary: #1f2a6b;
   --accent: #93c5fd;
   --primary-fg: #fff;
   --body-fg: #0f172a;
@@ -10,22 +10,22 @@
   --body-loud-color: #0f172a;
   --header-color: #cbd5e1;
   --header-branding-color: #fff;
-  --header-bg: #0b1220;
+  --header-bg: #141b45;
   --header-link-color: #e2e8f0;
   --breadcrumbs-fg: #5b6478;
-  --breadcrumbs-link-fg: #1d4ed8;
+  --breadcrumbs-link-fg: #2b3a8c;
   --breadcrumbs-bg: #f4f6fb;
-  --link-fg: #1d4ed8;
+  --link-fg: #2b3a8c;
   --link-hover-color: #1e40af;
   --link-selected-fg: #1e40af;
   --hairline-color: #e4e8f0;
   --border-color: #cfd6e3;
   --selected-bg: #eaf1ff;
   --selected-row: #f5f8ff;
-  --button-bg: #2563eb;
-  --button-hover-bg: #1d4ed8;
-  --default-button-bg: #1d4ed8;
-  --default-button-hover-bg: #1e40af;
+  --button-bg: #314299;
+  --button-hover-bg: #26357f;
+  --default-button-bg: #26357f;
+  --default-button-hover-bg: #1d2a66;
   --close-button-bg: #64748b;
   --close-button-hover-bg: #475569;
   --object-tools-bg: #475569;
@@ -43,11 +43,9 @@ html[data-theme="dark"] {
 }
 body { font-family: var(--font-family-primary); }
 #header { padding: 12px 24px; }
-#site-name a.marca-admin { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: #fff; }
-.logo-admin {
-  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
-  background: linear-gradient(135deg, #3b82f6, #14b8a6); color: #fff; font-weight: 800; font-size: .95rem;
-}
+#site-name a.marca-admin { display: inline-flex; align-items: center; gap: 14px; font-weight: 600; font-size: 1rem; color: #fff; }
+.logo-admin { height: 42px; width: auto; display: block; }
+#site-name a.marca-admin span { padding-left: 14px; border-left: 1px solid rgba(255,255,255,.25); }
 #user-tools { text-transform: none; letter-spacing: 0; font-size: .85rem; }
 div.breadcrumbs { padding: 10px 24px; border-bottom: 1px solid var(--hairline-color); }
 .module h2, .module caption, .inline-group h2 { background: var(--secondary); border-radius: 8px 8px 0 0; text-transform: none; letter-spacing: 0; font-weight: 600; }

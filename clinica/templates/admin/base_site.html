@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="{% static 'clinica/marca/simbolo-quadrado.svg' %}">
+<link rel="apple-touch-icon" href="{% static 'clinica/marca/apple-touch-icon.png' %}">
 <link rel="stylesheet" href="{% static 'clinica/admin.css' %}?v={{ ESTILO_VERSAO }}">
 {% endblock %}
 {% block branding %}
-<div id="site-name"><a href="{% url 'admin:index' %}" class="marca-admin"><span class="logo-admin">{{ CLINICA.nome|slice:":1"|upper }}</span>Cadastros</a></div>
+<div id="site-name"><a href="{% url 'admin:index' %}" class="marca-admin"><img class="logo-admin" src="{% static 'clinica/marca/logo-branco.svg' %}" alt="{{ CLINICA.nome }}" height="36"><span>Cadastros</span></a></div>
 {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
 {% endblock %}
 {% block userlinks %}<a href="{% url 'inicio' %}">← Voltar ao sistema</a> / {{ block.super }}{% endblock %}

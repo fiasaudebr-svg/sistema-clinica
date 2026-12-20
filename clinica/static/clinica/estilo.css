@@ -12,10 +12,11 @@
   --texto: #0f172a;
   --texto-2: #5b6478;
   --texto-3: #8a93a6;
-  --cor: #2563eb;
-  --cor-forte: #1d4ed8;
-  --cor-suave: #eaf1ff;
-  --cor-texto: #1d4ed8;
+  --cor: #314299;          /* azul da marca Vivace */
+  --cor-forte: #26357f;
+  --cor-suave: #eceefb;
+  --cor-texto: #2b3a8c;
+  --ouro: #b6a951;         /* dourado da marca */
   --verde: #16a34a;
   --verde-forte: #15803d;
   --sombra: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px rgba(15, 23, 42, .05);
@@ -26,8 +27,8 @@
   --alerta-fg: #a16207; --alerta-bg: #fdf4d8;
   --erro-fg: #b91c1c;   --erro-bg: #fde8e8;
   --neutro-fg: #475569; --neutro-bg: #eef1f6;
-  --lateral: #0b1220;
-  --lateral-2: #131c2e;
+  --lateral: #141b45;
+  --lateral-2: #1e2760;
   --lateral-texto: #aab4c8;
   color-scheme: light;
 }
@@ -41,10 +42,11 @@
   --texto: #e7ecf5;
   --texto-2: #9aa6bd;
   --texto-3: #6f7b93;
-  --cor: #4f8cff;
-  --cor-forte: #6b9dff;
-  --cor-suave: #16244a;
-  --cor-texto: #8fb4ff;
+  --cor: #5468d4;
+  --cor-forte: #6c7fe0;
+  --cor-suave: #1a2150;
+  --cor-texto: #a9b4f2;
+  --ouro: #cfc27a;
   --verde: #22a95b;
   --verde-forte: #2bbf68;
   --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
@@ -54,8 +56,8 @@
   --alerta-fg: #facc15; --alerta-bg: rgba(250, 204, 21, .13);
   --erro-fg: #f87171;   --erro-bg: rgba(248, 113, 113, .14);
   --neutro-fg: #a5b0c4; --neutro-bg: rgba(148, 163, 184, .13);
-  --lateral: #070b14;
-  --lateral-2: #111827;
+  --lateral: #0b1030;
+  --lateral-2: #161d4a;
   color-scheme: dark;
 }
 
@@ -92,7 +94,7 @@ kbd { font: 600 .7rem/1 Inter, system-ui, sans-serif; padding: .25rem .4rem; bor
 .marca { display: flex; align-items: center; gap: .65rem; text-decoration: none; color: inherit; padding: .25rem .4rem .6rem; }
 .marca-icone {
   display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none;
-  background: linear-gradient(135deg, #3b82f6, #06b6d4 60%, #10b981); color: #fff;
+  background: linear-gradient(135deg, #314299, #4a5cc0); color: #fff;
   font-weight: 800; font-size: 1rem; box-shadow: 0 6px 18px rgba(37, 99, 235, .35);
 }
 .marca-nome { font-weight: 700; color: #fff; letter-spacing: -.01em; line-height: 1.2; font-size: .95rem; }
@@ -118,7 +120,7 @@ kbd { font: 600 .7rem/1 Inter, system-ui, sans-serif; padding: .25rem .4rem; bor
 .menu .externo { margin-left: auto; font-size: .8rem; opacity: .5; }
 .usuario { display: flex; align-items: center; gap: .6rem; padding: .7rem .5rem .2rem; border-top: 1px solid rgba(255, 255, 255, .07); }
 .usuario form { margin: 0; }
-.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; flex: none; background: linear-gradient(135deg, #6366f1, #3b82f6); color: #fff; font-weight: 700; font-size: .9rem; }
+.avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; flex: none; background: linear-gradient(135deg, #314299, #5468d4); color: #fff; font-weight: 700; font-size: .9rem; }
 .usuario-nome { flex: 1; min-width: 0; color: #fff; font-size: .86rem; font-weight: 600; line-height: 1.25; overflow: hidden; }
 .usuario-nome small { display: block; color: #7d88a0; font-weight: 500; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .icone-botao {
@@ -157,8 +159,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 1.6rem 2rem 4rem; }
 .topo-publico-dir { display: flex; align-items: center; gap: .5rem; }
 .publico main { max-width: 1040px; padding-top: .5rem; }
 .publico { background:
-  radial-gradient(1100px 420px at 85% -120px, color-mix(in srgb, #06b6d4 16%, transparent), transparent 70%),
-  radial-gradient(900px 380px at 0% -140px, color-mix(in srgb, #3b82f6 18%, transparent), transparent 70%),
+  radial-gradient(1100px 420px at 85% -120px, color-mix(in srgb, #b6a951 14%, transparent), transparent 70%),
+  radial-gradient(900px 380px at 0% -140px, color-mix(in srgb, #314299 16%, transparent), transparent 70%),
   var(--fundo); background-repeat: no-repeat; }
 
 /* ---------- blocos ---------- */
@@ -187,7 +189,7 @@ details[open] > summary { margin-bottom: .5rem; }
 .cartao strong { font-size: 1rem; font-weight: 650; }
 .cartao span { color: var(--texto-2); font-size: .88rem; }
 .cartao::after { content: "→"; position: absolute; right: 1.1rem; top: 1rem; color: var(--texto-3); transition: transform .15s, color .15s; }
-.cartao:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--cor) 45%, var(--borda)); box-shadow: 0 10px 30px rgba(37, 99, 235, .12); }
+.cartao:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--cor) 45%, var(--borda)); box-shadow: 0 10px 30px rgba(49, 66, 153, .14); }
 .cartao:hover::after { transform: translateX(3px); color: var(--cor); }
 
 /* números (relatórios) */
@@ -353,7 +355,7 @@ summary.erro { color: var(--erro-fg); font-weight: 600; cursor: pointer; }
   background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; box-shadow: var(--sombra);
   color: inherit; text-decoration: none; overflow: hidden;
 }
-.kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, #3b82f6, #06b6d4); opacity: .0; transition: opacity .15s; }
+.kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--cor), var(--ouro)); opacity: .0; transition: opacity .15s; }
 a.kpi:hover { border-color: color-mix(in srgb, var(--cor) 40%, var(--borda)); }
 a.kpi:hover::before { opacity: 1; }
 .kpi span { color: var(--texto-2); font-size: .8rem; font-weight: 550; }
@@ -409,9 +411,9 @@ svg.grafico path:hover, svg.grafico rect:hover { opacity: .82; }
 .entrar-arte {
   position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
   padding: 2.5rem 3rem; color: #e8eefc;
-  background: radial-gradient(800px 500px at 110% 110%, rgba(16, 185, 129, .35), transparent 60%),
-              radial-gradient(700px 500px at -10% -10%, rgba(59, 130, 246, .55), transparent 60%),
-              linear-gradient(160deg, #0b1220, #0f1d3a 55%, #0b2540);
+  background: radial-gradient(800px 500px at 110% 110%, rgba(182, 169, 81, .30), transparent 60%),
+              radial-gradient(700px 500px at -10% -10%, rgba(73, 94, 200, .55), transparent 60%),
+              linear-gradient(160deg, #0c1230, #1a2563 55%, #16205a);
 }
 .entrar-arte .marca-nome { color: #fff; font-size: 1.1rem; }
 .entrar-arte h2 { font-size: 2.3rem; line-height: 1.12; letter-spacing: -.035em; font-weight: 800; color: #fff; margin: 0 0 1rem; max-width: 15ch; }
@@ -432,12 +434,12 @@ svg.grafico path:hover, svg.grafico rect:hover { opacity: .82; }
 
 /* ---------- painel de chamada (TV) ---------- */
 body.painel {
-  background: radial-gradient(1200px 600px at 100% 0%, rgba(20, 184, 166, .18), transparent 60%), #070d18;
+  background: radial-gradient(1200px 600px at 100% 0%, rgba(84, 104, 212, .22), transparent 60%), #0a0f2a;
   color: #f1f5f9; min-height: 100vh; margin: 0; padding: 2rem 3rem; font-size: 1.4rem;
 }
 body.painel header { display: flex; justify-content: space-between; font-size: 1.5rem; opacity: .85; font-weight: 600; }
 .painel-atual { margin: 2.5rem 0; padding: 3.2rem; border-radius: 28px; text-align: center;
-  background: linear-gradient(135deg, #0f766e, #115e59 50%, #134e4a); box-shadow: 0 30px 80px rgba(13, 148, 136, .25); }
+  background: linear-gradient(135deg, #314299, #26357f 55%, #1d2a66); box-shadow: 0 30px 80px rgba(49, 66, 153, .35); border-bottom: 4px solid #b6a951; }
 .painel-nome { font-size: 5.2rem; font-weight: 800; letter-spacing: -.03em; margin: 0; }
 .painel-sala { font-size: 2.4rem; margin: .5rem 0 0; color: #99f6e4; }
 .painel-vazio { font-size: 2.4rem; opacity: .7; }
@@ -495,7 +497,7 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .passos { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; padding: 0; margin: 1.2rem 0 .5rem; color: var(--texto-2); font-size: .9rem; font-weight: 550; }
 .passos b { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: .45rem; border-radius: 50%; background: var(--superficie); border: 1px solid var(--borda-forte); font-size: .75rem; color: var(--texto); }
 .cartao.pessoa { padding-top: 1.1rem; }
-.grande-avatar { width: 44px; height: 44px; margin-bottom: .4rem; color: #fff; font-size: 1rem; letter-spacing: .02em; background: linear-gradient(135deg, #3b82f6, #06b6d4); }
+.grande-avatar { width: 44px; height: 44px; margin-bottom: .4rem; color: #fff; font-size: 1rem; letter-spacing: .02em; background: linear-gradient(135deg, #314299, #5468d4); }
 
 /* Unidades (Vicente Pires, etc.) */
 .chips-unidade { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 1.25rem; }
@@ -525,3 +527,13 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
   .form-dados { grid-template-columns: 1fr; }
   .form-dados .botao-enviar { justify-self: stretch; width: 100%; padding: .9rem; }
 }
+
+/* Logo da clínica */
+.marca-logo { padding: .25rem .4rem .75rem; }
+.marca-logo img { display: block; height: auto; }
+.logo-lateral { width: 180px; max-width: 100%; }
+.logo-topo { width: auto !important; height: 58px !important; }
+.logo-arte { width: 250px; }
+.logo-form { width: 190px; }
+.logo-painel { height: 84px; width: auto; }
+@media (max-width: 700px) { .logo-topo { height: 46px !important; } }

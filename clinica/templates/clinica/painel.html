@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{% static 'clinica/estilo.css' %}?v={{ ESTILO_VERSAO }}">
 </head>
 <body class="painel">
-<header><span>{{ nome_clinica }}</span><span id="relogio"></span></header>
+<header><img class="logo-painel" src="{% static 'clinica/marca/logo-branco.svg' %}" alt="{{ nome_clinica }}" height="64"><span id="relogio"></span></header>
 <section id="atual" class="painel-atual"><p class="painel-vazio">Aguarde ser chamado(a).</p></section>
 <section><h2>Últimas chamadas</h2><ul id="ultimas"></ul></section>
 <button id="som" class="botao">Ativar som</button>

@@ -143,7 +143,7 @@ DOCUMENTO_TAMANHO_MAX_MB = 10
 # Dados da clínica (aparecem nas telas, no WhatsApp e no XML do faturamento)
 # ---------------------------------------------------------------------------
 CLINICA = {
-    "nome": os.environ.get("CLINICA_NOME", "Clínica Multiprofissional"),
+    "nome": os.environ.get("CLINICA_NOME", "Vivace Fisioterapia e Medicina Integrada"),
     "cnpj": os.environ.get("CLINICA_CNPJ", ""),
     "cnes": os.environ.get("CLINICA_CNES", ""),
     "telefone": os.environ.get("CLINICA_TELEFONE", ""),
