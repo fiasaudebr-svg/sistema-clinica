@@ -1788,3 +1788,21 @@ class PeriodoPreferidoTest(TestCase):
         self.assertContains(r, f"unidade={self.unidade.id}&amp;periodo=noite&amp;dia=")
         r = self.client.get(reverse("agendar_horario", args=[self.manha.id]) + f"?unidade={self.unidade.id}&periodo=noite")
         self.assertContains(r, "Não há horários livres de noite")
+
+
+class AtendimentoOnlineTest(TestCase):
+    def test_erika_diniz_atende_so_online_e_aparece_para_o_paciente(self):
+        import os
+        from .models import Unidade
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": "senha-de-teste-123"}):
+            call_command("ambiente_teste", stdout=io.StringIO())
+        online = Unidade.objects.get(nome="Atendimento on-line")
+        self.assertTrue(online.ativa)
+        erika = Profissional.objects.get(nome="Erika Diniz")
+        self.assertEqual(set(erika.horarios.values_list("unidade__nome", flat=True)), {"Atendimento on-line"})
+        self.assertIn("Atende on-line", erika.observacoes)
+        r = self.client.get(reverse("agendar"))
+        self.assertContains(r, "Atendimento on-line")
+        r = self.client.get(reverse("agendar") + f"?unidade={online.id}&especialidade={erika.especialidade_id}")
+        self.assertContains(r, "Erika Diniz")
+        self.assertTrue(servicos.dias_com_horario(erika, unidade=online))

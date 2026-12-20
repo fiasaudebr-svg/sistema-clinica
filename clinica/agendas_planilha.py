@@ -27,7 +27,17 @@ UNIDADES = {
     "ALBANY - VIVACE KIDS": ("Águas Claras · Albany · Vivace Kids", "Águas Claras · Albany", True),
     # "Procedimentos" aparece no relatório como local de atendimento, sem endereço: fica fora do online
     "PROCEDIMENTOS": ("Procedimentos", None, False),
+    "ON-LINE": ("Atendimento on-line", None, True),
 }
+
+# Agendas que a clínica informou atender de outro jeito do que o relatório mostra:
+# {agenda: {unidade no relatório: unidade de verdade}}
+UNIDADE_INFORMADA = {
+    "ERIKA DINIZ": {"PROCEDIMENTOS": "ON-LINE"},  # atende só on-line (informado pela clínica)
+}
+
+# Endereço das unidades sem endereço físico
+ENDERECOS = {"Atendimento on-line": "Consulta por vídeo"}
 
 ESPECIALIDADES = {
     "NUTRICIONISTA": "Nutrição",
@@ -242,6 +252,7 @@ def planejar(cadastro, realizado):
         info = {}
         for r in unidades_da_agenda:
             nome_unidade = chave(r.get("Unidade"))
+            nome_unidade = UNIDADE_INFORMADA.get(chave(nome_original), {}).get(nome_unidade, nome_unidade)
             if nome_unidade not in UNIDADES:
                 avisos.append(f"{agenda['nome']}: unidade '{r.get('Unidade')}' desconhecida; ignorada.")
                 continue
@@ -322,6 +333,9 @@ def observacoes(agenda):
     if agenda.get("extras"):
         linhas.append("Horários extras na planilha (não entram na agenda): " + "; ".join(
             f"{dia} {', '.join(h)}" for dia, h in agenda["extras"].items()) + ".")
+    if any(h["unidade"] == "Atendimento on-line" for h in agenda.get("horarios", [])):
+        linhas.append("Atende on-line (consulta por vídeo), informado pela clínica; "
+                      "no relatório aparecia como \"Procedimentos\".")
     if agenda.get("motivo_fora_do_online"):
         linhas.append(f"Fora do agendamento online: {agenda['motivo_fora_do_online']}.")
     if agenda.get("conselho") == "a preencher" or not agenda.get("cbo"):
@@ -362,6 +376,9 @@ def aplicar(plano, apelidos=None):
         unidades = {}
         for nome, referencia, ativa in UNIDADES.values():
             u, criada = Unidade.objects.get_or_create(nome=nome, defaults={"ativa": ativa})
+            if not u.endereco and nome in ENDERECOS:
+                u.endereco = ENDERECOS[nome]
+                u.save(update_fields=["endereco"])
             if ativa and not u.telefone:
                 u.telefone = TELEFONE_CLINICA
                 u.save(update_fields=["telefone"])

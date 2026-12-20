@@ -903,13 +903,13 @@
   "intervalo_planilha": "60",
   "pacientes_por_horario_planilha": "1",
   "registros_por_unidade": {
-   "Procedimentos": 14
+   "Atendimento on-line": 14
   },
   "agendamento_online": true,
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "16:00",
     "fim": "21:00",
@@ -917,7 +917,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "16:00",
     "fim": "21:00",
@@ -925,7 +925,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 4,
     "inicio": "16:00",
     "fim": "21:00",
