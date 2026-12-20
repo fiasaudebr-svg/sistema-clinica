@@ -5,13 +5,14 @@ marcar um paciente que ligou ou mandou mensagem.
 """
 from django import forms
 from django.contrib import admin
+from django.db.models import Count
 from django.utils import timezone
 from django.utils.html import format_html
 from django.urls import reverse
 
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico,
-    ConversaWhatsApp, Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, Paciente,
+    ConversaWhatsApp, Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, OrientacaoConvenio, Paciente,
     PesquisaSatisfacao, Procedimento, Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade, ValorConvenio,
 )
 
@@ -23,12 +24,29 @@ class ConvenioForm(forms.ModelForm):
         widgets = {"ws_senha": forms.PasswordInput(render_value=True)}
 
 
+class OrientacaoInline(admin.StackedInline):
+    model = OrientacaoConvenio
+    extra = 0
+    classes = ["collapse"]
+    fields = ["aba", "especialidade", ("prazo_agendamento", "unidades"), ("contrato", "tipo_guia"), "requisitos",
+              ("sessoes", "validade_pedido"), "codigos", "avaliacao", ("limite_semanal", "prazo_retorno")]
+
+
 @admin.register(Convenio)
 class ConvenioAdmin(admin.ModelAdmin):
     form = ConvenioForm
-    list_display = ["nome", "registro_ans", "codigo_prestador", "versao_tiss", "tem_webservice", "ativo"]
-    list_filter = ["ativo"]
-    search_fields = ["nome"]
+    list_display = ["nome", "aviso_paciente", "atende", "registro_ans", "codigo_prestador", "tem_webservice", "ativo"]
+    list_filter = ["ativo", ("especialidades", admin.RelatedOnlyFieldListFilter)]
+    search_fields = ["nome", "aviso_paciente"]
+    filter_horizontal = ["especialidades"]
+    inlines = [OrientacaoInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(n_especialidades=Count("especialidades", distinct=True))
+
+    @admin.display(description="especialidades atendidas", ordering="n_especialidades")
+    def atende(self, obj):
+        return obj.n_especialidades or "todas"
 
     def get_fieldsets(self, request, obj=None):
         ws = ["ws_url_lote", "ws_url_solicitacao", "ws_login", "ws_senha"]
@@ -42,6 +60,14 @@ class ConvenioAdmin(admin.ModelAdmin):
     @admin.display(description="webservice", boolean=True)
     def tem_webservice(self, obj):
         return bool(obj.ws_url_lote)
+
+
+@admin.register(OrientacaoConvenio)
+class OrientacaoConvenioAdmin(admin.ModelAdmin):
+    list_display = ["convenio", "aba", "especialidade", "prazo_agendamento", "contrato", "tipo_guia", "validade_pedido"]
+    list_filter = ["aba", ("especialidade", admin.RelatedOnlyFieldListFilter), ("convenio", admin.RelatedOnlyFieldListFilter)]
+    search_fields = ["convenio__nome", "aba", "requisitos", "codigos"]
+    list_select_related = ["convenio", "especialidade"]
 
 
 @admin.register(Unidade)

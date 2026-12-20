@@ -10,10 +10,29 @@
     {% if campo.name == "doc_identidade" %}<h3>Documentos <small>(PDF ou foto tirada pelo celular)</small></h3><p class="sub doc-aviso">O documento com foto é obrigatório. Se for pelo convênio, envie também a foto da carteirinha. Anexe a guia ou o pedido médico para a clínica pedir a autorização ao convênio na hora.</p>{% endif %}
     <div class="campo campo-{{ campo.name }} {% if campo.errors %}com-erro{% endif %} {% if campo.name == 'aceite_lgpd' or campo.name == 'aceita_mensagens' %}check{% endif %}">
       {% if campo.name == "aceite_lgpd" or campo.name == "aceita_mensagens" %}{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-      {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+      {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% if campo.help_text %}<small class="helptext">{{ campo.help_text }}</small>{% endif %}{% endif %}
       {{ campo.errors }}
     </div>
   {% endfor %}
   <button class="botao botao-enviar">Confirmar agendamento</button>
 </form>
+{{ avisos_convenio|json_script:"avisos-convenio" }}
+<script>
+(function () {
+  var select = document.getElementById("id_convenio");
+  if (!select) return;
+  var avisos = JSON.parse(document.getElementById("avisos-convenio").textContent);
+  var caixa = document.createElement("p");
+  caixa.className = "aviso-convenio";
+  caixa.setAttribute("role", "status");
+  select.insertAdjacentElement("afterend", caixa);
+  function mostrar() {
+    var texto = avisos[select.value] || "";
+    caixa.textContent = texto ? "⚠ " + texto : "";
+    caixa.hidden = !texto;
+  }
+  select.addEventListener("change", mostrar);
+  mostrar();
+})();
+</script>
 {% endblock %}

@@ -223,6 +223,8 @@ input[readonly] { background: var(--superficie-2); }
 .com-erro input, .com-erro select, .com-erro textarea { border-color: var(--erro-fg); }
 .errorlist { color: var(--erro-fg); margin: .3rem 0; padding-left: 1rem; font-size: .86rem; }
 .helptext, .campo .sub { font-size: .82rem; }
+.aviso-convenio { margin: .45rem 0 .2rem; padding: .5rem .7rem; border-radius: 10px; background: var(--alerta-bg); color: var(--alerta-fg); font-size: .88rem; font-weight: 500; }
+.campo-convenio .helptext { display: block; margin-top: .3rem; color: var(--texto-2); }
 label.inline { display: inline-flex; gap: .45rem; align-items: center; font-weight: 500; margin: 0; color: var(--texto-2); }
 .filtros {
   display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .75rem 0 1rem;

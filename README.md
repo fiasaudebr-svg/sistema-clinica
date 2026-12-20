@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (114 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (122 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -229,6 +229,23 @@ Meta para `/webhooks/whatsapp/`.
 - "Procedimentos" vira uma unidade desativada: a recepção marca, o paciente não vê.
 - Nº do conselho fica "a preencher"; o que a planilha diz e não tem campo próprio vai em
   **Observações** do profissional. Rodar de novo atualiza, não duplica.
+
+**Convênios já cadastrados** (planilha "Orientações de autorização 2026"): 72 convênios, com os
+nomes repetidos unificados (ex.: "STF MED", "STF-MED" e "STF" viram **STF-Med**), em quais
+especialidades a clínica atende cada um e as regras de autorização (prazo, contrato, tipo de guia,
+requisitos, sessões, validade do pedido, códigos, limite semanal, prazo de retorno), em
+**Cadastros → Convênios** e **Orientações de autorização**.
+
+- No site e no WhatsApp o paciente só vê os convênios atendidos na especialidade escolhida
+  (mais "Particular"). No WhatsApp ele pode **escrever o nome** do convênio ("caixa", "unimed").
+- Avisos aparecem na hora da escolha: Bradesco (não atende Nacional Flex), Mediservice (não
+  atende Branco), Cassi (não atende Cassi Vida), Unimed VTRP (só carteirinha 0029).
+- Convênio cadastrado à mão, sem especialidade marcada, aparece em todas.
+- **As senhas e logins dos portais que estão na planilha NÃO são importados**: a coluna
+  "Orientações para autorização" e a aba "Faturamento" nunca são lidas.
+
+    python manage.py importar_convenios ORIENTACOES.xlsx            # mostra o que vai ser feito
+    python manage.py importar_convenios ORIENTACOES.xlsx --aplicar  # cadastra
 
 O paciente marca em 6 etapas: unidade → especialidade → profissional → dia no calendário →
 horário → dados. Na escolha do profissional ele indica o **período que prefere** (manhã, tarde

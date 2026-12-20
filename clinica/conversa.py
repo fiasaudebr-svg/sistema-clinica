@@ -22,6 +22,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from . import servicos
+from .agendas_planilha import chave
 from .models import (
     Agendamento, Convenio, ConversaWhatsApp, DocumentoPaciente, Especialidade, Paciente, Profissional,
     SolicitacaoAutorizacao, Unidade,
@@ -243,11 +244,27 @@ def p_nascimento(conv):
     return texto("Qual é a sua data de nascimento? (dd/mm/aaaa)")
 
 
+def _convenios(conv):
+    """Convênios que a clínica atende na especialidade escolhida."""
+    return list(servicos.convenios_aceitos(_obj(Especialidade, conv.dados.get("especialidade"))))
+
+
+def _buscar_convenios(conv, termo):
+    termo = chave(termo)
+    return [c for c in _convenios(conv) if termo and termo in chave(c.nome)]
+
+
 def p_convenio(conv):
+    busca = conv.dados.get("busca_convenio")
+    if busca:
+        itens = [(f"v:{c.id}", c.nome, "convênio") for c in _buscar_convenios(conv, busca)]
+        itens.append(("v:todos", "Ver todos", "lista completa de convênios"))
+        return lista(f"Encontramos estes convênios com “{busca.lower()}”. Qual é o seu?",
+                     _paginar(conv, itens), "Convênios")
     itens = [("v:", "Particular", "sem convênio")]
-    for c in Convenio.objects.filter(ativo=True).order_by("nome"):
-        itens.append((f"v:{c.id}", c.nome, "convênio"))
-    return lista("Vai ser pelo convênio ou particular?", _paginar(conv, itens), "Convênios")
+    itens += [(f"v:{c.id}", c.nome, "convênio") for c in _convenios(conv)]
+    return lista("Vai ser pelo convênio ou particular? Escolha na lista ou *escreva o nome do seu convênio* "
+                 "(ex.: Cassi, Saúde Caixa).", _paginar(conv, itens), "Convênios")
 
 
 def p_carteirinha(conv):
@@ -474,6 +491,26 @@ def responder(conv, entrada):
     if etapa in ("unidade", "especialidade", "profissional", "dia", "convenio", "periodo"):
         prefixo = {"unidade": "u:", "especialidade": "e:", "profissional": "r:", "dia": "d:",
                    "convenio": "v:", "periodo": "p:"}[etapa]
+        if etapa == "convenio" and escolha == "v:todos":
+            d.pop("busca_convenio", None)
+            d["pagina"] = 0
+            d["pilha"].pop()
+            return perguntar(conv, etapa)
+        if etapa == "convenio" and not escolha and entrada["tipo"] == "texto" and valor:
+            achados = _buscar_convenios(conv, valor)
+            if chave(valor) in ("PARTICULAR", "SEM CONVENIO", "NAO TENHO CONVENIO"):
+                escolha = "v:"
+            elif len(achados) == 1:
+                escolha = f"v:{achados[0].id}"
+            elif achados:
+                d["busca_convenio"], d["pagina"] = chave(valor), 0
+                d["pilha"].pop()
+                return perguntar(conv, etapa)
+            else:
+                esp = _obj(Especialidade, d.get("especialidade"))
+                return _repetir(conv, f"Não encontramos “{valor}” entre os convênios atendidos"
+                                      f"{' em ' + esp.nome if esp else ''}. Confira o nome, escolha na lista "
+                                      "ou escreva *atendente* para falar com a recepção.")
         if not escolha or not escolha.startswith(prefixo):
             return _repetir(conv)
         valor_escolhido = escolha[len(prefixo):]
@@ -487,8 +524,12 @@ def responder(conv, entrada):
             atual = conv.paciente
             d["carteirinha_atual"] = (atual.numero_carteirinha if atual and atual.convenio_id == d["convenio"]
                                       and atual.numero_carteirinha else "")
+            d.pop("busca_convenio", None)
             if not d["convenio"]:
                 _salvar_paciente(conv)  # particular: já dá para gravar o cadastro
+            convenio = _obj(Convenio, d["convenio"])
+            if convenio and convenio.aviso_paciente:
+                return [texto(f"⚠ {convenio.nome}: {convenio.aviso_paciente}")] + _avancar(conv)
         return _avancar(conv)
 
     if etapa == "horario":

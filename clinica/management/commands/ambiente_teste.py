@@ -1,7 +1,8 @@
 """
 Prepara o sistema publicado na internet para testes: usuários de cada perfil,
 as unidades, as agendas reais da clínica (clinica/dados/agendas_vivace.json,
-convertidas da planilha AGENDAS.xlsx) e o "Convênio Teste" com a operadora simulada (a guia anexada volta autorizada na hora).
+convertidas da planilha AGENDAS.xlsx), os convênios atendidos
+(clinica/dados/convenios_vivace.json) e o "Convênio Teste" com a operadora simulada (a guia anexada volta autorizada na hora).
 
 Uso:  python manage.py ambiente_teste
 A senha dos usuários vem da variável SENHA_TESTE (o Render gera uma sozinho).
@@ -13,13 +14,14 @@ from pathlib import Path
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 
-from clinica import agendas_planilha
+from clinica import agendas_planilha, convenios_planilha
 from clinica.models import Convenio, Especialidade, Procedimento, Profissional, Unidade, ValorConvenio
 
 from .configurar_grupos import configurar, criar_modelos_padrao
 
 
 AGENDAS = Path(__file__).resolve().parents[2] / "dados" / "agendas_vivace.json"
+CONVENIOS = Path(__file__).resolve().parents[2] / "dados" / "convenios_vivace.json"
 
 
 class Command(BaseCommand):
@@ -90,6 +92,10 @@ class Command(BaseCommand):
         # A "Dra. Brunna" era só um teste e não está na planilha: sai da agenda (o histórico fica)
         Profissional.objects.filter(nome="Dra. Brunna").update(ativo=False, agendamento_online=False)
 
+        # Convênios atendidos, por especialidade (planilha de orientações de autorização, sem senhas).
+        # O "Convênio Teste" não tem especialidade marcada: aparece em todas.
+        conv = convenios_planilha.aplicar(convenios_planilha.ler_json(CONVENIOS))
+
         # Um procedimento de teste por especialidade, para a autorização automática funcionar no teste
         for esp in Especialidade.objects.filter(profissional__codigo_origem__startswith="agenda:").distinct():
             if Procedimento.objects.filter(especialidade=esp).exists():
@@ -103,6 +109,7 @@ class Command(BaseCommand):
             ValorConvenio.objects.get_or_create(procedimento=proc, convenio=convenio, defaults={"valor": 80})
 
         self.stdout.write(self.style.SUCCESS(
-            f"Ambiente de teste pronto: {len(plano)} agendas da planilha ({resumo['horarios']} faixas de horário). "
+            f"Ambiente de teste pronto: {len(plano)} agendas da planilha ({resumo['horarios']} faixas de horário), "
+            f"{conv['criados'] + conv['atualizados']} convênios. "
             "Usuários: admin, recepcao, faturamento, gestao, guilherme, rachel.soares (senha = SENHA_TESTE)."
         ))

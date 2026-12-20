@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.db.models import Count, Q
 
 from .models import (
-    Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Evolucao, Guia, ItemGuia, ListaEspera, Lote,
+    Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, Evolucao, Guia, ItemGuia, ListaEspera, Lote,
     Paciente, PesquisaSatisfacao, Profissional, RecursoGlosa, SolicitacaoAutorizacao,
 )
 
@@ -217,6 +217,15 @@ def agendar(paciente, profissional, inicio, origem="recepcao", procedimento=None
             )
     except IntegrityError:
         raise HorarioIndisponivel("Esse paciente já está marcado nesse horário.")
+
+
+def convenios_aceitos(especialidade=None):
+    """Convênios ativos que a clínica atende na especialidade (planilha de orientações).
+    Convênio sem especialidade marcada e sem orientações (ex.: cadastrado à mão) vale para todas."""
+    qs = Convenio.objects.filter(ativo=True)
+    if especialidade is not None:
+        qs = qs.filter(Q(especialidades=especialidade) | Q(especialidades__isnull=True, orientacoes__isnull=True))
+    return qs.distinct().order_by("nome")
 
 
 def salvar_paciente(dados):

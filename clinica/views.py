@@ -252,7 +252,7 @@ def agendar_dados(request, profissional_id, horario):
     inicio = _ler_horario(horario)
 
     if request.method == "POST":
-        form = CadastroPacienteForm(request.POST, request.FILES)
+        form = CadastroPacienteForm(request.POST, request.FILES, especialidade=profissional.especialidade)
         if form.is_valid():
             dados = form.cleaned_data
             try:
@@ -286,11 +286,13 @@ def agendar_dados(request, profissional_id, horario):
                     pass  # sem valor cadastrado: a recepção cobra no dia
             return redirect("agendamento_pronto", token=agendamento.token)
     else:
-        form = CadastroPacienteForm()
+        form = CadastroPacienteForm(especialidade=profissional.especialidade)
 
     return render(request, "clinica/agendar_dados.html", {
         "form": form, "profissional": profissional, "inicio": inicio,
         "unidade": servicos.unidade_do_horario(profissional, inicio), "passo": 6,
+        "avisos_convenio": {str(c.id): c.aviso_paciente
+                            for c in form.fields["convenio"].queryset if c.aviso_paciente},
     })
 
 

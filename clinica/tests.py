@@ -1886,7 +1886,8 @@ class ConversaWhatsAppTest(TestCase):
         self._diz("11144477735")
         self._diz("João Teste Pereira")
         self._diz("10/10/1948")
-        self._diz(f"v:{convenio.id}", "botao")
+        self._diz("convenio teste")  # escreve o nome em vez de procurar na lista
+        self.assertIn("carteirinha", self.ultimas[-1]["texto"])
         self._diz("ABC0001")
         self._diz("", arquivo=self._foto("rg.jpg"))
         self._diz("", arquivo=self._foto("carteirinha.jpg"))
@@ -1972,3 +1973,159 @@ class ConversaWhatsAppTest(TestCase):
     @override_settings(AMBIENTE_TESTE=False, DEBUG=False)
     def test_simulador_fechado_fora_do_teste(self):
         self.assertEqual(self.client.get(reverse("simulador_whatsapp")).status_code, 404)
+
+
+from pathlib import Path  # noqa: E402
+
+from .models import OrientacaoConvenio  # noqa: E402
+
+
+class ConveniosPlanilhaTest(TestCase):
+    """Convênios da planilha de orientações: nomes unificados, por especialidade, sem nenhuma senha."""
+
+    def _planilha(self):
+        import openpyxl
+        livro = openpyxl.Workbook()
+        aba = livro.active
+        aba.title = "PILATES"
+        aba.append(["CONVÊNIO", "PRAZO PARA AGENDAMENTO", "CONTRATO", "TIPO DE GUIA", "REQUISITO(S)",
+                    "ORIENTAÇÕES PARA AUTORIZAÇÃO/ATENDIMENTO", "CÓDIGO(S)", "AVALIAÇÃO", "LIMITE DE X POR SEMANA"])
+        aba.append(["SAÚDE CAIXA Pacientes SIS ou Camara devem clicar no link", "IMEDIATO", "DIRETO", "SP/SADT",
+                    "PEDIDO MÉDICO", "Portal: entrar com login VIVACE e senha Segredo#2026", "50000144", "NÃO", "2X"])
+        aba.append([None, None, None, None, "Login no site: segredo2", None, "50000160", None, None])
+        aba.append(["PROCEDIMENTOS PARTICULAR: TABELA.xlsx"])
+        aba.append(["BRADESCO - SEMPRE VERIFICAR A REDE DO PACIENTE. NÃO ATENDEMOS NACIONAL FLEX", "IMEDIATO"])
+        aba2 = livro.create_sheet("ENDOSCOPIA")
+        aba2.append(["CONVÊNIO", "PRAZO PARA AGENDAMENTO", "PROFISSIONAL EXECUTANTE"])
+        aba2.append(["GEAP", "7 DIAS", "GUILHERME GARCIA GALETI - CRM/DF 14116"])
+        fat = livro.create_sheet("FATURAMENTO")
+        fat.append(["PORTAL", "USUARIO", "SENHA"])
+        fat.append(["x", "faturista", "OutraSenha99"])
+        caminho = Path(tempfile.mkdtemp()) / "orientacoes.xlsx"
+        livro.save(caminho)
+        return caminho
+
+    def test_nomes_e_avisos(self):
+        from .convenios_planilha import nome_canonico
+        self.assertEqual(nome_canonico("CAMERA DOS DEPUTAODS")[0], "Câmara dos Deputados")
+        self.assertEqual(nome_canonico("CAPESESP/CAPESAUDE")[0], "Capesesp / Capesaúde")
+        self.assertEqual(nome_canonico("STM - PLAS/JMU")[0], "STM (Plas/JMU)")
+        nome, aviso = nome_canonico("BRADESCO - SEMPRE VERIFICAR A REDE DO PACIENTE. NÃO ATENDEMOS NACIONAL FLEX")
+        self.assertEqual(nome, "Bradesco Saúde")
+        self.assertIn("Nacional Flex", aviso)
+        self.assertIn("0029", nome_canonico("UNIMED VTRP Cartão inicio 0029")[1])
+
+    def test_nunca_le_senhas_nem_logins(self):
+        from . import convenios_planilha
+        dados, avisos = convenios_planilha.ler_planilha(self._planilha())
+        texto = json.dumps(dados, ensure_ascii=False)
+        for segredo in ("Segredo#2026", "segredo2", "OutraSenha99", "faturista", "VIVACE e senha"):
+            self.assertNotIn(segredo, texto)
+        nomes = [c["nome"] for c in dados["convenios"]]
+        self.assertEqual(nomes, ["Bradesco Saúde", "GEAP", "Saúde Caixa"])
+        caixa = dados["convenios"][2]
+        self.assertEqual(caixa["especialidades"], ["Pilates"])
+        orient = caixa["orientacoes"][0]
+        self.assertEqual(orient["codigos"], "50000144\n50000160")  # linha de continuação somada
+        self.assertEqual(orient["limite_semanal"], "2X")
+        self.assertNotIn("requisitos", {k for k, v in orient.items() if "egredo" in v})
+        self.assertEqual(dados["profissionais"], [{"nome": "GUILHERME GARCIA GALETI", "conselho": "CRM",
+                                                   "numero": "14116"}])
+        self.assertTrue(any("descartada" in a for a in avisos))
+
+    def test_aplicar_filtra_por_especialidade(self):
+        from . import convenios_planilha
+        pilates = Especialidade.objects.create(nome="Pilates")
+        outra = Especialidade.objects.create(nome="Psicologia")
+        manual = Convenio.objects.create(nome="Convênio da Recepção")
+        prof = Profissional.objects.create(nome="Guilherme Garcia Galeti", especialidade=outra, conselho="CRM",
+                                           numero_conselho="a preencher", uf_conselho="DF")
+        dados, _ = convenios_planilha.ler_planilha(self._planilha())
+        resumo = convenios_planilha.aplicar(dados)
+        convenios_planilha.aplicar(dados)  # de novo: não duplica
+        self.assertEqual(resumo["criados"], 3)
+        self.assertEqual(Convenio.objects.count(), 4)
+        self.assertEqual(OrientacaoConvenio.objects.count(), 3)
+        nomes = lambda esp: [c.nome for c in servicos.convenios_aceitos(esp)]
+        # GEAP só tem orientação de endoscopia (sem agenda): não aparece; o cadastrado à mão vale para todas
+        self.assertEqual(nomes(pilates), ["Bradesco Saúde", "Convênio da Recepção", "Saúde Caixa"])
+        self.assertEqual(nomes(outra), ["Convênio da Recepção"])
+        self.assertIn("Nacional Flex", Convenio.objects.get(nome="Bradesco Saúde").aviso_paciente)
+        prof.refresh_from_db()
+        self.assertEqual(prof.numero_conselho, "14116")
+        self.assertIn(manual, servicos.convenios_aceitos(None))
+
+    def test_dados_do_repositorio_sem_credenciais(self):
+        caminho = Path(__file__).resolve().parent / "dados" / "convenios_vivace.json"
+        texto = caminho.read_text(encoding="utf-8")
+        import re
+        self.assertIsNone(re.search(r"senha|login|usu[aá]rio|password|http|www\.|@", texto, re.I))
+        dados = json.loads(texto)
+        self.assertGreater(len(dados["convenios"]), 60)
+
+
+@override_settings(AMBIENTE_TESTE=True)
+class ConvenioNoAgendamentoTest(TestCase):
+    """O paciente escolhe entre os convênios atendidos na especialidade (site e WhatsApp)."""
+    TEL = "5561900054321"
+
+    def setUp(self):
+        import os
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": "senha-de-teste-123"}):
+            call_command("ambiente_teste", stdout=io.StringIO())
+        self.pilates = Profissional.objects.filter(especialidade__nome="Pilates", agendamento_online=True).first()
+        self.psico = Profissional.objects.filter(especialidade__nome="Psicologia", agendamento_online=True).first()
+
+    def test_formulario_do_site_mostra_so_os_aceitos(self):
+        from .forms import CadastroPacienteForm
+        aceitos = set(CadastroPacienteForm(especialidade=self.pilates.especialidade)
+                      .fields["convenio"].queryset.values_list("nome", flat=True))
+        self.assertIn("Saúde Caixa", aceitos)
+        self.assertIn("Convênio Teste", aceitos)
+        self.assertNotIn("Amil", aceitos)  # a planilha não lista Amil no Pilates
+        self.assertIn("Amil", set(CadastroPacienteForm(especialidade=self.psico.especialidade)
+                                  .fields["convenio"].queryset.values_list("nome", flat=True)))
+
+    def test_pagina_do_site_traz_avisos(self):
+        prof = Profissional.objects.filter(especialidade__nome="Fisioterapia", agendamento_online=True).first()
+        dia, (ini, _f) = next((d, h[0]) for d, h in servicos.dias_com_horario(prof))
+        r = self.client.get(reverse("agendar_dados", args=[prof.id, timezone.localtime(ini).strftime("%Y%m%d%H%M")]))
+        self.assertContains(r, "Bradesco Saúde")
+        self.assertContains(r, "Nacional Flex")
+        self.assertContains(r, "Não encontrou o seu?")
+
+    def _diz(self, valor, tipo="texto"):
+        from . import conversa
+        self.ultimas = conversa.processar(self.TEL, {"tipo": tipo, "valor": valor}, simulada=True)
+        return self.ultimas
+
+    def _ate_convenio(self, prof):
+        from . import conversa
+        conv = conversa.ConversaWhatsApp.objects.create(telefone=self.TEL, simulada=True)
+        dia, horarios = servicos.dias_com_horario(prof)[0]
+        conv.etapa = "nascimento"
+        conv.dados = {"pilha": ["menu"], "especialidade": prof.especialidade_id, "profissional": prof.id,
+                      "dia": dia.isoformat(), "inicio": horarios[0][0].isoformat(), "lgpd": True,
+                      "cpf": "39053344705", "nome_paciente": "Ana Teste Lima"}
+        conv.save()
+        self._diz("01/02/1980")
+        self.assertIn("escreva o nome do seu convênio", self.ultimas[-1]["texto"])
+
+    def test_whatsapp_busca_pelo_nome_e_mostra_aviso(self):
+        self._ate_convenio(Profissional.objects.filter(especialidade__nome="Fisioterapia",
+                                                       agendamento_online=True).first())
+        self._diz("unimed")  # dois convênios com esse nome: mostra os dois
+        titulos = [o["titulo"] for o in self.ultimas[-1]["opcoes"]]
+        self.assertEqual(titulos[:2], ["Seguros Unimed", "Unimed VTRP"])
+        self._diz("2")
+        textos = " ".join(m.get("texto", "") for m in self.ultimas)
+        self.assertIn("0029", textos)  # aviso da Unimed VTRP
+        self.assertIn("carteirinha", self.ultimas[-1]["texto"])
+
+    def test_whatsapp_convenio_nao_atendido_na_especialidade(self):
+        self._ate_convenio(self.pilates)
+        self._diz("amil")
+        self.assertIn("Não encontramos", self.ultimas[0]["texto"])
+        self.assertIn("Pilates", self.ultimas[0]["texto"])
+        self._diz("particular")
+        self.assertIn("documento com foto", self.ultimas[-1]["texto"])

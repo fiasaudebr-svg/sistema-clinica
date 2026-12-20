@@ -55,6 +55,14 @@ class Convenio(models.Model):
         help_text="Para testar o fluxo sem operadora de verdade: a solicitação volta autorizada na hora. "
                   "Só funciona com AMBIENTE_TESTE=1; em produção é ignorado.",
     )
+    aviso_paciente = models.CharField(
+        "aviso ao paciente", max_length=200, blank=True,
+        help_text="Aparece quando o paciente escolhe o convênio. Ex.: Não atendemos o plano Nacional Flex.",
+    )
+    especialidades = models.ManyToManyField(
+        "Especialidade", blank=True, related_name="convenios",
+        help_text="Especialidades em que a clínica atende este convênio. Em branco = todas.",
+    )
     ativo = models.BooleanField(default=True)
 
     class Meta:
@@ -829,3 +837,29 @@ class ConversaWhatsApp(models.Model):
 
     def __str__(self):
         return f"{self.telefone} ({self.etapa})"
+
+
+class OrientacaoConvenio(models.Model):
+    """Regras de autorização de um convênio numa especialidade (planilha de orientações da clínica)."""
+    convenio = models.ForeignKey(Convenio, on_delete=models.CASCADE, related_name="orientacoes")
+    aba = models.CharField("especialidade na planilha", max_length=60)
+    especialidade = models.ForeignKey(Especialidade, on_delete=models.SET_NULL, null=True, blank=True)
+    prazo_agendamento = models.CharField("prazo para agendamento", max_length=120, blank=True)
+    unidades = models.CharField(max_length=200, blank=True)
+    contrato = models.CharField(max_length=120, blank=True)
+    tipo_guia = models.CharField("tipo de guia", max_length=200, blank=True)
+    requisitos = models.TextField(blank=True)
+    sessoes = models.CharField("sessões autorizadas", max_length=200, blank=True)
+    validade_pedido = models.CharField("validade do pedido médico", max_length=120, blank=True)
+    codigos = models.TextField("código(s)", blank=True)
+    avaliacao = models.TextField("avaliação", blank=True)
+    limite_semanal = models.CharField("limite por semana", max_length=120, blank=True)
+    prazo_retorno = models.CharField("prazo de retorno", max_length=120, blank=True)
+
+    class Meta:
+        ordering = ["convenio__nome", "aba"]
+        verbose_name = "orientação de autorização"
+        verbose_name_plural = "orientações de autorização"
+
+    def __str__(self):
+        return f"{self.convenio} · {self.aba}"

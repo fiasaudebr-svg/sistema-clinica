@@ -54,6 +54,12 @@ class CadastroPacienteForm(forms.Form):
               "avisos). Posso sair quando quiser respondendo SAIR.",
     )
 
+    def __init__(self, *args, especialidade=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .servicos import convenios_aceitos
+        self.fields["convenio"].queryset = convenios_aceitos(especialidade)
+        self.fields["convenio"].help_text = "Não encontrou o seu? Fale com a recepção pelo WhatsApp."
+
     def clean_cpf(self):
         cpf = so_numeros(self.cleaned_data["cpf"])
         if not cpf_valido(cpf):
