@@ -19,8 +19,8 @@
   <div class="cartoes">
   {% for p in profissionais %}
     <a class="cartao pessoa" href="{% url 'agendar_horario' p.id %}{% if unidade %}?unidade={{ unidade.id }}{% endif %}">
-      <span class="avatar grande-avatar">{{ p.nome|slice:":1" }}</span>
-      <strong>{{ p.nome }}</strong><span>{{ p.conselho }} {{ p.numero_conselho }}/{{ p.uf_conselho }}</span></a>
+      <span class="avatar grande-avatar">{{ p.iniciais }}</span>
+      <strong>{{ p.nome }}</strong>{% if p.registro %}<span>{{ p.registro }}</span>{% endif %}</a>
   {% endfor %}
   </div>
 {% empty %}

@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Cadastros{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'clinica/admin.css' %}?v={{ ESTILO_VERSAO }}">
+{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}" class="marca-admin"><span class="logo-admin">{{ CLINICA.nome|slice:":1"|upper }}</span>Cadastros</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+{% block userlinks %}<a href="{% url 'inicio' %}">← Voltar ao sistema</a> / {{ block.super }}{% endblock %}
+{% block nav-global %}{% endblock %}

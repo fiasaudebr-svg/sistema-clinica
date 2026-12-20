@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from . import servicos
 from .models import (
-    Agendamento, Autorizacao, BloqueioAgenda, Convenio, Evolucao, Guia, ListaEspera, Paciente,
+    Agendamento, Autorizacao, BloqueioAgenda, Convenio, Especialidade, Evolucao, Guia, ListaEspera, Paciente,
     Procedimento, Profissional,
 )
 import tempfile
@@ -1332,3 +1332,14 @@ class UnidadeAmbienteTesteTest(TestCase):
         with mock.patch.dict(os.environ, {"SENHA_TESTE": ""}):
             with self.assertRaises(CommandError):
                 call_command("ambiente_teste", stdout=io.StringIO())
+
+
+class ProfissionalApresentacaoTest(TestCase):
+    def test_iniciais_e_registro(self):
+        esp = Especialidade.objects.create(nome="Clínica Médica")
+        p = Profissional(nome="Dra. Rachel Soares", especialidade=esp, conselho="CRM",
+                         numero_conselho="a preencher", uf_conselho="DF")
+        self.assertEqual(p.iniciais, "RS")
+        self.assertEqual(p.registro, "")
+        p.numero_conselho = "12345"
+        self.assertEqual(p.registro, "CRM 12345/DF")

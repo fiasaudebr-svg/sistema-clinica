@@ -3,16 +3,16 @@
 <a href="{% url 'agendar_horario' profissional.id %}" class="voltar">← Outro horário</a>
 <h1>Seus dados</h1>
 <p class="sub"><strong>{{ profissional.nome }}</strong> · {{ inicio|date:"l, d/m/Y" }} às {{ inicio|time:"H:i" }}{% if unidade %} · 📍 Unidade {{ unidade.nome }}{% endif %}</p>
-<form method="post" enctype="multipart/form-data" class="caixa">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="caixa form-dados">{% csrf_token %}
   {{ form.non_field_errors }}
   {% for campo in form %}
     {% if campo.name == "doc_identidade" %}<h3>Documentos <small>(PDF ou foto, opcional agora)</small></h3>{% endif %}
-    <div class="campo {% if campo.errors %}com-erro{% endif %} {% if campo.name == 'aceite_lgpd' %}check{% endif %}">
-      {% if campo.name == "aceite_lgpd" %}{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    <div class="campo campo-{{ campo.name }} {% if campo.errors %}com-erro{% endif %} {% if campo.name == 'aceite_lgpd' or campo.name == 'aceita_mensagens' %}check{% endif %}">
+      {% if campo.name == "aceite_lgpd" or campo.name == "aceita_mensagens" %}{{ campo }} <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
       {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
       {{ campo.errors }}
     </div>
   {% endfor %}
-  <button class="botao">Confirmar agendamento</button>
+  <button class="botao botao-enviar">Confirmar agendamento</button>
 </form>
 {% endblock %}

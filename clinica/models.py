@@ -116,6 +116,23 @@ class Profissional(models.Model):
     def __str__(self):
         return f"{self.nome} ({self.especialidade})"
 
+    @property
+    def iniciais(self):
+        """Iniciais para o avatar, sem o título: "Dra. Rachel Soares" -> "RS"."""
+        titulos = {"dr", "dra", "prof", "profa", "psic", "ft", "fisio"}
+        partes = [p for p in self.nome.replace(".", " ").split() if p.lower() not in titulos and len(p) > 2]
+        if not partes:
+            return self.nome[:1].upper()
+        return (partes[0][0] + (partes[-1][0] if len(partes) > 1 else "")).upper()
+
+    @property
+    def registro(self):
+        """Ex.: "CRM 12345/DF". Vazio enquanto o número não foi cadastrado."""
+        numero = self.numero_conselho.strip()
+        if not numero or "preencher" in numero.lower():
+            return ""
+        return f"{self.conselho} {numero}/{self.uf_conselho}"
+
 
 class Procedimento(models.Model):
     codigo_origem = models.CharField(
