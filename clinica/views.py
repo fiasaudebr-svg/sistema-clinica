@@ -76,9 +76,16 @@ def inicio(request):
         for u in unidades:
             u.mapa = "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{settings.CLINICA['nome']} {u.endereco or u.nome}")
         telefone_link = "".join(c for c in settings.CLINICA["telefone"] if c.isdigit())
+        whatsapp = "".join(c for c in settings.CLINICA.get("whatsapp", "") if c.isdigit())
+        whatsapp_link = ""
+        if whatsapp:
+            if not whatsapp.startswith("55"):
+                whatsapp = "55" + whatsapp
+            whatsapp_link = f"https://wa.me/{whatsapp}?text=" + quote_plus(
+                "Olá! Vim pelo site da Vivace e gostaria de agendar uma avaliação.")
         return render(request, "clinica/site.html", {
             "especialidades": ESPECIALIDADES_SITE, "unidades": unidades,
-            "telefone_link": telefone_link,
+            "telefone_link": telefone_link, "whatsapp_link": whatsapp_link,
         })
     grupos = _grupos(request.user)
     if grupos == {PROFISSIONAL}:

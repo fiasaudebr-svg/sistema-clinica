@@ -651,3 +651,14 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
   .site-esp p { font-size: .8rem; }
   .site-motivos li { padding: .95rem; }
 }
+.botao.grande.whats::before { width: 18px; height: 18px; }
+.whats-flutuante {
+  position: fixed; right: 18px; bottom: 18px; z-index: 40; width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center; background: #1fae54; color: #fff; box-shadow: 0 10px 30px rgba(31, 174, 84, .45);
+  transition: transform .15s;
+}
+.whats-flutuante:hover { transform: scale(1.06); }
+@media (max-width: 700px) { .whats-flutuante { bottom: calc(16px + env(safe-area-inset-bottom)); right: 14px; width: 56px; height: 56px; } }
+.whats-flutuante::before { content: ""; width: 30px; height: 30px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1a16 16 0 0 1-6.7-5.6c-.6-.9-1.3-2.4-1.3-3.6 0-1.3.7-2 1-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.8-.2 1.7z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.6 14.1c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1a16 16 0 0 1-6.7-5.6c-.6-.9-1.3-2.4-1.3-3.6 0-1.3.7-2 1-2.3.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.6 1.6.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.8-.2 1.7z'/%3E%3C/svg%3E") center/contain no-repeat; }

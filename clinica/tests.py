@@ -1355,3 +1355,12 @@ class PaginaApresentacaoTest(TestCase):
         self.client.login(username="chefe", password="x-senha-123")
         r = self.client.get(reverse("inicio"))
         self.assertNotContains(r, "Agendar minha avaliação")
+
+
+class WhatsAppSiteTest(TestCase):
+    def test_botao_whatsapp_quando_configurado(self):
+        from django.conf import settings as s
+        with override_settings(CLINICA={**s.CLINICA, "whatsapp": "(61) 99999-0000"}):
+            r = self.client.get(reverse("inicio"))
+        self.assertContains(r, "https://wa.me/5561999990000?text=")
+        self.assertContains(r, "Falar no WhatsApp")

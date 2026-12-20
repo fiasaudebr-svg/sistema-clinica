@@ -147,6 +147,8 @@ CLINICA = {
     "cnpj": os.environ.get("CLINICA_CNPJ", ""),
     "cnes": os.environ.get("CLINICA_CNES", ""),
     "telefone": os.environ.get("CLINICA_TELEFONE", "(61) 3436-1280"),
+    # WhatsApp de atendimento ao paciente (aparece na página inicial). Ex.: (61) 99999-9999
+    "whatsapp": os.environ.get("CLINICA_WHATSAPP", ""),
     "endereco": os.environ.get("CLINICA_ENDERECO", ""),
     # Endereço público do sistema, usado nos links enviados ao paciente.
     "url_publica": os.environ.get(
