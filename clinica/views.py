@@ -1044,3 +1044,155 @@ def modelo_planilha(request, tipo):
     resposta = HttpResponse(importacao.modelo_csv(tipo), content_type="text/csv; charset=utf-8")
     resposta["Content-Disposition"] = f'attachment; filename="{tipo}.csv"'
     return resposta
+
+
+# ---------------------------------------------------------------------------
+# Painel de gestão (administrador / grupo Gestão)
+# ---------------------------------------------------------------------------
+PERIODOS = [("mes", "Este mês"), ("mes_passado", "Mês passado"), ("3m", "Últimos 3 meses"),
+            ("6m", "Últimos 6 meses"), ("12m", "Últimos 12 meses"), ("ano", "Este ano"), ("outro", "Escolher datas")]
+
+
+def _periodo(request, hoje):
+    escolha = request.GET.get("periodo", "mes")
+    if escolha == "outro":
+        try:
+            inicio = datetime.strptime(request.GET.get("inicio", ""), "%Y-%m-%d").date()
+            fim = datetime.strptime(request.GET.get("fim", ""), "%Y-%m-%d").date()
+            if fim < inicio:
+                inicio, fim = fim, inicio
+            return escolha, inicio, fim
+        except ValueError:
+            escolha = "mes"
+    if escolha == "mes_passado":
+        fim = hoje.replace(day=1) - timedelta(days=1)
+        return escolha, fim.replace(day=1), fim
+    if escolha in ("3m", "6m", "12m"):
+        meses = int(escolha[:-1])
+        ano, mes = hoje.year, hoje.month - (meses - 1)
+        while mes <= 0:
+            ano, mes = ano - 1, mes + 12
+        return escolha, hoje.replace(year=ano, month=mes, day=1), hoje
+    if escolha == "ano":
+        return escolha, hoje.replace(month=1, day=1), hoje
+    return "mes", hoje.replace(day=1), hoje
+
+
+@grupo_requerido("Gestão")
+def painel_gestao(request):
+    from . import gestao, graficos
+    from .models import Convenio, Profissional
+    hoje = timezone.localdate()
+    escolha, inicio, fim = _periodo(request, hoje)
+    profissional = Profissional.objects.filter(pk=request.GET.get("profissional") or None).first() \
+        if (request.GET.get("profissional") or "").isdigit() else None
+    conv_param = request.GET.get("convenio") or ""
+    convenio = "particular" if conv_param == "particular" else (
+        Convenio.objects.filter(pk=conv_param).first() if conv_param.isdigit() else None)
+
+    atual = gestao.indicadores(inicio, fim, profissional, convenio)
+    ant_ini, ant_fim = gestao.periodo_anterior(inicio, fim)
+    anterior = gestao.indicadores(ant_ini, ant_fim, profissional, convenio)
+    profs = gestao.por_profissional(inicio, fim, convenio) if not profissional else []
+    convs = gestao.por_convenio(inicio, fim, profissional) if not convenio else []
+
+    if request.GET.get("formato") == "csv":
+        import csv
+        import io
+        saida = io.StringIO()
+        w = csv.writer(saida, delimiter=";")
+        w.writerow([f"Período {inicio:%d/%m/%Y} a {fim:%d/%m/%Y}"])
+        w.writerow(["Indicador", "Valor", "Período anterior"])
+        for chave_, nome in [("atendimentos", "Atendimentos"), ("comparecimento", "Comparecimento %"),
+                             ("taxa_faltas", "Faltas %"), ("taxa_cancelamento", "Cancelamentos %"),
+                             ("ocupacao", "Ocupação da agenda %"), ("producao", "Produção R$"),
+                             ("recebido", "Recebido R$"), ("glosa", "Glosa %"), ("a_receber", "A receber R$"),
+                             ("ticket_medio", "Ticket médio R$"), ("pacientes", "Pacientes atendidos"),
+                             ("pacientes_novos", "Pacientes novos"), ("prazo_recebimento", "Prazo de recebimento (dias)"),
+                             ("nps", "NPS")]:
+            w.writerow([nome, atual[chave_], anterior[chave_]])
+        for titulo_, linhas, colunas in [
+            ("Por profissional", profs, ["atendimentos", "taxa_faltas", "ocupacao", "producao", "ticket_medio", "nps"]),
+            ("Por convênio", convs, ["atendimentos", "producao", "recebido", "glosa", "prazo_recebimento", "a_receber"]),
+        ]:
+            if linhas:
+                w.writerow([])
+                w.writerow([titulo_])
+                w.writerow(["Nome"] + colunas)
+                for l in linhas:
+                    w.writerow([l["nome"]] + [l[c] for c in colunas])
+        resposta = HttpResponse("\ufeff" + saida.getvalue(), content_type="text/csv; charset=utf-8")
+        resposta["Content-Disposition"] = f'attachment; filename="gestao_{inicio}_{fim}.csv"'
+        return resposta
+
+    serie = gestao.serie_mensal(fim, profissional, convenio)
+    rotulos = [m["rotulo"] for m in serie]
+    procs = gestao.procedimentos_mais_feitos(inicio, fim, profissional, convenio)
+    glosas = gestao.motivos_glosa(inicio, fim, profissional, convenio)
+    perfil = gestao.perfil_pacientes(inicio, fim, profissional, convenio)
+    graf = {
+        "atendimentos": graficos.barras(rotulos, [("Atendimentos", [m["atendimentos"] for m in serie])],
+                                        "Atendimentos por mês"),
+        "faltas": graficos.linha(rotulos, [m["taxa_faltas"] for m in serie], "Taxa de faltas por mês"),
+        "receita": graficos.barras(rotulos, [("Convênios", [m["recebido_convenio"] for m in serie]),
+                                             ("Particular", [m["recebido_particular"] for m in serie])],
+                                   "Recebido por mês", formato="moeda"),
+        "ocupacao": graficos.linha(rotulos, [m["ocupacao"] for m in serie], "Ocupação da agenda por mês"),
+        "mapa": graficos.mapa_calor(gestao.mapa_demanda(inicio, fim, profissional, convenio),
+                                    "Atendimentos por dia e hora"),
+        "procedimentos": graficos.barras_horizontais([(p["nome"], p["n"], p["codigo"]) for p in procs],
+                                                     "Procedimentos mais feitos"),
+        "glosas": graficos.barras_horizontais([(g["nome"], g["valor"], f'{g["n"]} guia(s)') for g in glosas],
+                                              "Motivos de glosa", formato="moeda"),
+        "idades": graficos.barras_horizontais([(f["nome"] + " anos" if f["nome"] != "sem data" else "Sem data",
+                                                f["n"], "") for f in perfil], "Idade dos pacientes"),
+    }
+    def moeda(v):
+        return "—" if v is None else "R$ " + f"{float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    def pct(v, suf="%"):
+        return "—" if v is None else f"{v}{suf}".replace(".", ",")
+
+    comp = gestao.comparar(atual, anterior)
+    a = atual
+    blocos = [
+        ("Atendimento", [
+            {"nome": "Atendimentos", "valor": a["atendimentos"], "var": comp.get("atendimentos"),
+             "detalhe": f'{a["agendamentos"]} agendamento(s) · {a["cancelados"]} cancelado(s)'},
+            {"nome": "Comparecimento", "valor": pct(a["comparecimento"]), "var": comp.get("comparecimento"),
+             "detalhe": f'{a["faltas"]} falta(s) · {pct(a["taxa_faltas"])} de faltas'},
+            {"nome": "Ocupação da agenda", "valor": pct(a["ocupacao"]), "var": comp.get("ocupacao"),
+             "detalhe": "" if a["ocupacao"] is not None else "cadastre a grade de horários"},
+            {"nome": "Pacientes atendidos", "valor": a["pacientes"], "var": comp.get("pacientes"),
+             "detalhe": f'{a["pacientes_novos"]} novo(s) na clínica'},
+            {"nome": "Satisfação (NPS)", "valor": pct(a["nps"], ""), "var": comp.get("nps"),
+             "detalhe": f'{a["respostas_nps"]} resposta(s)'},
+            {"nome": "Marcados online", "valor": pct(a["online"]), "var": None, "detalhe": "dos agendamentos"},
+        ]),
+        ("Financeiro", [
+            {"nome": "Produção", "valor": moeda(a["producao"]), "var": comp.get("producao"),
+             "detalhe": f'convênio {moeda(a["producao_convenio"])} · particular {moeda(a["producao_particular"])}'},
+            {"nome": "Recebido", "valor": moeda(a["recebido"]), "var": comp.get("recebido"),
+             "detalhe": f'convênio {moeda(a["recebido_convenio"])} · particular {moeda(a["recebido_particular"])}'},
+            {"nome": "Ticket médio", "valor": moeda(a["ticket_medio"]), "var": comp.get("ticket_medio"),
+             "detalhe": "produção ÷ atendimentos"},
+            {"nome": "Glosa", "valor": pct(a["glosa"]), "var": comp.get("glosa"),
+             "detalhe": f'{moeda(a["glosado"])} glosados'},
+            {"nome": "A receber (convênios)", "valor": moeda(a["a_receber"]), "var": None,
+             "detalhe": "hoje, guias já enviadas"},
+            {"nome": "Prazo de recebimento", "valor": pct(a["prazo_recebimento"], " dias"), "var": None,
+             "detalhe": "do atendimento ao pagamento"},
+        ]),
+    ]
+    return render(request, "clinica/gestao.html", {
+        "blocos": blocos,
+        "inicio": inicio, "fim": fim, "escolha": escolha, "periodos": PERIODOS,
+        "ant_inicio": ant_ini, "ant_fim": ant_fim,
+        "a": atual,
+        "profs": profs, "convs": convs, "serie": serie, "graf": graf, "procs": procs, "glosas": glosas,
+        "perfil": perfil, "agora": gestao.situacao_atual(), "definicoes": gestao.DEFINICOES,
+        "profissionais": Profissional.objects.filter(ativo=True).order_by("nome"),
+        "convenios": Convenio.objects.order_by("nome"),
+        "profissional": profissional, "convenio_sel": conv_param,
+        "query": request.GET.urlencode(),
+    })

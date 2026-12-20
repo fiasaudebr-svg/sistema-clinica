@@ -24,6 +24,7 @@ urlpatterns = [
     path("recepcao/espera/", views.lista_espera, name="lista_espera"),
     path("autorizacoes/", views.autorizacoes, name="autorizacoes"),
     path("relatorios/", views.relatorios, name="relatorios"),
+    path("gestao/", views.painel_gestao, name="painel_gestao"),
     path("pacientes/<int:pk>/", views.ficha_paciente, name="ficha_paciente"),
     path("documentos/<int:pk>/", views.baixar_documento, name="baixar_documento"),
     path("documentos/<int:pk>/ia/", views.documento_ia, name="documento_ia"),

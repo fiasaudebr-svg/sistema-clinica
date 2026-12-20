@@ -1,5 +1,5 @@
 """
-Cria (ou atualiza) os grupos de acesso: Recepção, Profissional e Faturamento.
+Cria (ou atualiza) os grupos de acesso: Recepção, Profissional, Faturamento e Gestão.
 Seguro para rodar em produção: não cria usuários nem senhas.
 Uso:  python manage.py configurar_grupos
 """
@@ -27,6 +27,8 @@ PERMISSOES = {
     ],
     # O profissional pode criar e ajustar os próprios modelos de evolução
     "Profissional": ["view_modeloevolucao", "add_modeloevolucao", "change_modeloevolucao"],
+    # Gestão só enxerga o painel de indicadores (/gestao/); não altera nada
+    "Gestão": [],
 }
 
 

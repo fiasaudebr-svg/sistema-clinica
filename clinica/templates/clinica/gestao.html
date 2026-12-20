@@ -1,0 +1,109 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<div class="gestao">
+<h1>Gestão da clínica</h1>
+<p class="sub">Período: <strong>{{ inicio|date:"d/m/Y" }} a {{ fim|date:"d/m/Y" }}</strong>
+  {% if profissional %} · {{ profissional.nome }}{% endif %}
+  · comparado com {{ ant_inicio|date:"d/m/Y" }} a {{ ant_fim|date:"d/m/Y" }} (mesmo número de dias, logo antes).
+  <a href="#definicoes">Como cada número é calculado</a></p>
+
+<form method="get" class="filtros">
+  <label class="inline">Período
+    <select name="periodo" onchange="document.getElementById('datas').hidden = this.value !== 'outro'">
+      {% for v, n in periodos %}<option value="{{ v }}" {% if v == escolha %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></label>
+  <span id="datas" {% if escolha != "outro" %}hidden{% endif %}>
+    <label class="inline">De <input type="date" name="inicio" value="{{ inicio|date:'Y-m-d' }}"></label>
+    <label class="inline">até <input type="date" name="fim" value="{{ fim|date:'Y-m-d' }}"></label>
+  </span>
+  <label class="inline">Profissional
+    <select name="profissional"><option value="">Todos</option>
+      {% for p in profissionais %}<option value="{{ p.pk }}" {% if profissional and p.pk == profissional.pk %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}
+    </select></label>
+  <label class="inline">Convênio
+    <select name="convenio"><option value="">Todos</option>
+      <option value="particular" {% if convenio_sel == "particular" %}selected{% endif %}>Particular</option>
+      {% for c in convenios %}<option value="{{ c.pk }}" {% if convenio_sel == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}
+    </select></label>
+  <button class="botao pequeno">Ver</button>
+  <a class="botao pequeno secundario" href="?{{ query }}&formato=csv">Baixar planilha (CSV)</a>
+</form>
+
+{% for titulo_bloco, kpis in blocos %}
+<h2>{{ titulo_bloco }}</h2>
+<div class="kpis">
+{% for k in kpis %}
+  <div class="kpi"><span>{{ k.nome }}</span><strong>{{ k.valor }}</strong>
+    {% if k.var %}<em class="{% if k.var.bom %}melhor{% else %}pior{% endif %}" title="Em relação ao período anterior">{% if k.var.valor > 0 %}▲ +{% elif k.var.valor < 0 %}▼ {% else %}= {% endif %}{{ k.var.valor }} {{ k.var.unidade }}</em>{% endif %}
+    {% if k.detalhe %}<small>{{ k.detalhe }}</small>{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% endfor %}
+
+<h2>Precisa de atenção agora</h2>
+<div class="kpis pequenos">
+  <{% if user.is_superuser %}a href="{% url 'faturamento' %}"{% else %}div{% endif %} class="kpi"><span>Guias a conferir</span><strong>{{ agora.guias_pendentes }}</strong></{% if user.is_superuser %}a{% else %}div{% endif %}>
+  <{% if user.is_superuser %}a href="{% url 'glosas' %}"{% else %}div{% endif %} class="kpi"><span>Guias glosadas sem recurso</span><strong>{{ agora.guias_glosadas_sem_recurso }}</strong></{% if user.is_superuser %}a{% else %}div{% endif %}>
+  <{% if user.is_superuser %}a href="{% url 'autorizacoes' %}"{% else %}div{% endif %} class="kpi"><span>Autorizações vencendo / no fim</span><strong>{{ agora.autorizacoes_alerta }}</strong></{% if user.is_superuser %}a{% else %}div{% endif %}>
+  <{% if user.is_superuser %}a href="{% url 'cobrancas' %}"{% else %}div{% endif %} class="kpi"><span>Particular a receber</span><strong>R$ {{ agora.cobrancas_pendentes|floatformat:"2g" }}</strong></{% if user.is_superuser %}a{% else %}div{% endif %}>
+  <div class="kpi"><span>Lista de espera</span><strong>{{ agora.lista_espera }}</strong></div>
+  <div class="kpi"><span>Pacientes que chegaram e ficaram sem atendimento fechado</span><strong>{{ agora.evolucoes_pendentes }}</strong></div>
+</div>
+
+<h2>Últimos 12 meses</h2>
+<div class="graficos">
+  <div class="caixa"><h3>Atendimentos por mês</h3>{{ graf.atendimentos }}</div>
+  <div class="caixa"><h3>Recebido por mês</h3>{{ graf.receita }}</div>
+  <div class="caixa"><h3>Taxa de faltas por mês</h3>{{ graf.faltas }}</div>
+  <div class="caixa"><h3>Ocupação da agenda por mês</h3>{{ graf.ocupacao }}</div>
+</div>
+<details><summary>Ver os 12 meses em tabela</summary>
+<table class="tabela">
+<thead><tr><th>Mês</th><th>Atendimentos</th><th>Faltas %</th><th>Ocupação %</th><th>Produção</th><th>Recebido convênios</th><th>Recebido particular</th><th>Glosa %</th><th>NPS</th></tr></thead>
+<tbody>{% for m in serie %}<tr><td>{{ m.rotulo }}</td><td>{{ m.atendimentos }}</td><td>{{ m.taxa_faltas|default_if_none:"—" }}</td><td>{{ m.ocupacao|default_if_none:"—" }}</td><td>R$ {{ m.producao|floatformat:"2g" }}</td><td>R$ {{ m.recebido_convenio|floatformat:"2g" }}</td><td>R$ {{ m.recebido_particular|floatformat:"2g" }}</td><td>{{ m.glosa|default_if_none:"—" }}</td><td>{{ m.nps|default_if_none:"—" }}</td></tr>{% endfor %}</tbody>
+</table></details>
+
+{% if profs %}
+<h2>Por profissional</h2>
+<table class="tabela">
+<thead><tr><th>Profissional</th><th>Atendimentos</th><th>Faltas</th><th>Ocupação</th><th>Produção</th><th>Ticket médio</th><th>Pacientes novos</th><th>NPS</th></tr></thead>
+<tbody>{% for l in profs %}
+<tr><td>{{ l.nome }}<br><small class="sub">{{ l.especialidade }}</small></td><td>{{ l.atendimentos }}</td>
+<td>{% if l.taxa_faltas is not None %}{{ l.taxa_faltas }}%{% else %}—{% endif %}</td>
+<td>{% if l.ocupacao is not None %}<span class="medidor"><i style="width:{% if l.ocupacao > 100 %}100{% else %}{{ l.ocupacao|stringformat:'d' }}{% endif %}%"></i></span> {{ l.ocupacao }}%{% else %}<span class="sub">sem grade</span>{% endif %}</td>
+<td>R$ {{ l.producao|floatformat:"2g" }}</td><td>{% if l.ticket_medio %}R$ {{ l.ticket_medio|floatformat:"2g" }}{% else %}—{% endif %}</td>
+<td>{{ l.pacientes_novos }}</td><td>{{ l.nps|default_if_none:"—" }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+
+{% if convs %}
+<h2>Por convênio</h2>
+<table class="tabela">
+<thead><tr><th>Convênio</th><th>Atendimentos</th><th>Produção</th><th>Recebido</th><th>Glosa</th><th>Prazo médio</th><th>A receber hoje</th></tr></thead>
+<tbody>{% for c in convs %}
+<tr><td>{{ c.nome }}</td><td>{{ c.atendimentos }}</td><td>R$ {{ c.producao|floatformat:"2g" }}</td><td>R$ {{ c.recebido|floatformat:"2g" }}</td>
+<td>{% if c.glosa is not None %}{{ c.glosa }}%{% else %}—{% endif %}</td>
+<td>{% if c.prazo_recebimento is not None %}{{ c.prazo_recebimento }} dias{% else %}—{% endif %}</td>
+<td>R$ {{ c.a_receber|floatformat:"2g" }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+
+<div class="graficos">
+  <div class="caixa"><h3>Quando os pacientes vêm (dia × hora)</h3>
+    <p class="sub">Atendimentos + faltas no período. Mais escuro = mais procurado.</p>{{ graf.mapa }}</div>
+  <div class="caixa"><h3>Procedimentos mais feitos</h3>
+    <p class="sub">Contados nas evoluções dos atendimentos do período.</p>{{ graf.procedimentos }}</div>
+  <div class="caixa"><h3>Onde o dinheiro é glosado</h3>
+    <p class="sub">Valor glosado por motivo, nas guias com retorno no período.</p>{{ graf.glosas }}</div>
+  <div class="caixa"><h3>Idade dos pacientes atendidos</h3>{{ graf.idades }}</div>
+</div>
+
+<div class="caixa" id="definicoes">
+<h2>Como cada número é calculado</h2>
+<dl class="definicoes">{% for nome, texto in definicoes %}<dt>{{ nome }}</dt><dd>{{ texto }}</dd>{% endfor %}</dl>
+<p class="sub">A seta compara com o período anterior de mesmo tamanho. Verde = melhorou, vermelho = piorou
+(para faltas e glosa, subir é piorar). Taxas são comparadas em pontos percentuais (p.p.).</p>
+</div>
+</div>
+{% endblock %}

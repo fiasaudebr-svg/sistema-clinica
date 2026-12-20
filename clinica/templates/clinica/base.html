@@ -16,6 +16,7 @@
     {% if "Faturamento" in meus_grupos %}<a href="{% url 'faturamento' %}">Faturamento</a><a href="{% url 'glosas' %}">Glosas</a>{% endif %}
     {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}<a href="{% url 'autorizacoes' %}">Autorizações</a><a href="{% url 'solicitacoes' %}">Solicitações</a><a href="{% url 'relatorios' %}">Relatórios</a>{% endif %}
     {% if "Recepção" in meus_grupos or "Profissional" in meus_grupos %}<a href="{% url 'painel' %}" target="_blank">Painel TV</a>{% endif %}
+    {% if user.is_superuser or "Gestão" in meus_grupos %}<a href="{% url 'painel_gestao' %}">Gestão</a>{% endif %}
     {% if user.is_superuser %}<a href="{% url 'importar_dados' %}">Importar</a>{% endif %}
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Cadastros</a>{% endif %}
     <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link">Sair</button></form>

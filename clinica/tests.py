@@ -1176,3 +1176,88 @@ class FirebirdSemInstalacaoTest(TestCase):
         with mock.patch.object(firebird, "_candidatos_gbak", return_value=iter([])):
             with self.assertRaisesRegex(firebird.FirebirdErro, "Firebird"):
                 firebird.localizar_gbak()
+
+
+class GestaoTest(Base):
+    """Painel de gestão: cada número confere com a definição escrita na tela."""
+
+    def _ag(self, dia, h, status, paciente=None, convenio=None):
+        from .models import Agendamento
+        return Agendamento.objects.create(
+            paciente=paciente or self.paciente, profissional=self.ana, convenio=convenio,
+            inicio=em(dia, h), fim=em(dia, h, 40), status=status)
+
+    def test_indicadores_batem_com_as_definicoes(self):
+        from decimal import Decimal
+        from . import gestao
+        from .models import Cobranca, Guia, ItemGuia, PesquisaSatisfacao, Procedimento
+        dia = date(2026, 3, 2)  # segunda
+        a1 = self._ag(dia, 8, "atendido", convenio=self.conv)
+        self._ag(dia, 9, "atendido")
+        self._ag(dia, 10, "faltou")
+        self._ag(dia, 11, "cancelado")
+        g = Guia.objects.create(paciente=self.paciente, convenio=self.conv, profissional=self.ana,
+                                agendamento=a1, data_atendimento=dia, status=Guia.PAGA,
+                                retorno_em=dia + timedelta(days=20), valor_pago=Decimal("80"),
+                                valor_glosado=Decimal("20"), motivo_glosa="Falta de autorização")
+        ItemGuia.objects.create(guia=g, procedimento=Procedimento.objects.first(), valor_unitario=Decimal("100"))
+        Cobranca.objects.create(agendamento=self._ag(dia, 14, "atendido"), paciente=self.paciente,
+                                descricao="x", valor=Decimal("150"), status="paga", pago_em=em(dia, 15))
+        PesquisaSatisfacao.objects.create(agendamento=a1, nota=10, respondida_em=em(dia, 12))
+        PesquisaSatisfacao.objects.create(agendamento=self._ag(dia, 16, "atendido"), nota=5,
+                                          respondida_em=em(dia, 17))
+
+        ind = gestao.indicadores(date(2026, 3, 1), date(2026, 3, 31))
+        self.assertEqual(ind["atendimentos"], 4)
+        self.assertEqual(ind["faltas"], 1)
+        self.assertEqual(ind["comparecimento"], 80.0)       # 4 / (4 + 1)
+        self.assertEqual(ind["taxa_cancelamento"], 16.7)    # 1 de 6
+        self.assertEqual(ind["producao"], Decimal("250"))   # guia 100 + particular 150
+        self.assertEqual(ind["recebido"], Decimal("230"))   # 80 convênio + 150 particular
+        self.assertEqual(ind["glosa"], 20.0)
+        self.assertEqual(ind["prazo_recebimento"], 20)
+        self.assertEqual(ind["nps"], 0)                      # 50% promotores - 50% detratores
+        self.assertEqual(ind["pacientes"], 1)
+        self.assertEqual(ind["pacientes_novos"], 1)
+        self.assertEqual(ind["ticket_medio"], Decimal("62.50"))
+        # Ana atende seg-sex 8-12 e 14-18 → março/2026 tem 22 dias úteis × 480 min
+        self.assertEqual(gestao.minutos_disponiveis(self.ana, date(2026, 3, 1), date(2026, 3, 31)), 22 * 480)
+        self.assertEqual(ind["ocupacao"], round(100 * 5 * 40 / (gestao.minutos_disponiveis(
+            self.ana, date(2026, 3, 1), date(2026, 3, 31)) + gestao.minutos_disponiveis(
+            Profissional.objects.get(nome="Bruno Lima"), date(2026, 3, 1), date(2026, 3, 31))), 1))
+        # filtro particular não conta a guia
+        part = gestao.indicadores(date(2026, 3, 1), date(2026, 3, 31), convenio="particular")
+        self.assertEqual(part["producao"], Decimal("150"))
+        self.assertEqual(gestao.motivos_glosa(date(2026, 3, 1), date(2026, 3, 31))[0]["nome"],
+                         "Falta de autorização")
+
+    def test_bloqueio_desconta_so_as_horas_bloqueadas(self):
+        from . import gestao
+        dia = date(2026, 3, 2)
+        BloqueioAgenda.objects.create(profissional=self.ana, inicio=em(dia, 8), fim=em(dia, 10))
+        self.assertEqual(gestao.minutos_disponiveis(self.ana, dia, dia), 480 - 120)
+
+    def test_comparacao_com_periodo_anterior(self):
+        from . import gestao
+        self.assertEqual(gestao.periodo_anterior(date(2026, 3, 1), date(2026, 3, 31)),
+                         (date(2026, 1, 29), date(2026, 2, 28)))
+        comp = gestao.comparar({"atendimentos": 12, "taxa_faltas": 10.0}, {"atendimentos": 10, "taxa_faltas": 5.0})
+        self.assertEqual(comp["atendimentos"]["valor"], 20.0)
+        self.assertTrue(comp["atendimentos"]["bom"])
+        self.assertEqual(comp["taxa_faltas"]["unidade"], "p.p.")
+        self.assertFalse(comp["taxa_faltas"]["bom"])  # mais faltas é pior
+
+    def test_acesso_e_tela(self):
+        url = reverse("painel_gestao")
+        self.client.login(username="recepcao", password="clinica123")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        u = User.objects.get(username="recepcao")
+        u.groups.add(Group.objects.get_or_create(name="Gestão")[0])
+        self._ag(timezone.localdate(), 8, "atendido")
+        r = self.client.get(url + "?periodo=12m")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Como cada número é calculado")
+        self.assertContains(r, "<svg", count=None)
+        csv = self.client.get(url + "?periodo=outro&inicio=2026-01-01&fim=2026-12-31&formato=csv")
+        self.assertEqual(csv["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("Atendimentos", csv.content.decode("utf-8"))

@@ -98,3 +98,31 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .importacao h3 { margin-top: 0; word-break: break-all; }
 .importacao details { margin: .5rem 0; }
 summary.erro { color: #991b1b; font-weight: 600; cursor: pointer; }
+
+/* ---- Painel de gestão ---- */
+.gestao h2 { margin-top: 1.6rem; }
+.gestao h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: .75rem; }
+.kpi { background: #fff; border: 1px solid var(--borda); border-radius: 10px; padding: .8rem 1rem;
+       display: flex; flex-direction: column; gap: .15rem; color: inherit; text-decoration: none; }
+a.kpi:hover { border-color: var(--cor); }
+.kpi span { color: var(--cinza); font-size: .85rem; }
+.kpi strong { font-size: 1.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; color: #0f172a; }
+.kpis.pequenos .kpi strong { font-size: 1.25rem; }
+.kpi small { color: var(--cinza); font-size: .78rem; }
+.kpi em { font-style: normal; font-size: .8rem; font-weight: 600; }
+.kpi em.melhor { color: #15803d; }
+.kpi em.pior { color: #b91c1c; }
+.graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.graficos .caixa { margin: 0; }
+svg.grafico { width: 100%; height: auto; display: block; font-family: inherit; }
+svg.grafico path:hover, svg.grafico rect:hover { opacity: .8; }
+.legenda { display: flex; gap: 1rem; font-size: .85rem; color: #0f172a; margin-bottom: .3rem; }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
+.medidor { display: inline-block; width: 60px; height: 6px; background: var(--borda); border-radius: 3px;
+           vertical-align: middle; overflow: hidden; }
+.medidor i { display: block; height: 100%; background: #257de0; border-radius: 3px; }
+.definicoes { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1rem; }
+.definicoes dt { font-weight: 600; }
+.definicoes dd { margin: 0; color: #334155; }
+@media (max-width: 640px) { .graficos { grid-template-columns: 1fr; } .definicoes { grid-template-columns: 1fr; } }
