@@ -270,6 +270,38 @@ def agendamento_pronto(request, token):
 def confirmar_pelo_paciente(request, token):
     """Página que o paciente abre pelo link do WhatsApp para confirmar ou cancelar."""
     agendamento = get_object_or_404(Agendamento, token=token)
+    solicitacao = agendamento.solicitacoes.order_by("-criada_em").first()
+    if request.method == "POST" and request.POST.get("acao") == "guia":
+        # Paciente manda uma guia nova (a anterior tinha pendência): confere e envia de novo
+        from .forms import validar_arquivo
+        from django import forms as dj_forms
+        arquivo = request.FILES.get("guia")
+        carteirinha = (request.POST.get("carteirinha") or "").strip()[:30]
+        paciente = agendamento.paciente
+        mudou_carteirinha = bool(solicitacao) and carteirinha and carteirinha != paciente.numero_carteirinha
+        try:
+            if not arquivo and not mudou_carteirinha:
+                raise dj_forms.ValidationError("Envie a guia nova ou corrija o número da carteirinha.")
+            if arquivo:
+                validar_arquivo(arquivo)
+        except dj_forms.ValidationError as erro:
+            messages.error(request, " ".join(erro.messages))
+            return redirect("confirmar_paciente", token=token)
+        if agendamento.convenio_id is None or agendamento.status == Agendamento.CANCELADO:
+            raise Http404
+        if mudou_carteirinha:
+            paciente.numero_carteirinha = carteirinha
+            paciente.save(update_fields=["numero_carteirinha"])
+        doc = None
+        if arquivo:
+            doc = DocumentoPaciente.objects.create(paciente=paciente, tipo="pedido", arquivo=arquivo,
+                                                   nome_original=arquivo.name[:200])
+        resultado = servicos.solicitar_autorizacao_automatica(agendamento, doc)
+        if isinstance(resultado, SolicitacaoAutorizacao) and resultado.status == SolicitacaoAutorizacao.REVISAO:
+            messages.error(request, "A guia nova ainda tem pendência: " + " ".join(resultado.pendencias.splitlines()))
+        else:
+            messages.success(request, "Guia recebida e enviada para autorização do convênio.")
+        return redirect("confirmar_paciente", token=token)
     if request.method == "POST":
         acao = request.POST.get("acao")
         try:
@@ -283,7 +315,10 @@ def confirmar_pelo_paciente(request, token):
         except ValueError as erro:
             messages.error(request, str(erro))
         return redirect("confirmar_paciente", token=token)
-    return render(request, "clinica/confirmar_paciente.html", {"agendamento": agendamento})
+    return render(request, "clinica/confirmar_paciente.html", {
+        "agendamento": agendamento, "solicitacao": solicitacao,
+        "autorizacao": servicos.situacao_autorizacao(agendamento),
+    })
 
 
 # ===========================================================================
@@ -1125,6 +1160,12 @@ def ver_solicitacao(request, pk):
                 servicos.enviar_solicitacao(sol)
                 sol.refresh_from_db()
                 messages.success(request, f"Enviada. Situação: {sol.get_status_display()}.")
+            elif acao == "situacao":
+                servicos.consultar_situacao(sol)
+                messages.success(request, f"Situação no convênio: {sol.get_status_display()}.")
+            elif acao == "reprocessar":
+                servicos.processar_solicitacao(sol)
+                messages.success(request, f"Conferida de novo. Situação: {sol.get_status_display()}.")
             elif acao == "resposta":
                 resposta_form = RespostaSolicitacaoForm(request.POST)
                 if resposta_form.is_valid():
@@ -1140,13 +1181,15 @@ def ver_solicitacao(request, pk):
                     messages.success(request, "Resposta registrada.")
                 else:
                     return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form,
-                   "envio_automatico": servicos.envio_automatico_disponivel(sol.convenio)})
+                   "envio_automatico": servicos.envio_automatico_disponivel(sol.convenio),
+                   "status_automatico": servicos.status_automatico_disponivel(sol.convenio)})
             return redirect("ver_solicitacao", pk=pk)
         except (ValueError, tiss.TissErro) as erro:
             messages.error(request, str(erro))
             return redirect("ver_solicitacao", pk=pk)
     return render(request, "clinica/solicitacao.html", {"sol": sol, "resposta_form": resposta_form,
-                   "envio_automatico": servicos.envio_automatico_disponivel(sol.convenio)})
+                   "envio_automatico": servicos.envio_automatico_disponivel(sol.convenio),
+                   "status_automatico": servicos.status_automatico_disponivel(sol.convenio)})
 
 
 # ===========================================================================

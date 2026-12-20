@@ -317,20 +317,101 @@ def enviar_solicitacao_webservice(sol, enviar=None):
     return ler_resposta_solicitacao(raiz)
 
 
-def resposta_simulada(sol):
-    """
-    Operadora de mentira para o ambiente de teste: monta a resposta TISS de uma solicitação
-    AUTORIZADA (como a operadora devolveria) e passa pela mesma leitura da resposta real.
-    """
+
+# ---------------------------------------------------------------------------
+# Elegibilidade (a carteirinha está ativa?) e situação de um pedido em análise
+# ---------------------------------------------------------------------------
+def gerar_xml_elegibilidade(paciente, convenio, sequencial=1):
+    raiz = ET.Element(f"{{{NS}}}mensagemTISS")
+    _cabecalho(raiz, "VERIFICA_ELEGIBILIDADE", sequencial, convenio)
+    corpo = _el(_el(raiz, "prestadorParaOperadora"), "verificaElegibilidade")
+    _el(_el(corpo, "dadosPrestador"), "codigoPrestadorNaOperadora", convenio.codigo_prestador)
+    ben = _el(corpo, "dadosBeneficiario")
+    _el(ben, "numeroCarteira", paciente.numero_carteirinha)
+    _el(ben, "atendimentoRN", "N")
+    _el(ben, "nomeBeneficiario", paciente.nome[:70])
+    return _finalizar(raiz)
+
+
+def ler_resposta_elegibilidade(raiz):
+    """{'elegivel': True/False/None, 'mensagens': [...]} (None = a operadora não disse)."""
+    resposta = _primeiro(raiz, "respostaSolicitacao", "elegivel", "indicadorElegibilidade").upper()
+    elegivel = True if resposta in ("S", "SIM", "TRUE", "1") else False if resposta in ("N", "NAO", "NÃO", "FALSE", "0") else None
+    mensagens = _erros(raiz)
+    motivo = _primeiro(raiz, "motivoNegativa", "descricaoMotivo")
+    if motivo:
+        mensagens.append(motivo)
+    return {"elegivel": elegivel, "mensagens": mensagens}
+
+
+def verificar_elegibilidade_webservice(paciente, convenio, enviar=None):
+    if not convenio.ws_url_elegibilidade:
+        raise TissErro(f"O convênio {convenio} não tem webservice de elegibilidade cadastrado.")
+    raiz = (enviar or _soap)(convenio.ws_url_elegibilidade, "verificaElegibilidadeWS",
+                             gerar_xml_elegibilidade(paciente, convenio), "tissVerificaElegibilidade")
+    return ler_resposta_elegibilidade(raiz)
+
+
+def gerar_xml_status(sol):
+    convenio = sol.convenio
+    raiz = ET.Element(f"{{{NS}}}mensagemTISS")
+    _cabecalho(raiz, "SOLIC_STATUS_AUTORIZACAO", sol.pk, convenio)
+    corpo = _el(_el(raiz, "prestadorParaOperadora"), "solicitacaoStatusAutorizacao")
+    _el(_el(corpo, "identificacaoPrestador"), "codigoPrestadorNaOperadora", convenio.codigo_prestador)
+    _el(_el(corpo, "dadosBeneficiario"), "numeroCarteira", sol.paciente.numero_carteirinha)
+    _el(corpo, "numeroGuiaPrestador", f"S{sol.pk:07d}")
+    if sol.protocolo:
+        _el(corpo, "numeroProtocolo", sol.protocolo)
+    return _finalizar(raiz)
+
+
+def consultar_status_webservice(sol, enviar=None):
+    if not sol.convenio.ws_url_status:
+        raise TissErro(f"O convênio {sol.convenio} não tem webservice de situação cadastrado.")
+    raiz = (enviar or _soap)(sol.convenio.ws_url_status, "solicitacaoStatusAutorizacaoWS",
+                             gerar_xml_status(sol), "tissSolicitacaoStatusAutorizacao")
+    return ler_resposta_solicitacao(raiz)
+
+
+# ---------------------------------------------------------------------------
+# Operadora simulada (só no ambiente de teste, para ver o fluxo inteiro sem convênio real)
+# Regras do teste, pelo número da carteirinha:
+#   0000           -> carteirinha inativa (não elegível)
+#   termina em 9   -> o pedido fica "em análise" e sai autorizado na consulta seguinte
+#   qualquer outro -> autorizado na hora
+# ---------------------------------------------------------------------------
+def _resposta_simulada_xml(sol, status):
     import secrets
     from datetime import timedelta
     raiz = ET.Element(f"{{{NS}}}mensagemTISS")
     resp = _el(_el(raiz, "operadoraParaPrestador"), "autorizacaoServico")
     _el(resp, "numeroGuiaPrestador", f"S{sol.pk:07d}")
-    _el(resp, "numeroGuiaOperadora", f"SIM{sol.pk:07d}")
-    _el(resp, "senha", f"{secrets.randbelow(10**8):08d}")
-    _el(resp, "dataValidadeSenha", (timezone.localdate() + timedelta(days=30)).isoformat())
-    _el(resp, "statusSolicitacao", "1")
-    _el(resp, "quantidadeAutorizada", sol.quantidade)
     _el(resp, "numeroProtocolo", f"PROT{sol.pk:06d}")
+    _el(resp, "statusSolicitacao", status)
+    if status == "1":
+        _el(resp, "numeroGuiaOperadora", f"SIM{sol.pk:07d}")
+        _el(resp, "senha", f"{secrets.randbelow(10**8):08d}")
+        _el(resp, "dataValidadeSenha", (timezone.localdate() + timedelta(days=30)).isoformat())
+        _el(resp, "quantidadeAutorizada", sol.quantidade)
     return ler_resposta_solicitacao(raiz)
+
+
+def resposta_simulada(sol):
+    """Resposta ao pedido de autorização."""
+    carteira = (sol.paciente.numero_carteirinha or "").strip()
+    return _resposta_simulada_xml(sol, "2" if carteira.endswith("9") else "1")
+
+
+def status_simulado(sol):
+    """Resposta à consulta da situação: o que estava em análise sai autorizado."""
+    return _resposta_simulada_xml(sol, "1")
+
+
+def elegibilidade_simulada(paciente):
+    raiz = ET.Element(f"{{{NS}}}mensagemTISS")
+    resp = _el(_el(raiz, "operadoraParaPrestador"), "respostaElegibilidade")
+    inativa = (paciente.numero_carteirinha or "").strip() == "0000"
+    _el(resp, "respostaSolicitacao", "N" if inativa else "S")
+    if inativa:
+        _el(resp, "motivoNegativa", "Beneficiário inativo na operadora (simulação)")
+    return ler_resposta_elegibilidade(raiz)

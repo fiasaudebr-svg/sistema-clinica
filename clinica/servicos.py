@@ -764,7 +764,8 @@ def aplicar_resposta_solicitacao(sol, resposta):
     """Grava a resposta da operadora e, se autorizada, já cria a autorização com senha e sessões."""
     sol.status = resposta["status"]
     sol.protocolo = resposta.get("protocolo", "") or sol.protocolo
-    sol.resposta = "\n".join(resposta.get("mensagens", []))[:2000]
+    if resposta.get("mensagens"):
+        sol.resposta = "\n".join(resposta["mensagens"])[:2000]
     if sol.status == SolicitacaoAutorizacao.AUTORIZADA and sol.autorizacao_id is None:
         validade = None
         if resposta.get("validade"):
@@ -808,13 +809,161 @@ def _quantidade_padrao(especialidade):
     return 10 if any(p in nome for p in ("fisio", "pilates", "rpg", "fono", "psico", "acupun")) else 1
 
 
-def solicitar_autorizacao_automatica(agendamento, documento=None, enviar=None):
+def _sem_acento(texto):
+    import unicodedata
+    texto = unicodedata.normalize("NFD", texto or "")
+    return "".join(c for c in texto if unicodedata.category(c) != "Mn").lower()
+
+
+def nomes_conferem(nome_guia, nome_paciente):
+    """Mesmo primeiro e último nome (ou dois nomes em comum), sem ligar para acento e "de/da/dos"."""
+    ligacoes = {"de", "da", "do", "das", "dos", "e"}
+    a = [p for p in _sem_acento(nome_guia).replace(".", " ").split() if p not in ligacoes]
+    b = [p for p in _sem_acento(nome_paciente).replace(".", " ").split() if p not in ligacoes]
+    if not a or not b or a[0] != b[0]:
+        return False
+    return a[-1] == b[-1] or len(set(a) & set(b)) >= 2
+
+
+def conferir_antes_de_enviar(sol, lido=None, verificar=None, hoje=None):
+    """
+    Confere o que dá para conferir sem ninguém olhar. Devolve a lista de pendências
+    (vazia = pode enviar ao convênio). `lido` é o que a IA leu da guia (ou None se a IA está desligada).
+    """
+    from .integracoes import tiss
+    hoje = hoje or timezone.localdate()
+    pendencias = []
+    paciente, convenio = sol.paciente, sol.convenio
+
+    if not (paciente.numero_carteirinha or "").strip():
+        pendencias.append("Falta o número da carteirinha do convênio.")
+    else:
+        resultado = None
+        try:
+            if verificar is not None:
+                resultado = verificar(paciente, convenio)
+            elif convenio.ws_url_elegibilidade:
+                resultado = tiss.verificar_elegibilidade_webservice(paciente, convenio)
+            elif convenio.autorizacao_simulada and settings.AMBIENTE_TESTE:
+                resultado = tiss.elegibilidade_simulada(paciente)
+        except tiss.TissErro as erro:
+            log.warning("Elegibilidade de %s não consultada: %s", paciente.pk, erro)  # a operadora confere no pedido
+        if resultado and resultado.get("elegivel") is False:
+            motivo = "; ".join(resultado.get("mensagens") or []) or "a operadora não confirmou a carteirinha"
+            pendencias.append(f"Carteirinha não está ativa no convênio ({motivo}).")
+
+    if lido:
+        tipo = lido.get("tipo_documento")
+        if tipo == "ilegivel":
+            pendencias.append("A foto da guia está ilegível.")
+        elif tipo and tipo != "pedido_medico":
+            pendencias.append("O arquivo enviado não parece uma guia ou pedido médico.")
+        else:
+            nome = (lido.get("nome_paciente") or "").strip()
+            if not nome:
+                pendencias.append("Não deu para ler o nome do paciente na guia.")
+            elif not nomes_conferem(nome, paciente.nome):
+                pendencias.append(f"O nome na guia ({nome}) não confere com o do cadastro.")
+            data_texto = (lido.get("data_pedido") or "").strip()
+            try:
+                data_pedido = datetime.strptime(data_texto[:10], "%Y-%m-%d").date()
+            except ValueError:
+                data_pedido = None
+            dias = settings.AUTORIZACAO_GUIA_VALIDADE_DIAS
+            if data_pedido is None:
+                pendencias.append("Não deu para ler a data da guia.")
+            elif data_pedido > hoje:
+                pendencias.append(f"A data da guia ({data_pedido:%d/%m/%Y}) está no futuro.")
+            elif (hoje - data_pedido).days > dias:
+                pendencias.append(f"A guia é de {data_pedido:%d/%m/%Y} e passou do prazo de {dias} dias.")
+    return pendencias
+
+
+def _ler_guia(documento):
+    """O que a IA leu da guia, ou None se a IA está desligada / não conseguiu."""
+    if documento is None:
+        return None
+    if documento.dados_extraidos and "erro" not in documento.dados_extraidos:
+        return documento.dados_extraidos
+    from .integracoes import ia
+    if not ia.ativa():
+        return None
+    try:
+        return ia.ler_documento(documento) or None
+    except Exception as erro:  # noqa: BLE001 - IA fora do ar não impede o pedido
+        log.warning("IA não leu a guia %s: %s", documento.pk, erro)
+        return None
+
+
+def avisar_paciente_guia(sol):
+    """WhatsApp para o paciente quando a guia muda de situação (uma vez por situação)."""
+    from . import automacoes
+    ag = sol.agendamento
+    if ag is None:
+        return None
+    if sol.status == SolicitacaoAutorizacao.AUTORIZADA:
+        aut = sol.autorizacao
+        texto = "sua guia foi AUTORIZADA pelo convênio" + (f" (senha {aut.senha})" if aut and aut.senha else "")
+    elif sol.status == SolicitacaoAutorizacao.NEGADA:
+        texto = "o convênio NÃO autorizou a sua guia. A clínica vai entrar em contato para ver as opções"
+    elif sol.status == SolicitacaoAutorizacao.REVISAO:
+        texto = "precisamos de um ajuste para pedir a autorização: " + " ".join(sol.pendencias.splitlines())
+    else:
+        return None
+    chave = f"guia:{sol.pk}:{sol.status}:{hashlib.md5(sol.pendencias.encode()).hexdigest()[:8]}"
+    return automacoes.notificar(
+        "guia", chave, ag.paciente.telefone,
+        [ag.paciente.nome.split()[0], texto, link_confirmacao(ag)], paciente=ag.paciente,
+    )
+
+
+def processar_solicitacao(sol, enviar=None, verificar=None):
+    """Lê a guia, confere, e envia ao convênio; se algo não confere, pede ajuste ao paciente."""
+    lido = _ler_guia(sol.documento)
+    if lido:
+        quantidade = lido.get("quantidade_sessoes")
+        if isinstance(quantidade, int) and quantidade > 0:
+            sol.quantidade = quantidade
+        if lido.get("procedimento_solicitado"):
+            sol.indicacao_clinica = lido["procedimento_solicitado"][:500]
+        sol.cid = (lido.get("cid") or sol.cid)[:10]
+        medico = " - ".join(x for x in [lido.get("medico_solicitante"), lido.get("crm")] if x)[:120]
+        sol.medico_solicitante = medico or sol.medico_solicitante
+
+    pendencias = conferir_antes_de_enviar(sol, lido, verificar=verificar)
+    if pendencias:
+        sol.status = SolicitacaoAutorizacao.REVISAO
+        sol.pendencias = "\n".join(pendencias)
+        sol.save()
+        avisar_paciente_guia(sol)
+        return sol
+
+    sol.status = SolicitacaoAutorizacao.RASCUNHO
+    sol.pendencias = ""
+    if sol.documento is not None and lido is None:
+        sol.resposta = "Guia não conferida pela IA (leitura desligada ou indisponível)."
+    sol.save()
+    if envio_automatico_disponivel(sol.convenio):
+        try:
+            enviar_solicitacao(sol, enviar=enviar)
+        except Exception as erro:  # noqa: BLE001 - fica para a rotina tentar de novo / recepção ver
+            log.warning("Envio automático da solicitação %s falhou: %s", sol.pk, erro)
+            sol.resposta = f"Envio automático falhou: {erro}"[:2000]
+            sol.save(update_fields=["resposta"])
+        else:
+            avisar_paciente_guia(sol)
+    return sol
+
+
+def solicitar_autorizacao_automatica(agendamento, documento=None, enviar=None, verificar=None):
     """
     Depois do agendamento pelo convênio com a guia/pedido anexado:
     - se já existe autorização válida, o atendimento usa ela (nada a pedir);
-    - senão abre a solicitação ao convênio e, se a operadora tem webservice
-      (ou é a operadora simulada do teste), já envia e grava a resposta.
-    Devolve a Autorizacao existente, a SolicitacaoAutorizacao criada, ou None.
+    - senão abre a solicitação, confere a guia e a carteirinha e, se estiver tudo certo
+      e a operadora tem webservice (ou é a simulada do teste), já envia e grava a resposta;
+    - se algo não confere, a solicitação fica "Precisa de revisão" e o paciente é avisado
+      para mandar uma guia nova pelo link do agendamento (reenvio entra aqui de novo).
+    Devolve a Autorizacao existente, a SolicitacaoAutorizacao, ou None.
     Nunca derruba o agendamento: erro de envio fica registrado na solicitação.
     """
     from .models import Procedimento
@@ -826,40 +975,43 @@ def solicitar_autorizacao_automatica(agendamento, documento=None, enviar=None):
     existente = autorizacao_para(agendamento.paciente, convenio, prof.especialidade, dia)
     if existente:
         return existente
-    aberta = agendamento.solicitacoes.exclude(status=SolicitacaoAutorizacao.NEGADA).first()
-    if aberta:
-        return aberta
-    procedimento = agendamento.procedimento or Procedimento.objects.filter(especialidade=prof.especialidade).first()
-    if procedimento is None:
-        log.warning("Sem procedimento cadastrado para %s: solicitação automática não aberta.", prof.especialidade)
-        return None
-
-    lido = {}
+    sol = agendamento.solicitacoes.exclude(status=SolicitacaoAutorizacao.NEGADA).order_by("-criada_em").first()
+    if sol is not None and sol.status != SolicitacaoAutorizacao.REVISAO:
+        return sol  # já está a caminho do convênio
+    if sol is None:
+        procedimento = agendamento.procedimento or Procedimento.objects.filter(especialidade=prof.especialidade).first()
+        if procedimento is None:
+            log.warning("Sem procedimento cadastrado para %s: solicitação automática não aberta.", prof.especialidade)
+            return None
+        sol = SolicitacaoAutorizacao(
+            paciente=agendamento.paciente, convenio=convenio, profissional=prof, procedimento=procedimento,
+            quantidade=_quantidade_padrao(prof.especialidade), agendamento=agendamento,
+            indicacao_clinica=f"{prof.especialidade}: conforme guia/pedido médico anexado pelo paciente.",
+        )
     if documento is not None:
-        from .integracoes import ia
-        if ia.ativa():
-            try:
-                lido = ia.ler_documento(documento) or {}
-            except Exception as erro:  # noqa: BLE001 - IA fora do ar não impede o pedido
-                log.warning("IA não leu a guia %s: %s", documento.pk, erro)
-    quantidade = lido.get("quantidade_sessoes")
-    if not isinstance(quantidade, int) or quantidade < 1:
-        quantidade = _quantidade_padrao(prof.especialidade)
-    sol = SolicitacaoAutorizacao.objects.create(
-        paciente=agendamento.paciente, convenio=convenio, profissional=prof, procedimento=procedimento,
-        quantidade=quantidade, agendamento=agendamento, documento=documento,
-        indicacao_clinica=(lido.get("procedimento_solicitado")
-                           or f"{prof.especialidade}: conforme guia/pedido médico anexado pelo paciente.")[:500],
-        cid=(lido.get("cid") or "")[:10],
-        medico_solicitante=" - ".join(x for x in [lido.get("medico_solicitante"), lido.get("crm")] if x)[:120],
-    )
-    if envio_automatico_disponivel(convenio):
-        try:
-            enviar_solicitacao(sol, enviar=enviar)
-        except Exception as erro:  # noqa: BLE001 - fica para a rotina tentar de novo / recepção ver
-            log.warning("Envio automático da solicitação %s falhou: %s", sol.pk, erro)
-            sol.resposta = f"Envio automático falhou: {erro}"[:2000]
-            sol.save(update_fields=["resposta"])
+        sol.documento = documento
+    sol.save()
+    return processar_solicitacao(sol, enviar=enviar, verificar=verificar)
+
+
+def status_automatico_disponivel(convenio):
+    return bool(convenio.ws_url_status) or (convenio.autorizacao_simulada and settings.AMBIENTE_TESTE)
+
+
+def consultar_situacao(sol, enviar=None):
+    """Pergunta ao convênio como está um pedido em análise e grava a resposta."""
+    from .integracoes import tiss
+    if sol.convenio.autorizacao_simulada and settings.AMBIENTE_TESTE and not sol.convenio.ws_url_status:
+        resposta = tiss.status_simulado(sol)
+    else:
+        resposta = tiss.consultar_status_webservice(sol, enviar=enviar)
+    antes = sol.status
+    sol.consultada_em = timezone.now()
+    if resposta.get("status") not in dict(SolicitacaoAutorizacao.STATUS):
+        resposta["status"] = antes
+    aplicar_resposta_solicitacao(sol, resposta)
+    if sol.status != antes:
+        avisar_paciente_guia(sol)
     return sol
 
 
@@ -869,6 +1021,8 @@ def situacao_solicitacao(sol):
         return "autorizada"
     if sol.status == SolicitacaoAutorizacao.NEGADA:
         return "negada pelo convênio"
+    if sol.status == SolicitacaoAutorizacao.REVISAO:
+        return "precisa de revisão: " + " ".join(sol.pendencias.splitlines())
     if sol.status in (SolicitacaoAutorizacao.ENVIADA, SolicitacaoAutorizacao.EM_ANALISE):
         return "em análise no convênio"
     if envio_automatico_disponivel(sol.convenio):

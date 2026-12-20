@@ -13,6 +13,9 @@
   {% if aut %}
     <p class="aut-ok">✓ <strong>Autorizado</strong>{% if aut.senha %} · senha {{ aut.senha }}{% endif %}{% if aut.validade %} · válida até {{ aut.validade|date:"d/m/Y" }}{% endif %}</p>
     <p class="sub">{{ aut.sessoes_restantes }} de {{ aut.sessoes_autorizadas }} sessão(ões) disponível(is).</p>
+  {% elif solicitacao and solicitacao.status == "revisao" %}
+    <div class="aviso warning">Precisamos de um ajuste antes de pedir a autorização:<br>{{ solicitacao.pendencias|linebreaksbr }}</div>
+    <p><a class="botao" href="{% url 'confirmar_paciente' agendamento.token %}">Corrigir e enviar de novo</a></p>
   {% elif solicitacao %}
     <p>Sua guia foi enviada para autorização: <strong>{{ solicitacao.get_status_display }}</strong>.</p>
     <p class="sub">A clínica acompanha a resposta do convênio e avisa você pelo WhatsApp se precisar de algo.</p>

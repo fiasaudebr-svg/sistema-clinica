@@ -1628,3 +1628,155 @@ class CaminhoDoPacienteTest(TestCase):
     @override_settings(AMBIENTE_TESTE=False)
     def test_operadora_simulada_nao_vale_em_producao(self):
         self.assertFalse(servicos.envio_automatico_disponivel(self.convenio))
+
+
+@override_settings(AMBIENTE_TESTE=True)
+class GuiaSemOperacaoHumanaTest(TestCase):
+    """Passo 2 (conferir antes de enviar) e passo 4 (acompanhar a resposta e avisar o paciente)."""
+
+    def setUp(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": "senha-de-teste-123"}):
+            call_command("ambiente_teste", stdout=io.StringIO())
+        self.convenio = Convenio.objects.get(nome="Convênio Teste")
+        self.prof = Profissional.objects.get(nome="Dra. Brunna")
+
+    def _agendamento(self, carteirinha="12345", nome="Maria das Dores Silva"):
+        paciente = Paciente.objects.create(nome=nome, cpf="52998224725", data_nascimento=date(1960, 1, 1),
+                                           telefone="61988887777", convenio=self.convenio,
+                                           numero_carteirinha=carteirinha)
+        inicio = servicos.dias_com_horario(self.prof)[0][1][0][0]
+        return servicos.agendar(paciente, self.prof, inicio, origem="online")
+
+    def _guia(self, ag):
+        from .models import DocumentoPaciente
+        return DocumentoPaciente.objects.create(
+            paciente=ag.paciente, tipo="pedido", nome_original="guia.pdf",
+            arquivo=SimpleUploadedFile("guia.pdf", b"%PDF-1.4", content_type="application/pdf"))
+
+    def _lido(self, **extra):
+        dados = {"tipo_documento": "pedido_medico", "nome_paciente": "MARIA DAS DORES SILVA",
+                 "data_pedido": (timezone.localdate() - timedelta(days=5)).isoformat(),
+                 "procedimento_solicitado": "Fisioterapia motora", "quantidade_sessoes": 12, "cid": "M54.5",
+                 "medico_solicitante": "Dr. Fulano", "crm": "CRM 1"}
+        dados.update(extra)
+        return dados
+
+    def _com_ia(self, lido):
+        from unittest import mock
+        return mock.patch("clinica.servicos._ler_guia", return_value=lido)
+
+    def test_nomes_conferem(self):
+        self.assertTrue(servicos.nomes_conferem("MARIA D. SILVA", "Maria das Dores Silva"))
+        self.assertTrue(servicos.nomes_conferem("José da Conceição", "Jose Conceicao"))
+        self.assertFalse(servicos.nomes_conferem("Ana Souza", "Maria Silva"))
+
+    def test_guia_certa_vai_sozinha_e_usa_o_que_a_ia_leu(self):
+        from .models import EnvioAutomatico
+        ag = self._agendamento()
+        with self._com_ia(self._lido()):
+            sol = servicos.solicitar_autorizacao_automatica(ag, self._guia(ag))
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+        self.assertEqual(sol.quantidade, 12)
+        self.assertEqual(sol.cid, "M54.5")
+        self.assertEqual(sol.autorizacao.sessoes_autorizadas, 12)
+        envio = EnvioAutomatico.objects.get(tipo="guia")
+        self.assertIn("AUTORIZADA", envio.detalhe)
+
+    def test_pendencias_param_o_envio_e_avisam_o_paciente(self):
+        from .models import EnvioAutomatico
+        casos = [
+            (self._lido(tipo_documento="ilegivel"), "ilegível"),
+            (self._lido(tipo_documento="identidade"), "não parece uma guia"),
+            (self._lido(nome_paciente="João Pereira"), "não confere"),
+            (self._lido(data_pedido=(timezone.localdate() - timedelta(days=45)).isoformat()), "passou do prazo"),
+            (self._lido(data_pedido=""), "data da guia"),
+        ]
+        for lido, trecho in casos:
+            with self.subTest(trecho):
+                SolicitacaoAutorizacao.objects.all().delete()
+                Agendamento.objects.all().delete()
+                Paciente.objects.all().delete()
+                ag = self._agendamento()
+                with self._com_ia(lido):
+                    sol = servicos.solicitar_autorizacao_automatica(ag, self._guia(ag))
+                self.assertEqual(sol.status, SolicitacaoAutorizacao.REVISAO)
+                self.assertIn(trecho, sol.pendencias)
+                self.assertIsNone(sol.autorizacao)
+                self.assertTrue(EnvioAutomatico.objects.filter(tipo="guia", detalhe__contains=trecho).exists())
+                self.assertIn("precisa de revisão", servicos.situacao_autorizacao(ag)[1][0])
+
+    def test_carteirinha_inativa_nao_envia(self):
+        ag = self._agendamento(carteirinha="0000")
+        sol = servicos.solicitar_autorizacao_automatica(ag, self._guia(ag))
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.REVISAO)
+        self.assertIn("Carteirinha não está ativa", sol.pendencias)
+        # o paciente corrige o número pelo link e a guia segue sozinha
+        r = self.client.post(reverse("confirmar_paciente", args=[ag.token]), {"acao": "guia", "carteirinha": "12345"})
+        self.assertEqual(r.status_code, 302)
+        sol.refresh_from_db()
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+
+    def test_paciente_manda_guia_nova_pelo_link_e_sai_autorizada(self):
+        ag = self._agendamento()
+        with self._com_ia(self._lido(tipo_documento="ilegivel")):
+            sol = servicos.solicitar_autorizacao_automatica(ag, self._guia(ag))
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.REVISAO)
+        r = self.client.get(reverse("confirmar_paciente", args=[ag.token]))
+        self.assertContains(r, "ilegível")
+        self.assertContains(r, 'name="guia"')
+        with self._com_ia(self._lido()):
+            r = self.client.post(reverse("confirmar_paciente", args=[ag.token]), {
+                "acao": "guia", "guia": SimpleUploadedFile("guia2.jpg", b"img", content_type="image/jpeg")})
+        self.assertEqual(r.status_code, 302)
+        sol.refresh_from_db()
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+        self.assertEqual(sol.documento.nome_original, "guia2.jpg")
+        self.assertEqual(ag.solicitacoes.count(), 1)
+        r = self.client.get(reverse("confirmar_paciente", args=[ag.token]))
+        self.assertContains(r, "Autorizado")
+
+    def test_em_analise_e_acompanhada_pela_rotina(self):
+        from . import automacoes
+        from .models import EnvioAutomatico
+        ag = self._agendamento(carteirinha="10009")  # simulador: termina em 9 = em análise
+        sol = servicos.solicitar_autorizacao_automatica(ag, self._guia(ag))
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.EM_ANALISE)
+        self.assertFalse(EnvioAutomatico.objects.filter(tipo="guia").exists())
+        automacoes.rotina_solicitacoes(timezone.now())
+        sol.refresh_from_db()
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.AUTORIZADA)
+        self.assertIsNotNone(sol.consultada_em)
+        self.assertTrue(EnvioAutomatico.objects.filter(tipo="guia", detalhe__contains="AUTORIZADA").exists())
+        # o comando que roda no servidor
+        out = io.StringIO()
+        call_command("rotinas", "--so", "solicitacoes", stdout=out)
+        self.assertIn("solicitacoes", out.getvalue())
+
+    def test_webservice_real_de_status_e_elegibilidade(self):
+        from xml.etree import ElementTree as ET
+        from .integracoes import tiss
+        self.convenio.autorizacao_simulada = False
+        self.convenio.ws_url_solicitacao = "https://op.exemplo/sol"
+        self.convenio.ws_url_status = "https://op.exemplo/status"
+        self.convenio.save()
+        ag = self._agendamento()
+        recebidos = []
+
+        def operadora(url, elemento, xml, acao):
+            recebidos.append(acao)
+            status = "2" if acao == "tissSolicitacaoProcedimento" else "3"
+            return ET.fromstring(f'<r xmlns="{tiss.NS}"><statusSolicitacao>{status}</statusSolicitacao>'
+                                 f'<numeroProtocolo>P9</numeroProtocolo></r>')
+
+        def elegivel(paciente, convenio):
+            return {"elegivel": True, "mensagens": []}
+
+        sol = servicos.solicitar_autorizacao_automatica(ag, None, enviar=operadora, verificar=elegivel)
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.EM_ANALISE)
+        servicos.consultar_situacao(sol, enviar=operadora)
+        self.assertEqual(sol.status, SolicitacaoAutorizacao.NEGADA)
+        self.assertEqual(recebidos, ["tissSolicitacaoProcedimento", "tissSolicitacaoStatusAutorizacao"])
+        self.assertIn("SOLIC_STATUS_AUTORIZACAO", tiss.gerar_xml_status(sol))
+        self.assertIn("VERIFICA_ELEGIBILIDADE", tiss.gerar_xml_elegibilidade(ag.paciente, self.convenio))

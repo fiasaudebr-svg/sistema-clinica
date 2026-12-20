@@ -313,7 +313,13 @@ def rotina_documentos_ia(agora, limite=10):
 
 
 def rotina_solicitacoes(agora):
-    """Tenta de novo enviar as solicitações automáticas que não chegaram à operadora."""
+    """
+    Guias de autorização sem ninguém operar:
+    - reenvia as que não chegaram à operadora (webservice fora do ar, por exemplo);
+    - pergunta ao convênio a situação das que estão em análise (de 30 em 30 min)
+      e avisa o paciente quando sai a resposta.
+    """
+    from .integracoes import tiss
     from .models import SolicitacaoAutorizacao
     n = 0
     for sol in (SolicitacaoAutorizacao.objects.filter(status=SolicitacaoAutorizacao.RASCUNHO,
@@ -323,9 +329,25 @@ def rotina_solicitacoes(agora):
             continue
         try:
             servicos.enviar_solicitacao(sol)
+            servicos.avisar_paciente_guia(sol)
             n += 1
         except Exception as erro:  # noqa: BLE001
             log.warning("Solicitação %s continua sem envio: %s", sol.pk, erro)
+
+    limite = agora - timedelta(minutes=settings.AUTORIZACAO_CONSULTA_MINUTOS)
+    for sol in (SolicitacaoAutorizacao.objects
+                .filter(status__in=[SolicitacaoAutorizacao.ENVIADA, SolicitacaoAutorizacao.EM_ANALISE])
+                .filter(Q(consultada_em__isnull=True) | Q(consultada_em__lte=limite))
+                .select_related("convenio", "paciente")[:50]):
+        if not servicos.status_automatico_disponivel(sol.convenio):
+            continue
+        try:
+            servicos.consultar_situacao(sol)
+            n += 1
+        except (tiss.TissErro, ValueError) as erro:
+            log.warning("Situação da solicitação %s não consultada: %s", sol.pk, erro)
+            sol.consultada_em = agora
+            sol.save(update_fields=["consultada_em"])
     return n
 
 
@@ -345,10 +367,18 @@ def rotina_notas_fiscais(agora):
     return n
 
 
-def rodar_rotinas(agora=None):
-    """Roda tudo. Cada rotina é independente: se uma falhar, as outras continuam."""
+def rodar_rotinas(agora=None, somente=None):
+    """Roda tudo (ou só as rotinas em `somente`). Cada rotina é independente: se uma falhar, as outras continuam."""
     agora = agora or timezone.now()
     resultado = {}
+    if somente:
+        for nome in somente:
+            try:
+                resultado[nome] = ROTINAS[nome](agora)
+            except Exception:  # noqa: BLE001
+                log.exception("Rotina %s falhou", nome)
+                resultado[nome] = "erro"
+        return resultado
     try:
         enviados, falhas, simulados = servicos.enviar_lembretes(agora=agora)
         resultado["lembretes"] = len(enviados) + len(simulados)
@@ -367,3 +397,11 @@ def rodar_rotinas(agora=None):
             log.exception("Rotina %s falhou", nome)
             resultado[nome] = "erro"
     return resultado
+
+
+ROTINAS = {
+    "faltas": rotina_faltas, "autorizacoes": rotina_autorizacoes, "pesquisas": rotina_pesquisas,
+    "aniversarios": rotina_aniversarios, "reativacao": rotina_reativacao,
+    "relatorio_mensal": rotina_relatorio_mensal, "documentos_ia": rotina_documentos_ia,
+    "notas_fiscais": rotina_notas_fiscais, "solicitacoes": rotina_solicitacoes,
+}

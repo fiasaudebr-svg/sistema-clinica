@@ -45,6 +45,14 @@ class Convenio(models.Model):
         "webservice: solicitação de procedimento", blank=True,
         help_text="Endereço do serviço tissSolicitacaoProcedimento (pedido de autorização online).",
     )
+    ws_url_elegibilidade = models.URLField(
+        "webservice: verificação de elegibilidade", blank=True,
+        help_text="Endereço do serviço tissVerificaElegibilidade (confere se a carteirinha está ativa).",
+    )
+    ws_url_status = models.URLField(
+        "webservice: situação da autorização", blank=True,
+        help_text="Endereço do serviço tissSolicitacaoStatusAutorizacao (acompanha pedidos em análise).",
+    )
     ws_login = models.CharField("webservice: login do prestador", max_length=60, blank=True)
     ws_senha = models.CharField(
         "webservice: senha do prestador", max_length=120, blank=True,
@@ -694,8 +702,9 @@ class RecursoGlosa(models.Model):
 class SolicitacaoAutorizacao(models.Model):
     """Pedido de autorização ao convênio (guia de solicitação SP/SADT)."""
     RASCUNHO, ENVIADA, AUTORIZADA, NEGADA, EM_ANALISE = "rascunho", "enviada", "autorizada", "negada", "em_analise"
-    STATUS = [(RASCUNHO, "Rascunho"), (ENVIADA, "Enviada"), (EM_ANALISE, "Em análise"),
-              (AUTORIZADA, "Autorizada"), (NEGADA, "Negada")]
+    REVISAO = "revisao"
+    STATUS = [(RASCUNHO, "Rascunho"), (REVISAO, "Precisa de revisão"), (ENVIADA, "Enviada"),
+              (EM_ANALISE, "Em análise"), (AUTORIZADA, "Autorizada"), (NEGADA, "Negada")]
 
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="solicitacoes")
     convenio = models.ForeignKey(Convenio, on_delete=models.PROTECT)
@@ -718,6 +727,11 @@ class SolicitacaoAutorizacao(models.Model):
         "DocumentoPaciente", on_delete=models.SET_NULL, null=True, blank=True, related_name="solicitacoes",
         verbose_name="guia / pedido anexado",
     )
+    pendencias = models.TextField(
+        "pendências da conferência", blank=True,
+        help_text="O que impediu o envio automático (guia ilegível, vencida, carteirinha inativa...).",
+    )
+    consultada_em = models.DateTimeField("situação consultada em", null=True, blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -188,6 +188,7 @@ WHATSAPP = {
         "vaga": os.environ.get("WHATSAPP_TEMPLATE_VAGA", ""),            # {{1}} nome {{2}} quando {{3}} link
         "falta": os.environ.get("WHATSAPP_TEMPLATE_FALTA", ""),          # {{1}} nome {{2}} link
         "autorizacao": os.environ.get("WHATSAPP_TEMPLATE_AUTORIZACAO", ""),  # {{1}} nome {{2}} aviso
+        "guia": os.environ.get("WHATSAPP_TEMPLATE_GUIA", ""),            # {{1}} nome {{2}} situação {{3}} link
         "pesquisa": os.environ.get("WHATSAPP_TEMPLATE_PESQUISA", ""),    # {{1}} nome {{2}} link
         "aniversario": os.environ.get("WHATSAPP_TEMPLATE_ANIVERSARIO", ""),  # {{1}} nome
         "reativacao": os.environ.get("WHATSAPP_TEMPLATE_REATIVACAO", ""),    # {{1}} nome {{2}} link
@@ -244,6 +245,9 @@ RELATORIO_EMAILS = [e.strip() for e in os.environ.get("RELATORIO_EMAILS", "").sp
 # Avisos de autorização: quantos dias antes do vencimento e quantas sessões restantes
 AUTORIZACAO_AVISO_DIAS = 7
 AUTORIZACAO_AVISO_SESSOES = 2
+# Conferência automática da guia antes de pedir a autorização ao convênio
+AUTORIZACAO_GUIA_VALIDADE_DIAS = int(os.environ.get("AUTORIZACAO_GUIA_VALIDADE_DIAS", "30"))  # idade máxima do pedido
+AUTORIZACAO_CONSULTA_MINUTOS = int(os.environ.get("AUTORIZACAO_CONSULTA_MINUTOS", "30"))  # de quanto em quanto consulta "em análise"
 
 # Sessão de login expira após 10 horas (um turno de trabalho) e ao fechar o navegador.
 SESSION_COOKIE_AGE = 10 * 60 * 60

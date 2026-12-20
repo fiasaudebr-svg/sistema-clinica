@@ -8,10 +8,15 @@
   <p>Indicação: {{ sol.indicacao_clinica }}{% if sol.cid %} · CID {{ sol.cid }}{% endif %}</p>
   {% if sol.medico_solicitante %}<p>Solicitante: {{ sol.medico_solicitante }}</p>{% endif %}
   <p><span class="status {{ sol.status }}">{{ sol.get_status_display }}</span>{% if sol.protocolo %} · protocolo {{ sol.protocolo }}{% endif %}</p>
+  {% if sol.pendencias and sol.status == "revisao" %}<div class="aviso warning"><strong>Não enviada: precisa de revisão</strong><br>{{ sol.pendencias|linebreaksbr }}<br><small>O paciente foi avisado para mandar uma guia nova pelo link do agendamento.</small></div>{% endif %}
   {% if sol.resposta %}<p class="sub">{{ sol.resposta|linebreaksbr }}</p>{% endif %}
+  {% if sol.documento %}<p><a href="{% url 'baixar_documento' sol.documento.id %}">Ver guia anexada</a>{% if sol.agendamento %} · agendamento de {{ sol.agendamento.inicio|date:"d/m/Y H:i" }}{% endif %}</p>{% endif %}
+  {% if sol.consultada_em %}<p class="sub">Situação consultada no convênio em {{ sol.consultada_em|date:"d/m H:i" }}.</p>{% endif %}
   {% if sol.autorizacao %}<p class="aviso success">Autorização criada: senha {{ sol.autorizacao.senha|default:"—" }} · {{ sol.autorizacao.sessoes_autorizadas }} sessões{% if sol.autorizacao.validade %} · até {{ sol.autorizacao.validade|date:"d/m/Y" }}{% endif %}.</p>{% endif %}
   <form method="post" class="acoes">{% csrf_token %}
     {% if envio_automatico %}<button class="botao destaque" name="acao" value="webservice">Enviar ao convênio agora</button>{% endif %}
+    {% if status_automatico and sol.status == "enviada" or status_automatico and sol.status == "em_analise" %}<button class="botao" name="acao" value="situacao">Consultar situação no convênio</button>{% endif %}
+    {% if sol.status == "revisao" %}<button class="botao" name="acao" value="reprocessar">Conferir e enviar de novo</button>{% endif %}
     <button class="botao secundario" name="acao" value="xml">Baixar XML (para enviar no portal)</button>
   </form>
 </div>

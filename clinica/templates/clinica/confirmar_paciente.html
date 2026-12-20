@@ -12,6 +12,28 @@
   <button class="botao secundario" name="acao" value="cancelar" onclick="return confirm('Cancelar este agendamento?')">Cancelar</button>
 </form>
 {% endif %}
+{% if agendamento.convenio and agendamento.status != "cancelado" %}
+<div class="caixa autorizacao-paciente">
+  <h2>Autorização do {{ agendamento.convenio }}</h2>
+  {% if autorizacao.0 %}{% with aut=autorizacao.0 %}
+    <p class="aut-ok">✓ <strong>Autorizado</strong>{% if aut.senha %} · senha {{ aut.senha }}{% endif %}{% if aut.validade %} · válida até {{ aut.validade|date:"d/m/Y" }}{% endif %}</p>
+  {% endwith %}{% elif solicitacao and solicitacao.status != "revisao" %}
+    <p>Guia enviada ao convênio: <strong>{{ solicitacao.get_status_display }}</strong>. Avisamos você pelo WhatsApp quando sair a resposta.</p>
+  {% else %}
+    {% if solicitacao %}<div class="aviso warning">Precisamos de um ajuste antes de pedir a autorização:<br>{{ solicitacao.pendencias|linebreaksbr }}</div>
+    {% else %}<p class="sub">Se o seu atendimento precisa de guia/pedido médico, envie aqui que a clínica pede a autorização ao convênio.</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="form-guia">{% csrf_token %}
+      <input type="hidden" name="acao" value="guia">
+      <label for="id_guia">Foto ou PDF da guia (legível, com seu nome e a data)</label>
+      <input type="file" name="guia" id="id_guia" accept=".pdf,.jpg,.jpeg,.png,.heic"{% if not solicitacao %} required{% endif %}>
+      {% if solicitacao %}<label for="id_carteirinha">Nº da carteirinha do convênio</label>
+      <input type="text" name="carteirinha" id="id_carteirinha" value="{{ agendamento.paciente.numero_carteirinha }}" maxlength="30" autocomplete="off">
+      <small class="sub">Corrija o que estiver errado (guia, carteirinha ou os dois) e envie.</small>{% endif %}
+      <button class="botao">Enviar</button>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
 {% if agendamento.status == "cancelado" %}<p><a href="{% url 'agendar' %}">Marcar outro horário</a></p>{% endif %}
 </div>
 {% endblock %}
