@@ -101,6 +101,17 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 - Pode repetir: o que já existe é atualizado, não duplicado. Exemplos fictícios em `exemplos/importacao/`
 - Pacientes sem CPF são aceitos; quando marcarem online com CPF, o cadastro antigo é completado
 
+**Backup do Konsist (.gbk)** — envie o arquivo no menu *Importar*, ou `python manage.py converter_gbk C:\caminho\backup.gbk`
+- Precisa do Firebird no computador (o do Konsist já tem; em outro, instale o Firebird 5). Usuário padrão SYSDBA/masterkey (`--usuario`/`--senha`)
+- O conversor descobre as tabelas de pacientes, agenda, prontuário e faturamento; `--tabela pacientes=NOME` corrige uma escolha
+- Gera `konsist_convertido/estrutura.txt` (só nomes de tabelas e colunas, **sem dados de pacientes**) e as planilhas em `tabelas/` (estas **têm** dados de pacientes: guarde com cuidado)
+- Simula primeiro; `--confirmar` grava
+
+**Painel de gestão** — menu *Gestão* (administrador, ou quem estiver no grupo *Gestão*, que só vê e não altera nada)
+- Atendimentos, comparecimento, ocupação da agenda, pacientes novos, satisfação (NPS), produção, recebido, ticket médio, glosa, a receber e prazo de recebimento
+- Comparação com o período anterior de mesmo tamanho; gráficos dos últimos 12 meses; quebras por profissional e por convênio; mapa de dia × hora; motivos de glosa
+- Cada número tem a definição escrita na própria tela (*Como cada número é calculado*); tudo sai em planilha CSV
+
 **Backup** — `python manage.py backup`
 - Banco + documentos num único arquivo, criptografado se `BACKUP_CHAVE` estiver no `.env`
 
@@ -132,16 +143,18 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 6. Como **ana.fisio**: clique *Chamar no painel* e veja o `/painel/` em outra aba; escolha um modelo na evolução.
 7. Como **recepcao**: num atendimento particular clique *Cobrar*; abra *Solicitações* e crie um pedido de autorização.
 8. Como **faturamento**: registre um pagamento menor que o valor (vira glosa) e gere o recurso em *Glosas*.
+9. Como **admin**: abra *Gestão* e troque o período e os filtros; em *Importar* envie os arquivos de `exemplos/importacao/` (ou o seu .gbk) e veja a simulação.
 
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (74 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (82 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
+| `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
 | `python manage.py enviar_lembretes --simular` | Mostra quem receberia o lembrete do WhatsApp |
 | `python manage.py backup` | Cópia do banco + documentos em `backups/` |
-| `python manage.py configurar_grupos` | Cria/atualiza os grupos Recepção, Profissional, Faturamento |
+| `python manage.py configurar_grupos` | Cria/atualiza os grupos Recepção, Profissional, Faturamento e Gestão |
 | `python manage.py createsuperuser` | Cria um administrador |
 
 ## Onde fica cada coisa
