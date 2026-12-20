@@ -496,3 +496,17 @@ body.painel #som { position: fixed; bottom: 1rem; right: 1rem; }
 .passos b { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: .45rem; border-radius: 50%; background: var(--superficie); border: 1px solid var(--borda-forte); font-size: .75rem; color: var(--texto); }
 .cartao.pessoa { padding-top: 1.1rem; }
 .grande-avatar { width: 44px; height: 44px; font-size: 1.1rem; margin-bottom: .4rem; background: linear-gradient(135deg, #3b82f6, #06b6d4); }
+
+/* Unidades (Vicente Pires, etc.) */
+.chips-unidade { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 1.25rem; }
+.chip {
+  display: inline-flex; align-items: center; padding: .4rem .85rem; border-radius: 999px;
+  border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto-2);
+  font-weight: 600; font-size: .88rem; text-decoration: none;
+}
+.chip:hover { border-color: var(--cor); color: var(--cor-texto); }
+.chip.ativo { background: var(--cor); border-color: var(--cor); color: #fff; }
+.local-unidade {
+  display: inline-block; padding: .55rem .9rem; border-radius: 12px; margin: 0 0 1rem;
+  background: var(--cor-suave); color: var(--cor-texto);
+}

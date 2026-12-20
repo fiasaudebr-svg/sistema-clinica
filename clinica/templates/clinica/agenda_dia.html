@@ -1,15 +1,18 @@
 {% extends "clinica/base.html" %}
 {% block conteudo %}
 <div class="barra">
-  <a href="?data={{ anterior|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}">←</a>
+  <a href="?data={{ anterior|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}{% if unidade_id %}&unidade={{ unidade_id }}{% endif %}">←</a>
   <h1>{{ dia|date:"l, d/m/Y" }}</h1>
-  <a href="?data={{ proximo|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}">→</a>
+  <a href="?data={{ proximo|date:'Y-m-d' }}{% if prof_id %}&profissional={{ prof_id }}{% endif %}{% if unidade_id %}&unidade={{ unidade_id }}{% endif %}">→</a>
 </div>
 <form method="get" class="filtros">
   <input type="date" name="data" value="{{ dia|date:'Y-m-d' }}">
   <select name="profissional"><option value="">Todos os profissionais</option>
     {% for p in profissionais %}<option value="{{ p.id }}" {% if prof_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}
   </select>
+  {% if unidades %}<select name="unidade"><option value="">Todas as unidades</option>
+    {% for u in unidades %}<option value="{{ u.id }}" {% if unidade_id == u.id|stringformat:"s" %}selected{% endif %}>{{ u.nome }}</option>{% endfor %}
+  </select>{% endif %}
   <button class="botao pequeno">Ver</button>
   <a class="botao pequeno secundario" href="{% url 'admin:clinica_agendamento_add' %}">+ Marcar paciente</a>
 </form>
@@ -23,7 +26,7 @@
 <tr class="{{ a.status }}">
   <td>{{ a.inicio|time:"H:i" }}</td>
   <td><a href="{% url 'ficha_paciente' a.paciente.id %}">{{ a.paciente.nome }}</a>{% if a.origem == "online" %} <small class="tag">online</small>{% endif %}{% if a.lembrete_enviado_em %} <small class="tag" title="Lembrete enviado {{ a.lembrete_enviado_em|date:'d/m H:i' }}">lembrete ✓</small>{% endif %}</td>
-  <td>{{ a.profissional.nome }}</td>
+  <td>{{ a.profissional.nome }}{% if a.unidade %}<br><small class="sub">📍 {{ a.unidade.nome }}</small>{% endif %}</td>
   <td>{{ a.convenio|default:"Particular" }}
     {% if a.autorizacao_info %}{% with aut=a.autorizacao_info.0 avisos=a.autorizacao_info.1 %}
       {% if aut %}<br><small class="sub">senha {{ aut.senha|default:"—" }} · {{ aut.sessoes_usadas }}/{{ aut.sessoes_autorizadas }}</small>{% endif %}

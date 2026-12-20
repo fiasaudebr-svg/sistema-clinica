@@ -7,11 +7,18 @@
   <p class="sub">Escolha o profissional, veja os horários livres e envie seus documentos pelo celular.</p>
   <ol class="passos"><li><b>1</b>Profissional</li><li><b>2</b>Horário</li><li><b>3</b>Seus dados</li></ol>
 </section>
+{% if unidades|length > 1 or unidade %}
+<nav class="chips-unidade" aria-label="Unidade">
+  <span class="sub">Unidade:</span>
+  <a class="chip{% if not unidade %} ativo{% endif %}" href="{% url 'agendar' %}">Todas</a>
+  {% for u in unidades %}<a class="chip{% if unidade == u %} ativo{% endif %}" href="?unidade={{ u.id }}">{{ u.nome }}</a>{% endfor %}
+</nav>
+{% endif %}
 {% for esp, profissionais in lista %}
   <h2>{{ esp.nome }}</h2>
   <div class="cartoes">
   {% for p in profissionais %}
-    <a class="cartao pessoa" href="{% url 'agendar_horario' p.id %}">
+    <a class="cartao pessoa" href="{% url 'agendar_horario' p.id %}{% if unidade %}?unidade={{ unidade.id }}{% endif %}">
       <span class="avatar grande-avatar">{{ p.nome|slice:":1" }}</span>
       <strong>{{ p.nome }}</strong><span>{{ p.conselho }} {{ p.numero_conselho }}/{{ p.uf_conselho }}</span></a>
   {% endfor %}

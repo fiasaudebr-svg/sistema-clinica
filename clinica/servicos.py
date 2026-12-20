@@ -51,7 +51,7 @@ def _sobrepoe(inicio_a, fim_a, inicio_b, fim_b):
     return inicio_a < fim_b and inicio_b < fim_a
 
 
-def horarios_livres(profissional, dia, agora=None):
+def horarios_livres(profissional, dia, agora=None, unidade=None):
     """
     Devolve a lista de (início, fim) livres do profissional em um dia,
     a partir dos horários de atendimento cadastrados, descontando
@@ -62,7 +62,10 @@ def horarios_livres(profissional, dia, agora=None):
     tz = timezone.get_current_timezone()
 
     candidatos = []
-    for h in profissional.horarios.filter(dia_semana=dia.weekday()):
+    turnos = profissional.horarios.filter(dia_semana=dia.weekday())
+    if unidade is not None:
+        turnos = turnos.filter(unidade=unidade)
+    for h in turnos:
         atual = timezone.make_aware(datetime.combine(dia, h.inicio), tz)
         fim_periodo = timezone.make_aware(datetime.combine(dia, h.fim), tz)
         passo = timedelta(minutes=h.duracao_minutos)
@@ -96,14 +99,29 @@ def horarios_livres(profissional, dia, agora=None):
     return livres
 
 
-def dias_com_horario(profissional, a_partir_de=None, dias=None):
+def unidade_do_horario(profissional, inicio):
+    """Em qual unidade o profissional atende nesse horário (None = endereço principal)."""
+    local = timezone.localtime(inicio)
+    turno = (
+        profissional.horarios.filter(dia_semana=local.weekday(), inicio__lte=local.time(), fim__gt=local.time())
+        .select_related("unidade").first()
+    )
+    return turno.unidade if turno else None
+
+
+def unidades_do_profissional(profissional):
+    from .models import Unidade
+    return list(Unidade.objects.filter(horarios__profissional=profissional, ativa=True).distinct())
+
+
+def dias_com_horario(profissional, a_partir_de=None, dias=None, unidade=None):
     """Próximos dias que têm pelo menos um horário livre: [(data, [horários])]."""
     hoje = timezone.localdate() if a_partir_de is None else a_partir_de
     dias = dias or settings.AGENDAMENTO["dias_a_frente"]
     resultado = []
     for n in range(dias):
         dia = hoje + timedelta(days=n)
-        livres = horarios_livres(profissional, dia)
+        livres = horarios_livres(profissional, dia, unidade=unidade)
         if livres:
             resultado.append((dia, livres))
     return resultado
@@ -128,6 +146,7 @@ def agendar(paciente, profissional, inicio, origem="recepcao", procedimento=None
                 profissional=profissional,
                 procedimento=procedimento,
                 convenio=paciente.convenio,
+                unidade=unidade_do_horario(profissional, inicio),
                 inicio=inicio,
                 fim=livres[inicio],
                 origem=origem,
@@ -177,9 +196,13 @@ def link_confirmacao(agendamento):
 
 def mensagem_confirmacao(agendamento):
     local = timezone.localtime(agendamento.inicio)
+    onde = ""
+    if agendamento.unidade_id:
+        u = agendamento.unidade
+        onde = f" (unidade {u.nome}{', ' + u.endereco if u.endereco else ''})"
     return (
         f"Olá, {agendamento.paciente.nome.split()[0]}! "
-        f"Seu atendimento na {settings.CLINICA['nome']} com {agendamento.profissional.nome} "
+        f"Seu atendimento na {settings.CLINICA['nome']}{onde} com {agendamento.profissional.nome} "
         f"está marcado para {local:%d/%m} às {local:%H:%M}. "
         f"Confirme ou cancele por aqui: {link_confirmacao(agendamento)}"
     )

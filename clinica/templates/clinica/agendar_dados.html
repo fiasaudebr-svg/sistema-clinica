@@ -2,7 +2,7 @@
 {% block conteudo %}
 <a href="{% url 'agendar_horario' profissional.id %}" class="voltar">← Outro horário</a>
 <h1>Seus dados</h1>
-<p class="sub"><strong>{{ profissional.nome }}</strong> · {{ inicio|date:"l, d/m/Y" }} às {{ inicio|time:"H:i" }}</p>
+<p class="sub"><strong>{{ profissional.nome }}</strong> · {{ inicio|date:"l, d/m/Y" }} às {{ inicio|time:"H:i" }}{% if unidade %} · 📍 Unidade {{ unidade.nome }}{% endif %}</p>
 <form method="post" enctype="multipart/form-data" class="caixa">{% csrf_token %}
   {{ form.non_field_errors }}
   {% for campo in form %}

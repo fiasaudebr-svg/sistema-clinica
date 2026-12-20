@@ -3,7 +3,8 @@
 <div class="caixa">
 <h1>Seu agendamento</h1>
 <p><strong>{{ agendamento.profissional.nome }}</strong> ({{ agendamento.profissional.especialidade }})<br>
-{{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}</p>
+{{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}
+{% if agendamento.unidade %}<br>📍 Unidade {{ agendamento.unidade.nome }}{% if agendamento.unidade.endereco %} · {{ agendamento.unidade.endereco }}{% endif %}{% endif %}</p>
 <p>Situação: <span class="status {{ agendamento.status }}">{{ agendamento.get_status_display }}</span></p>
 {% if agendamento.pode_cancelar %}
 <form method="post" class="acoes">{% csrf_token %}

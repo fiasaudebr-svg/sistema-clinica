@@ -1,0 +1,34 @@
+# Publica o sistema no Render (render.com) com um clique: "New > Blueprint" e escolha este repositório.
+# Cada atualização enviada ao GitHub é publicada sozinha (autoDeploy).
+# Plano gratuito: bom para TESTE. Para uso real com pacientes, troque para planos pagos
+# (o banco gratuito do Render expira e os arquivos enviados não ficam guardados entre publicações).
+databases:
+  - name: clinica-banco
+    plan: free
+    region: virginia
+    databaseName: clinica
+    user: clinica
+
+services:
+  - type: web
+    name: sistema-clinica
+    runtime: docker
+    plan: free
+    region: virginia
+    autoDeploy: true
+    dockerCommand: sh iniciar-servidor.sh
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: clinica-banco
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Senha de todos os usuários de teste (admin, recepcao, faturamento, gestao, rachel.soares).
+      # Veja o valor no painel do Render: sistema-clinica > Environment.
+      - key: SENHA_TESTE
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: AMBIENTE_TESTE
+        value: "1"

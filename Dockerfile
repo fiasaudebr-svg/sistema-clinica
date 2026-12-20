@@ -16,4 +16,4 @@ USER clinica
 ENV DOCUMENTOS_DIR=/dados/documentos BACKUP_DIR=/dados/backups
 
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py configurar_grupos && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3 --timeout 60 --access-logfile -"]
+CMD ["sh", "iniciar-servidor.sh"]

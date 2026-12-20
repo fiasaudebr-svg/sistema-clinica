@@ -12,7 +12,7 @@ from django.urls import reverse
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico,
     Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, Paciente,
-    PesquisaSatisfacao, Procedimento, Profissional, RecursoGlosa, SolicitacaoAutorizacao, ValorConvenio,
+    PesquisaSatisfacao, Procedimento, Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade, ValorConvenio,
 )
 
 
@@ -42,6 +42,13 @@ class ConvenioAdmin(admin.ModelAdmin):
     @admin.display(description="webservice", boolean=True)
     def tem_webservice(self, obj):
         return bool(obj.ws_url_lote)
+
+
+@admin.register(Unidade)
+class UnidadeAdmin(admin.ModelAdmin):
+    list_display = ["nome", "endereco", "telefone", "ativa"]
+    list_filter = ["ativa"]
+    search_fields = ["nome", "endereco"]
 
 
 @admin.register(Especialidade)
@@ -104,8 +111,8 @@ class PacienteAdmin(admin.ModelAdmin):
 
 @admin.register(Agendamento)
 class AgendamentoAdmin(admin.ModelAdmin):
-    list_display = ["inicio_local", "paciente", "profissional", "convenio", "status", "origem"]
-    list_filter = ["status", "origem", "profissional", "convenio"]
+    list_display = ["inicio_local", "paciente", "profissional", "unidade", "convenio", "status", "origem"]
+    list_filter = ["status", "origem", "unidade", "profissional", "convenio"]
     search_fields = ["paciente__nome", "paciente__cpf"]
     date_hierarchy = "inicio"
     autocomplete_fields = ["paciente", "profissional", "procedimento", "convenio"]

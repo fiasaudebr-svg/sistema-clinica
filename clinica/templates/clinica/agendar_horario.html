@@ -3,6 +3,14 @@
 <a href="{% url 'agendar' %}" class="voltar">← Outro profissional</a>
 <h1>{{ profissional.nome }}</h1>
 <p class="sub">{{ profissional.especialidade }} · escolha um horário</p>
+{% if unidades|length > 1 %}
+<nav class="chips-unidade" aria-label="Unidade">
+  <span class="sub">Unidade:</span>
+  <a class="chip{% if not unidade %} ativo{% endif %}" href="?">Todas</a>
+  {% for u in unidades %}<a class="chip{% if unidade == u %} ativo{% endif %}" href="?unidade={{ u.id }}">{{ u.nome }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% if unidade %}<p class="local-unidade">📍 <strong>Unidade {{ unidade.nome }}</strong>{% if unidade.endereco %} · {{ unidade.endereco }}{% endif %}</p>{% endif %}
 {% for dia, horarios in dias %}
   <h3>{{ dia|date:"l, d/m" }}</h3>
   <div class="horarios">

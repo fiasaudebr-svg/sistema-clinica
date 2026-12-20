@@ -4,7 +4,8 @@
 <h1>Agendado! ✓</h1>
 <p><strong>{{ agendamento.profissional.nome }}</strong><br>
 {{ agendamento.inicio|date:"l, d/m/Y" }} às {{ agendamento.inicio|time:"H:i" }}</p>
-{% if CLINICA.endereco %}<p>{{ CLINICA.endereco }}</p>{% endif %}
+{% if agendamento.unidade %}<p>📍 <strong>Unidade {{ agendamento.unidade.nome }}</strong>{% if agendamento.unidade.endereco %}<br>{{ agendamento.unidade.endereco }}{% endif %}</p>
+{% elif CLINICA.endereco %}<p>{{ CLINICA.endereco }}</p>{% endif %}
 <p class="sub">Guarde este link para confirmar ou cancelar depois:<br><a href="{{ link }}">{{ link }}</a></p>
 {% with c=agendamento.cobranca %}{% if c and c.status == "pendente" %}
 <div class="caixa pix">

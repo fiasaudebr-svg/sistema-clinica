@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (82 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (86 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -194,6 +194,27 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
    com certificado ICP-Brasil.
 4. **Migração do Konsist.** Peça à Konsist a exportação dos seus dados (cadastro de pacientes e
    histórico). Os dados são da clínica. Rode os dois sistemas em paralelo por algumas semanas.
+
+## Testar pela internet (endereço fixo, atualiza sozinho)
+
+O arquivo `render.yaml` publica o sistema no [Render](https://render.com) já com o
+**ambiente de teste**: unidade **Vicente Pires** e a agenda da **Dra. Rachel Soares**
+(segunda a sexta, 8h–12h e 14h–18h, consultas de 30 min).
+
+1. Crie uma conta grátis no Render entrando com o GitHub.
+2. **New → Blueprint**, escolha o repositório deste sistema e clique em **Apply**.
+3. Em 5–10 minutos aparece o endereço `https://sistema-clinica-xxxx.onrender.com`.
+4. A senha dos usuários fica em **sistema-clinica → Environment → SENHA_TESTE**.
+   Usuários: `admin`, `recepcao`, `faturamento`, `gestao`, `rachel.soares`.
+
+Cada atualização enviada ao GitHub é publicada sozinha: não precisa baixar nada.
+Plano gratuito: o site "dorme" após 15 min sem uso (o primeiro acesso leva ~1 min),
+o banco gratuito expira em 30 dias e os arquivos enviados somem a cada publicação.
+**Só dados fictícios** nesse ambiente. Para pacientes reais, veja a seção abaixo.
+
+Unidades: cadastre em **Cadastros → Unidades** e escolha a unidade em cada horário do
+profissional. O paciente vê a unidade ao marcar, na confirmação e no WhatsApp;
+a recepção filtra a agenda por unidade.
 
 ## Colocar no ar (produção)
 

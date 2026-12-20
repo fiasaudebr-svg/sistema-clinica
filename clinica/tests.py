@@ -1,3 +1,4 @@
+import io
 from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.models import Group, User
@@ -1281,3 +1282,53 @@ class BuscaRapidaTest(Base):
         self.assertContains(r, 'class="lateral"')
         self.assertContains(r, 'id="paleta"')
         self.assertNotContains(r, "Painel de gestão")  # recepção não vê a gestão
+
+
+class UnidadeAmbienteTesteTest(TestCase):
+    """Unidade Vicente Pires + agenda da Dra. Rachel Soares, do agendamento online à recepção."""
+
+    def setUp(self):
+        import os
+        from unittest import mock
+        from django.core.management import call_command
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": "senha-de-teste-123"}):
+            call_command("ambiente_teste", stdout=io.StringIO())
+            call_command("ambiente_teste", stdout=io.StringIO())  # rodar 2x não duplica
+
+    def test_fluxo_paciente_ate_recepcao(self):
+        from .models import Unidade
+        rachel = Profissional.objects.get(nome="Dra. Rachel Soares")
+        vp = Unidade.objects.get(nome="Vicente Pires")
+        self.assertEqual(rachel.horarios.count(), 10)
+
+        r = self.client.get(reverse("agendar") + f"?unidade={vp.id}")
+        self.assertContains(r, "Dra. Rachel Soares")
+        r = self.client.get(reverse("agendar_horario", args=[rachel.id]))
+        self.assertContains(r, "Unidade Vicente Pires")
+
+        dias = servicos.dias_com_horario(rachel, unidade=vp)
+        inicio = dias[0][1][0][0]
+        r = self.client.post(
+            reverse("agendar_dados", args=[rachel.id, timezone.localtime(inicio).strftime("%Y%m%d%H%M")]),
+            {"nome": "Paciente Teste", "cpf": "529.982.247-25", "data_nascimento": "1990-01-01",
+             "telefone": "61999990000", "sexo": "F", "aceite_lgpd": "on"},
+        )
+        ag = Agendamento.objects.filter(profissional=rachel).first()
+        self.assertIsNotNone(ag, r.content.decode()[:3000])
+        self.assertEqual(ag.unidade, vp)
+        self.assertIn("Vicente Pires", servicos.mensagem_confirmacao(ag))
+
+        self.assertTrue(self.client.login(username="recepcao", password="senha-de-teste-123"))
+        dia = timezone.localtime(ag.inicio).date().isoformat()
+        r = self.client.get(reverse("agenda_dia") + f"?data={dia}&unidade={vp.id}")
+        self.assertContains(r, "Paciente Teste")
+        self.assertContains(r, "📍 Vicente Pires")
+
+    def test_sem_senha_nao_roda(self):
+        import os
+        from unittest import mock
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        with mock.patch.dict(os.environ, {"SENHA_TESTE": ""}):
+            with self.assertRaises(CommandError):
+                call_command("ambiente_teste", stdout=io.StringIO())

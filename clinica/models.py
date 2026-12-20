@@ -60,6 +60,20 @@ class Convenio(models.Model):
         return self.nome
 
 
+class Unidade(models.Model):
+    """Endereço onde a clínica atende (ex.: Vicente Pires, Taguatinga)."""
+    nome = models.CharField(max_length=80, unique=True)
+    endereco = models.CharField("endereço", max_length=200, blank=True)
+    telefone = models.CharField(max_length=20, blank=True)
+    ativa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["nome"]
+
+    def __str__(self):
+        return self.nome
+
+
 class Especialidade(models.Model):
     nome = models.CharField(max_length=80, unique=True)
 
@@ -149,6 +163,10 @@ DIAS_SEMANA = [
 class HorarioAtendimento(models.Model):
     """Os horários em que o profissional atende em cada dia da semana."""
     profissional = models.ForeignKey(Profissional, on_delete=models.CASCADE, related_name="horarios")
+    unidade = models.ForeignKey(
+        Unidade, on_delete=models.PROTECT, null=True, blank=True, related_name="horarios",
+        help_text="Onde o profissional atende neste horário. Em branco = endereço principal da clínica.",
+    )
     dia_semana = models.IntegerField(choices=DIAS_SEMANA)
     inicio = models.TimeField("início")
     fim = models.TimeField()
@@ -300,6 +318,9 @@ class Agendamento(models.Model):
         Convenio, on_delete=models.PROTECT, null=True, blank=True,
         help_text="Em branco = particular.",
     )
+    unidade = models.ForeignKey(
+        Unidade, on_delete=models.PROTECT, null=True, blank=True, related_name="agendamentos",
+    )
     inicio = models.DateTimeField("início")
     fim = models.DateTimeField()
     status = models.CharField(max_length=20, choices=STATUS, default=AGENDADO)
@@ -334,6 +355,20 @@ class Agendamento(models.Model):
 
     def pode_cancelar(self):
         return self.status in (self.AGENDADO, self.CONFIRMADO) and self.inicio > timezone.now()
+
+    def save(self, *args, **kwargs):
+        # Marcado pela recepção sem escolher a unidade: usa a do horário do profissional.
+        if self.unidade_id is None and self.profissional_id and self.inicio:
+            local = timezone.localtime(self.inicio)
+            turno = (
+                HorarioAtendimento.objects.filter(
+                    profissional_id=self.profissional_id, dia_semana=local.weekday(),
+                    inicio__lte=local.time(), fim__gt=local.time(), unidade__isnull=False,
+                ).first()
+            )
+            if turno:
+                self.unidade_id = turno.unidade_id
+        super().save(*args, **kwargs)
 
 
 # ---------------------------------------------------------------------------

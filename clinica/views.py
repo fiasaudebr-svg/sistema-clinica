@@ -24,8 +24,8 @@ from .forms import (
 from .integracoes import asaas, ia, tiss, whatsapp
 from .models import (
     Agendamento, Autorizacao, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico, Especialidade,
-    Evolucao, Guia, ListaEspera, Lote, ModeloEvolucao, Paciente, PesquisaSatisfacao, Profissional,
-    RecursoGlosa, SolicitacaoAutorizacao,
+    Evolucao, Guia, HorarioAtendimento, ListaEspera, Lote, ModeloEvolucao, Paciente, PesquisaSatisfacao,
+    Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade,
 )
 
 # Grupos de acesso (criados pelo comando "dados_exemplo" ou pelo admin)
@@ -69,23 +69,45 @@ def inicio(request):
 # ===========================================================================
 # ÁREA DO PACIENTE (pública, sem login)
 # ===========================================================================
+def _unidade_escolhida(request):
+    try:
+        return Unidade.objects.filter(pk=int(request.GET.get("unidade", "")), ativa=True).first()
+    except ValueError:
+        return None
+
+
 def agendar_escolher_profissional(request):
+    unidades = list(Unidade.objects.filter(ativa=True, horarios__isnull=False).distinct())
+    unidade = _unidade_escolhida(request)
     especialidades = (
         Especialidade.objects.filter(profissional__ativo=True, profissional__agendamento_online=True)
         .distinct()
         .prefetch_related("profissional_set")
     )
-    lista = [
-        (esp, [p for p in esp.profissional_set.all() if p.ativo and p.agendamento_online])
-        for esp in especialidades
-    ]
-    return render(request, "clinica/agendar_profissional.html", {"lista": lista})
+    com_unidade = None
+    if unidade:
+        com_unidade = set(HorarioAtendimento.objects.filter(unidade=unidade).values_list("profissional_id", flat=True))
+    lista = []
+    for esp in especialidades:
+        profs = [p for p in esp.profissional_set.all() if p.ativo and p.agendamento_online
+                 and (com_unidade is None or p.id in com_unidade)]
+        if profs:
+            lista.append((esp, profs))
+    return render(request, "clinica/agendar_profissional.html", {
+        "lista": lista, "unidades": unidades, "unidade": unidade,
+    })
 
 
 def agendar_escolher_horario(request, profissional_id):
     profissional = get_object_or_404(Profissional, pk=profissional_id, ativo=True, agendamento_online=True)
-    dias = servicos.dias_com_horario(profissional)
-    return render(request, "clinica/agendar_horario.html", {"profissional": profissional, "dias": dias})
+    unidades = servicos.unidades_do_profissional(profissional)
+    unidade = _unidade_escolhida(request)
+    if unidade not in unidades:
+        unidade = unidades[0] if len(unidades) == 1 else None
+    dias = servicos.dias_com_horario(profissional, unidade=unidade)
+    return render(request, "clinica/agendar_horario.html", {
+        "profissional": profissional, "dias": dias, "unidades": unidades, "unidade": unidade,
+    })
 
 
 def entrar_lista_espera(request, profissional_id):
@@ -157,6 +179,7 @@ def agendar_dados(request, profissional_id, horario):
 
     return render(request, "clinica/agendar_dados.html", {
         "form": form, "profissional": profissional, "inicio": inicio,
+        "unidade": servicos.unidade_do_horario(profissional, inicio),
     })
 
 
@@ -197,14 +220,18 @@ def agenda_dia(request):
         dia = timezone.localdate()
     profissionais = Profissional.objects.filter(ativo=True)
     prof_id = request.GET.get("profissional")
+    unidades = Unidade.objects.filter(ativa=True)
+    unidade_id = request.GET.get("unidade", "")
 
     agendamentos = (
         Agendamento.objects.filter(inicio__date=dia)
-        .select_related("paciente", "profissional", "convenio")
+        .select_related("paciente", "profissional", "convenio", "unidade")
         .order_by("inicio")
     )
     if prof_id:
         agendamentos = agendamentos.filter(profissional_id=prof_id)
+    if unidade_id.isdigit():
+        agendamentos = agendamentos.filter(unidade_id=unidade_id)
 
     resumo = {s: 0 for s, _ in Agendamento.STATUS}
     agendamentos = list(agendamentos)
@@ -223,6 +250,8 @@ def agenda_dia(request):
         "agendamentos": agendamentos,
         "profissionais": profissionais,
         "prof_id": prof_id,
+        "unidades": unidades,
+        "unidade_id": unidade_id,
         "resumo": resumo,
     })
 

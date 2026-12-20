@@ -44,6 +44,11 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "loca
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
 ]
+# No Render o endereço (xxx.onrender.com) chega sozinho nesta variável
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -144,7 +149,8 @@ CLINICA = {
     "telefone": os.environ.get("CLINICA_TELEFONE", ""),
     "endereco": os.environ.get("CLINICA_ENDERECO", ""),
     # Endereço público do sistema, usado nos links enviados ao paciente.
-    "url_publica": os.environ.get("CLINICA_URL_PUBLICA", "http://localhost:8000"),
+    "url_publica": os.environ.get(
+        "CLINICA_URL_PUBLICA", f"https://{RENDER_HOST}" if RENDER_HOST else "http://localhost:8000"),
 }
 
 # Regras do agendamento online
