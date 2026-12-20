@@ -68,10 +68,43 @@ class BloqueioInline(admin.TabularInline):
 
 @admin.register(Profissional)
 class ProfissionalAdmin(admin.ModelAdmin):
-    list_display = ["nome", "especialidade", "conselho", "numero_conselho", "agendamento_online", "ativo"]
-    list_filter = ["especialidade", "ativo", "agendamento_online"]
+    list_display = ["nome", "especialidade", "unidades", "conselho", "numero_conselho", "agendamento_online", "ativo"]
+    list_filter = [("horarios__unidade", admin.RelatedOnlyFieldListFilter), "especialidade", "ativo",
+                   "agendamento_online"]
     search_fields = ["nome"]
     inlines = [HorarioInline, BloqueioInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("especialidade").prefetch_related("horarios__unidade")
+
+    @admin.display(description="unidades")
+    def unidades(self, obj):
+        from .agendas_planilha import chave
+        nomes = sorted({h.unidade.nome if h.unidade else "Principal" for h in obj.horarios.all()}, key=chave)
+        return ", ".join(nomes) or "—"
+
+
+@admin.register(HorarioAtendimento)
+class HorarioAtendimentoAdmin(admin.ModelAdmin):
+    """Todos os horários de todas as agendas: filtre por unidade, dia ou especialidade."""
+    list_display = ["profissional", "especialidade", "unidade", "dia_semana", "inicio", "fim",
+                    "duracao_minutos", "vagas", "online"]
+    list_filter = [("unidade", admin.RelatedOnlyFieldListFilter), "dia_semana", "profissional__especialidade",
+                   "profissional__agendamento_online", "profissional__ativo"]
+    search_fields = ["profissional__nome", "profissional__especialidade__nome"]
+    list_select_related = ["profissional__especialidade", "unidade"]
+    autocomplete_fields = ["profissional"]
+    ordering = ["unidade__nome", "dia_semana", "inicio", "profissional__nome"]
+    list_per_page = 100
+
+    @admin.display(description="especialidade", ordering="profissional__especialidade__nome")
+    def especialidade(self, obj):
+        return obj.profissional.especialidade
+
+    @admin.display(description="online", boolean=True)
+    def online(self, obj):
+        return obj.profissional.agendamento_online and obj.profissional.ativo and (
+            obj.unidade is None or obj.unidade.ativa)
 
 
 class ValorConvenioInline(admin.TabularInline):

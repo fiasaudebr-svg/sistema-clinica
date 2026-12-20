@@ -1722,3 +1722,23 @@ class AgendasPlanilhaTest(TestCase):
         self.assertEqual(len(servicos.horarios_livres(prof, dia)), 2)  # a recepção vê
         self.assertEqual(servicos.horarios_livres(prof, dia, online=True), [])  # o paciente não
         self.assertEqual(servicos.dias_com_horario(prof), [])
+
+    def test_cadastros_filtram_por_unidade_e_listam_os_horarios(self):
+        from . import agendas_planilha
+        from .models import Unidade
+        agendas_planilha.aplicar(agendas_planilha.plano_da_planilha(self._planilha())[0])
+        User.objects.create_superuser("chefe", "", "senha-de-teste-123")
+        self.client.login(username="chefe", password="senha-de-teste-123")
+        vp = Unidade.objects.get(nome="Vicente Pires")
+
+        r = self.client.get(reverse("admin:clinica_profissional_changelist") + f"?horarios__unidade__id__exact={vp.id}")
+        self.assertContains(r, "Maria da Silva")
+        self.assertNotContains(r, "Joao Souza")
+        self.assertContains(r, "Águas Claras · Big Center, Vicente Pires")  # coluna de unidades
+
+        r = self.client.get(reverse("admin:clinica_horarioatendimento_changelist"))
+        self.assertContains(r, "Joao Souza")
+        self.assertContains(r, "<td class=\"field-dia_semana\">Segunda</td>", html=False)
+        r = self.client.get(reverse("admin:clinica_horarioatendimento_changelist") + f"?unidade__id__exact={vp.id}")
+        self.assertContains(r, "Maria da Silva")
+        self.assertNotContains(r, "Joao Souza")
