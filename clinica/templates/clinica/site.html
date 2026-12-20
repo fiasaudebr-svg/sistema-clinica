@@ -1,0 +1,137 @@
+{% extends "clinica/base.html" %}
+{% load static %}
+{% block titulo %}{{ CLINICA.nome }} · Fisioterapia, Pilates e Medicina Integrada em Águas Claras e Vicente Pires{% endblock %}
+{% block cabeca %}
+<meta name="description" content="{{ CLINICA.nome }}: fisioterapia, pilates clínico, RPG, acupuntura, fonoaudiologia, nutrição, psicologia e especialidades médicas em Águas Claras e Vicente Pires (DF). Agende online.">
+{% endblock %}
+{% block corpo_classe %}pagina-site{% endblock %}
+{% block conteudo %}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-osso" viewBox="0 0 24 24"><path d="M7.5 4.5a2.5 2.5 0 0 0-2.4 3.2 2.5 2.5 0 1 0 2.2 4.1l4.9 4.9a2.5 2.5 0 1 0 4.1 2.2 2.5 2.5 0 1 0 3.2-2.4 2.5 2.5 0 0 0-3.2-1.3l-4.9-4.9a2.5 2.5 0 0 0-1.3-3.2 2.5 2.5 0 0 0-2.6-2.6z"/></symbol>
+  <symbol id="i-cerebro" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-pulmao" viewBox="0 0 24 24"><path d="M12 4v8m0 0-3 2m3-2 3 2M8.5 8C6 8 4 12 4 16c0 2 1 3 2.5 3S9 18 9 16v-5.5A2.5 2.5 0 0 0 8.5 8zM15.5 8C18 8 20 12 20 16c0 2-1 3-2.5 3S15 18 15 16v-5.5A2.5 2.5 0 0 1 15.5 8z"/></symbol>
+  <symbol id="i-pilates" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v6m0 0-4 6m4-6 4 6M6 10h12"/></symbol>
+  <symbol id="i-postura" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7c-1 3 1 5 0 8s0 5 0 5M8 11h8M5 21h14"/></symbol>
+  <symbol id="i-agulha" viewBox="0 0 24 24"><path d="M4 20 15 9m-2-2 4 4m-1-6 3 3M18 2l4 4"/></symbol>
+  <symbol id="i-fala" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11v2m3-4v6m3-4v2"/></symbol>
+  <symbol id="i-maca" viewBox="0 0 24 24"><path d="M12 7c-2-2-7-1.5-7 4 0 5 3 9 5 9 1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-4 5-9 0-5.5-5-6-7-4zM12 7c0-2 1-4 3-4"/></symbol>
+  <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="i-estetoscopio" viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-pino" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-fone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-equipe" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+</svg>
+
+<section class="site-heroi">
+  <div class="site-heroi-texto">
+    <span class="selo">Águas Claras e Vicente Pires · DF</span>
+    <h1>Volte a se movimentar sem dor, com <em>quem cuida de você por inteiro</em>.</h1>
+    <p class="site-lead">Na Vivace, fisioterapia e medicina trabalham juntas. Uma equipe multiprofissional avalia o seu caso,
+      monta o tratamento e acompanha a sua evolução sessão a sessão, para você chegar ao resultado mais rápido e com segurança.</p>
+    <div class="site-acoes">
+      <a class="botao grande" href="{% url 'agendar' %}">Agendar minha avaliação <svg width="18" height="18" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-seta"/></svg></a>
+      {% if CLINICA.telefone %}<a class="botao grande secundario" href="tel:+55{{ telefone_link }}"><svg width="18" height="18" class="ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-fone"/></svg> {{ CLINICA.telefone }}</a>{% endif %}
+    </div>
+    <ul class="site-provas">
+      <li><svg width="18" height="18" class="ic" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>Mais de 18 anos de experiência</li>
+      <li><svg width="18" height="18" class="ic" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>3 unidades perto de você</li>
+      <li><svg width="18" height="18" class="ic" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>Agendamento online a qualquer hora</li>
+    </ul>
+  </div>
+  <div class="site-heroi-arte" aria-hidden="true">
+    <div class="arte-circulo"><img src="{% static 'clinica/marca/logo-branco.svg' %}" alt=""></div>
+    <div class="arte-cartao c1"><svg width="22" height="22" class="ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-equipe"/></svg><div><strong>Equipe multiprofissional</strong><span>fisioterapia + medicina</span></div></div>
+    <div class="arte-cartao c2"><svg width="22" height="22" class="ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-relogio"/></svg><div><strong>Horário na hora</strong><span>escolha online, sem ligar</span></div></div>
+  </div>
+</section>
+
+<section class="site-faixa">
+  <div><strong>Consultas</strong><span>com especialistas</span></div>
+  <div><strong>Exames</strong><span>no mesmo lugar</span></div>
+  <div><strong>Tratamentos</strong><span>em sessões, com acompanhamento</span></div>
+  <div><strong>Lembrete</strong><span>e confirmação pelo WhatsApp</span></div>
+</section>
+
+<section class="site-secao" id="especialidades">
+  <span class="site-sobre">O que tratamos</span>
+  <h2>Tudo o que o seu corpo precisa, em um só lugar</h2>
+  <p class="site-intro">Em vez de procurar vários consultórios, você encontra na Vivace os profissionais que precisam conversar entre si para o seu tratamento dar certo.</p>
+  <div class="site-grade">
+    {% for nome, texto, icone in especialidades %}
+    <article class="site-esp">
+      <span class="site-esp-ic"><svg width="22" height="22" class="ic" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#{{ icone }}"/></svg></span>
+      <h3>{{ nome }}</h3>
+      <p>{{ texto }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="site-secao site-porque">
+  <div>
+    <span class="site-sobre">Por que a Vivace</span>
+    <h2>Cuidado integrado faz diferença no resultado</h2>
+    <p class="site-intro">Dor que volta, tratamento que não termina, informação que se perde entre um profissional e outro. A Vivace foi pensada para acabar com isso.</p>
+  </div>
+  <ol class="site-motivos">
+    <li><b>1</b><div><strong>Avaliação completa antes de começar</strong><p>Entendemos a causa do problema, não só o sintoma, e definimos com você metas claras.</p></div></li>
+    <li><b>2</b><div><strong>Profissionais que trabalham juntos</strong><p>Fisioterapeutas, médicos e demais especialistas compartilham o seu histórico e ajustam o plano em conjunto.</p></div></li>
+    <li><b>3</b><div><strong>Evolução registrada a cada sessão</strong><p>O seu progresso fica documentado em prontuário eletrônico, para o tratamento seguir no rumo certo.</p></div></li>
+    <li><b>4</b><div><strong>Praticidade do começo ao fim</strong><p>Agende pelo celular, envie seus documentos antes e receba o lembrete da consulta pelo WhatsApp.</p></div></li>
+  </ol>
+</section>
+
+<section class="site-secao" id="como-funciona">
+  <span class="site-sobre">Como agendar</span>
+  <h2>Sua consulta marcada em menos de 2 minutos</h2>
+  <div class="site-passos">
+    <div><b>1</b><strong>Escolha o profissional</strong><p>Veja quem atende e em qual unidade.</p></div>
+    <div><b>2</b><strong>Escolha o horário</strong><p>Só aparecem horários realmente livres.</p></div>
+    <div><b>3</b><strong>Envie seus dados</strong><p>Documento, carteirinha e pedido médico pelo celular.</p></div>
+  </div>
+  <a class="botao grande" href="{% url 'agendar' %}">Ver horários livres <svg width="18" height="18" class="ic" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-seta"/></svg></a>
+</section>
+
+{% if unidades %}
+<section class="site-secao" id="unidades">
+  <span class="site-sobre">Onde estamos</span>
+  <h2>{{ unidades|length }} unidade{{ unidades|length|pluralize }} para você escolher a mais perto</h2>
+  <div class="site-unidades">
+    {% for u in unidades %}
+    <article class="site-unidade">
+      <span class="site-esp-ic"><svg width="22" height="22" class="ic" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-pino"/></svg></span>
+      <h3>{{ u.nome }}</h3>
+      {% if u.endereco %}<p>{{ u.endereco }}</p>{% endif %}
+      {% if u.telefone %}<p class="sub">{{ u.telefone }}</p>{% endif %}
+      <div class="site-unidade-acoes">
+        <a href="{% url 'agendar' %}?unidade={{ u.id }}">Agendar nesta unidade</a>
+        <a href="{{ u.mapa }}" target="_blank" rel="noopener">Ver no mapa ↗</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="site-final">
+  <h2>O primeiro passo para ficar bem é marcar a avaliação.</h2>
+  <p>Escolha o horário que cabe na sua rotina. Leva menos de 2 minutos.</p>
+  <div class="site-acoes">
+    <a class="botao grande claro" href="{% url 'agendar' %}">Agendar agora</a>
+    {% if CLINICA.telefone %}<a class="botao grande contorno" href="tel:+55{{ telefone_link }}">Ligar {{ CLINICA.telefone }}</a>{% endif %}
+  </div>
+</section>
+
+<footer class="site-rodape">
+  <img class="so-claro" src="{% static 'clinica/marca/logo.svg' %}" alt="{{ CLINICA.nome }}" width="130" height="67">
+  <img class="so-escuro" src="{% static 'clinica/marca/logo-branco.svg' %}" alt="{{ CLINICA.nome }}" width="130" height="67">
+  <div>
+    <p>{{ CLINICA.nome }}{% if CLINICA.telefone %} · {{ CLINICA.telefone }}{% endif %}</p>
+    <p class="sub"><a href="https://www.facebook.com/vivacedf/" target="_blank" rel="noopener">Facebook</a> · <a href="{% url 'agendar' %}">Agendar online</a> · <a href="{% url 'login' %}">Área da equipe</a></p>
+    <p class="sub">Seus dados de saúde são tratados conforme a LGPD.</p>
+  </div>
+</footer>
+{% endblock %}

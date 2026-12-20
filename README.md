@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (87 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (88 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |

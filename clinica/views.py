@@ -54,8 +54,32 @@ def _grupos(user):
     return set(user.groups.values_list("name", flat=True))
 
 
-@login_required
+# Especialidades mostradas na página de apresentação (edite à vontade)
+ESPECIALIDADES_SITE = [
+    ("Fisioterapia ortopédica", "Reabilitação de lesões, dores na coluna e nas articulações, pós-operatório e retorno ao esporte.", "i-osso"),
+    ("Fisioterapia neurológica", "Recuperação de movimentos e autonomia após AVC e em outras condições neurológicas.", "i-cerebro"),
+    ("Fisioterapia respiratória", "Mais fôlego e qualidade de vida para quem convive com doenças respiratórias.", "i-pulmao"),
+    ("Pilates clínico", "Fortalecimento, postura e prevenção de dores com acompanhamento de fisioterapeuta.", "i-pilates"),
+    ("RPG", "Reeducação postural global para corrigir a postura e aliviar dores crônicas.", "i-postura"),
+    ("Acupuntura", "Acupuntura clínica, estética e auriculoterapia como aliadas no tratamento da dor e do bem-estar.", "i-agulha"),
+    ("Fonoaudiologia", "Cuidado com fala, voz, deglutição e audição, em todas as idades.", "i-fala"),
+    ("Nutrição", "Alimentação planejada para o seu objetivo e para a sua saúde.", "i-maca"),
+    ("Psicologia", "Acolhimento e acompanhamento para cuidar da saúde emocional.", "i-coracao"),
+    ("Especialidades médicas", "Clínica médica, ortopedia, gastroenterologia e endoscopia digestiva no mesmo lugar.", "i-estetoscopio"),
+]
+
+
 def inicio(request):
+    if not request.user.is_authenticated:
+        from urllib.parse import quote_plus
+        unidades = list(Unidade.objects.filter(ativa=True))
+        for u in unidades:
+            u.mapa = "https://www.google.com/maps/search/?api=1&query=" + quote_plus(f"{settings.CLINICA['nome']} {u.endereco or u.nome}")
+        telefone_link = "".join(c for c in settings.CLINICA["telefone"] if c.isdigit())
+        return render(request, "clinica/site.html", {
+            "especialidades": ESPECIALIDADES_SITE, "unidades": unidades,
+            "telefone_link": telefone_link,
+        })
     grupos = _grupos(request.user)
     if grupos == {PROFISSIONAL}:
         return redirect("meus_atendimentos")

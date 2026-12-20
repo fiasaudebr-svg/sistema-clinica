@@ -1343,3 +1343,15 @@ class ProfissionalApresentacaoTest(TestCase):
         self.assertEqual(p.registro, "")
         p.numero_conselho = "12345"
         self.assertEqual(p.registro, "CRM 12345/DF")
+
+
+class PaginaApresentacaoTest(TestCase):
+    def test_visitante_ve_apresentacao_e_equipe_ve_sistema(self):
+        r = self.client.get(reverse("inicio"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Agendar minha avaliação")
+        self.assertContains(r, reverse("agendar"))
+        User.objects.create_superuser("chefe", "", "x-senha-123")
+        self.client.login(username="chefe", password="x-senha-123")
+        r = self.client.get(reverse("inicio"))
+        self.assertNotContains(r, "Agendar minha avaliação")

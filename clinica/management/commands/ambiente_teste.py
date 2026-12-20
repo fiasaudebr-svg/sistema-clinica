@@ -47,9 +47,18 @@ class Command(BaseCommand):
             usuario("gestao", ["Gestão"], nome="Gestão")
         u_rachel = usuario("rachel.soares", ["Profissional"], nome="Rachel")
 
-        unidade, _ = Unidade.objects.get_or_create(
-            nome="Vicente Pires", defaults={"endereco": "Vicente Pires - DF"},
-        )
+        # Unidades da Vivace (endereços públicos; confira e ajuste em Cadastros > Unidades)
+        enderecos = {
+            "Vicente Pires": "Rua 12, Quadra 312B, Lote 37A, 2º andar · Vicente Pires - DF",
+            "Águas Claras · Albany": "Rua 5 Norte, Lote 3, 1º andar (Albany Medical Center) · Águas Claras - DF",
+            "Águas Claras · Big Center": "Av. das Castanheiras, 820, 3º andar, salas 301 e 304 · Águas Claras - DF",
+        }
+        for nome, endereco in enderecos.items():
+            u, criada = Unidade.objects.get_or_create(nome=nome, defaults={"endereco": endereco})
+            if not criada and u.endereco in ("", "Vicente Pires - DF"):
+                u.endereco = endereco
+                u.save(update_fields=["endereco"])
+        unidade = Unidade.objects.get(nome="Vicente Pires")
         especialidade, _ = Especialidade.objects.get_or_create(nome="Clínica Médica")
         rachel, _ = Profissional.objects.get_or_create(
             nome="Dra. Rachel Soares",

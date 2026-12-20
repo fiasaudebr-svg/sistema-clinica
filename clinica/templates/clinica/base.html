@@ -118,9 +118,10 @@
   </header>
   {% else %}
   <header class="topo-publico">
-    <a class="marca marca-logo" href="{% url 'agendar' %}"><img class="logo-topo so-claro" src="{% static 'clinica/marca/logo.svg' %}" alt="{{ CLINICA.nome }}" width="120" height="62"><img class="logo-topo so-escuro" src="{% static 'clinica/marca/logo-branco.svg' %}" alt="{{ CLINICA.nome }}" width="120" height="62"></a>
+    <a class="marca marca-logo" href="{% url 'inicio' %}"><img class="logo-topo so-claro" src="{% static 'clinica/marca/logo.svg' %}" alt="{{ CLINICA.nome }}" width="120" height="62"><img class="logo-topo so-escuro" src="{% static 'clinica/marca/logo-branco.svg' %}" alt="{{ CLINICA.nome }}" width="120" height="62"></a>
     <div class="topo-publico-dir">
-      {% if CLINICA.telefone %}<span class="sub">{{ CLINICA.telefone }}</span>{% endif %}
+      <a class="link-equipe" href="{% url 'login' %}">Área da equipe</a>
+      <a class="botao pequeno so-pc" href="{% url 'agendar' %}">Agendar online</a>
       <button type="button" class="icone-botao" data-tema-botao aria-label="Trocar tema"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic so-claro"><use href="#i-lua"/></svg><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic so-escuro"><use href="#i-sol"/></svg></button>
     </div>
   </header>
