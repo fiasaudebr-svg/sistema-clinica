@@ -11,7 +11,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="{% static 'clinica/estilo.css' %}">
+<link rel="stylesheet" href="{% static 'clinica/estilo.css' %}?v={{ ESTILO_VERSAO }}">
 {% block cabeca %}{% endblock %}
 </head>
 {% with u=request.resolver_match.url_name %}
@@ -50,59 +50,59 @@
     <span class="marca-nome">{{ CLINICA.nome }}</span>
   </a>
   <button type="button" class="busca-atalho" data-abrir-busca>
-    <svg class="ic"><use href="#i-busca"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd>
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-busca"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd>
   </button>
   <nav class="menu">
     {% if "Recepção" in meus_grupos or "Profissional" in meus_grupos %}
     <p class="menu-grupo">Atendimento</p>
     {% if "Recepção" in meus_grupos %}
-      <a href="{% url 'agenda_dia' %}" class="{% if u == 'agenda_dia' %}ativo{% endif %}"><svg class="ic"><use href="#i-agenda"/></svg>Agenda</a>
-      <a href="{% url 'lista_espera' %}" class="{% if u == 'lista_espera' %}ativo{% endif %}"><svg class="ic"><use href="#i-espera"/></svg>Lista de espera</a>
+      <a href="{% url 'agenda_dia' %}" class="{% if u == 'agenda_dia' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-agenda"/></svg>Agenda</a>
+      <a href="{% url 'lista_espera' %}" class="{% if u == 'lista_espera' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-espera"/></svg>Lista de espera</a>
     {% endif %}
     {% if "Profissional" in meus_grupos %}
-      <a href="{% url 'meus_atendimentos' %}" class="{% if u == 'meus_atendimentos' or u == 'evoluir' %}ativo{% endif %}"><svg class="ic"><use href="#i-atend"/></svg>Atendimentos</a>
+      <a href="{% url 'meus_atendimentos' %}" class="{% if u == 'meus_atendimentos' or u == 'evoluir' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-atend"/></svg>Atendimentos</a>
     {% endif %}
     {% if "Recepção" in meus_grupos %}
-      <a href="{% url 'mensagens' %}" class="{% if u == 'mensagens' %}ativo{% endif %}"><svg class="ic"><use href="#i-msg"/></svg>Mensagens</a>
+      <a href="{% url 'mensagens' %}" class="{% if u == 'mensagens' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-msg"/></svg>Mensagens</a>
     {% endif %}
-    <a href="{% url 'painel' %}" target="_blank"><svg class="ic"><use href="#i-tv"/></svg>Painel TV<span class="externo">↗</span></a>
+    <a href="{% url 'painel' %}" target="_blank"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-tv"/></svg>Painel TV<span class="externo">↗</span></a>
     {% endif %}
 
     {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}
     <p class="menu-grupo">Convênios</p>
-    <a href="{% url 'autorizacoes' %}" class="{% if u == 'autorizacoes' %}ativo{% endif %}"><svg class="ic"><use href="#i-escudo"/></svg>Autorizações</a>
-    <a href="{% url 'solicitacoes' %}" class="{% if u == 'solicitacoes' or u == 'nova_solicitacao' or u == 'ver_solicitacao' %}ativo{% endif %}"><svg class="ic"><use href="#i-envio"/></svg>Solicitações</a>
+    <a href="{% url 'autorizacoes' %}" class="{% if u == 'autorizacoes' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-escudo"/></svg>Autorizações</a>
+    <a href="{% url 'solicitacoes' %}" class="{% if u == 'solicitacoes' or u == 'nova_solicitacao' or u == 'ver_solicitacao' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-envio"/></svg>Solicitações</a>
     {% if "Faturamento" in meus_grupos %}
-      <a href="{% url 'faturamento' %}" class="{% if u == 'faturamento' or u == 'editar_guia' or u == 'ver_lote' %}ativo{% endif %}"><svg class="ic"><use href="#i-guia"/></svg>Faturamento</a>
-      <a href="{% url 'glosas' %}" class="{% if u == 'glosas' or u == 'ver_recurso' %}ativo{% endif %}"><svg class="ic"><use href="#i-glosa"/></svg>Glosas</a>
+      <a href="{% url 'faturamento' %}" class="{% if u == 'faturamento' or u == 'editar_guia' or u == 'ver_lote' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-guia"/></svg>Faturamento</a>
+      <a href="{% url 'glosas' %}" class="{% if u == 'glosas' or u == 'ver_recurso' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-glosa"/></svg>Glosas</a>
     {% endif %}
     {% endif %}
 
     {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos or "Gestão" in meus_grupos or user.is_superuser %}
     <p class="menu-grupo">Gestão</p>
     {% if user.is_superuser or "Gestão" in meus_grupos %}
-      <a href="{% url 'painel_gestao' %}" class="{% if u == 'painel_gestao' %}ativo{% endif %}"><svg class="ic"><use href="#i-grafico"/></svg>Painel de gestão</a>
+      <a href="{% url 'painel_gestao' %}" class="{% if u == 'painel_gestao' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-grafico"/></svg>Painel de gestão</a>
     {% endif %}
     {% if "Recepção" in meus_grupos %}
-      <a href="{% url 'cobrancas' %}" class="{% if u == 'cobrancas' or u == 'ver_cobranca' or u == 'cobrar' %}ativo{% endif %}"><svg class="ic"><use href="#i-dinheiro"/></svg>Cobranças</a>
+      <a href="{% url 'cobrancas' %}" class="{% if u == 'cobrancas' or u == 'ver_cobranca' or u == 'cobrar' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-dinheiro"/></svg>Cobranças</a>
     {% endif %}
     {% if "Recepção" in meus_grupos or "Faturamento" in meus_grupos %}
-      <a href="{% url 'relatorios' %}" class="{% if u == 'relatorios' %}ativo{% endif %}"><svg class="ic"><use href="#i-relatorio"/></svg>Relatórios</a>
+      <a href="{% url 'relatorios' %}" class="{% if u == 'relatorios' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-relatorio"/></svg>Relatórios</a>
     {% endif %}
     {% endif %}
 
     <p class="menu-grupo">Sistema</p>
-    {% if user.is_superuser %}<a href="{% url 'importar_dados' %}" class="{% if u == 'importar_dados' %}ativo{% endif %}"><svg class="ic"><use href="#i-importar"/></svg>Importar dados</a>{% endif %}
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}"><svg class="ic"><use href="#i-config"/></svg>Cadastros</a>{% endif %}
-    <a href="{% url 'agendar' %}" target="_blank"><svg class="ic"><use href="#i-link"/></svg>Agendamento online<span class="externo">↗</span></a>
+    {% if user.is_superuser %}<a href="{% url 'importar_dados' %}" class="{% if u == 'importar_dados' %}ativo{% endif %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-importar"/></svg>Importar dados</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-config"/></svg>Cadastros</a>{% endif %}
+    <a href="{% url 'agendar' %}" target="_blank"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-link"/></svg>Agendamento online<span class="externo">↗</span></a>
   </nav>
   <div class="usuario">
     <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
     <span class="usuario-nome">{{ user.get_full_name|default:user.username }}<small>{% if user.is_superuser %}Administrador{% else %}{{ meus_grupos|join:" · " }}{% endif %}</small></span>
     <button type="button" class="icone-botao" data-tema-botao title="Tema claro ou escuro" aria-label="Trocar tema">
-      <svg class="ic so-claro"><use href="#i-lua"/></svg><svg class="ic so-escuro"><use href="#i-sol"/></svg></button>
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic so-claro"><use href="#i-lua"/></svg><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic so-escuro"><use href="#i-sol"/></svg></button>
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-      <button class="icone-botao" title="Sair" aria-label="Sair"><svg class="ic"><use href="#i-sair"/></svg></button></form>
+      <button class="icone-botao" title="Sair" aria-label="Sair"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-sair"/></svg></button></form>
   </div>
 </aside>
 <div class="fundo-menu" data-fechar-menu></div>
@@ -111,16 +111,16 @@
 <div class="area">
   {% if user.is_authenticated %}
   <header class="barra-topo">
-    <button type="button" class="icone-botao so-celular" data-abrir-menu aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+    <button type="button" class="icone-botao so-celular" data-abrir-menu aria-label="Menu"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-menu"/></svg></button>
     <span class="hoje" id="hoje"></span>
-    <button type="button" class="busca-topo" data-abrir-busca><svg class="ic"><use href="#i-busca"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="busca-topo" data-abrir-busca><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-busca"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd></button>
   </header>
   {% else %}
   <header class="topo-publico">
     <a class="marca" href="{% url 'agendar' %}"><span class="marca-icone">{{ CLINICA.nome|slice:":1" }}</span><span class="marca-nome">{{ CLINICA.nome }}</span></a>
     <div class="topo-publico-dir">
       {% if CLINICA.telefone %}<span class="sub">{{ CLINICA.telefone }}</span>{% endif %}
-      <button type="button" class="icone-botao" data-tema-botao aria-label="Trocar tema"><svg class="ic so-claro"><use href="#i-lua"/></svg><svg class="ic so-escuro"><use href="#i-sol"/></svg></button>
+      <button type="button" class="icone-botao" data-tema-botao aria-label="Trocar tema"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic so-claro"><use href="#i-lua"/></svg><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic so-escuro"><use href="#i-sol"/></svg></button>
     </div>
   </header>
   {% endif %}
@@ -132,7 +132,7 @@
 
 {% if user.is_authenticated %}
 <dialog class="paleta" id="paleta" aria-label="Buscar">
-  <div class="paleta-campo"><svg class="ic"><use href="#i-busca"/></svg>
+  <div class="paleta-campo"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#i-busca"/></svg>
     <input id="paleta-q" type="search" placeholder="Nome, CPF ou telefone do paciente — ou o nome de uma tela" autocomplete="off"><kbd>Esc</kbd></div>
   <ul class="paleta-lista" id="paleta-lista" role="listbox"></ul>
   <p class="paleta-dica">↑ ↓ para escolher · Enter para abrir</p>
@@ -170,7 +170,7 @@
     itens.forEach(function (it, i) {
       var li = document.createElement('li');
       li.setAttribute('role', 'option'); li.className = i === sel ? 'sel' : '';
-      li.innerHTML = '<svg class="ic"><use href="#' + (it.tipo === 'Paciente' ? 'i-paciente' : 'i-link') + '"/></svg><span></span><small></small>';
+      li.innerHTML = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ic"><use href="#' + (it.tipo === 'Paciente' ? 'i-paciente' : 'i-link') + '"/></svg><span></span><small></small>';
       li.querySelector('span').textContent = it.titulo;
       li.querySelector('small').textContent = it.detalhe || it.tipo;
       li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; desenhar(); } });

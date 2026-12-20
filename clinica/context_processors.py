@@ -1,4 +1,22 @@
+import hashlib
+from pathlib import Path
+
 from django.conf import settings
+
+_ESTILO = Path(__file__).resolve().parent / "static" / "clinica" / "estilo.css"
+_versao = {"mtime": None, "valor": "1"}
+
+
+def versao_estilo():
+    """Muda sempre que o estilo.css muda, para o navegador não usar uma cópia velha guardada."""
+    try:
+        mtime = _ESTILO.stat().st_mtime
+    except OSError:
+        return _versao["valor"]
+    if mtime != _versao["mtime"]:
+        _versao["mtime"] = mtime
+        _versao["valor"] = hashlib.md5(_ESTILO.read_bytes()).hexdigest()[:10]
+    return _versao["valor"]
 
 
 def clinica(request):
@@ -8,4 +26,4 @@ def clinica(request):
             grupos = {"Recepção", "Profissional", "Faturamento"}
         else:
             grupos = set(request.user.groups.values_list("name", flat=True))
-    return {"CLINICA": settings.CLINICA, "meus_grupos": grupos}
+    return {"CLINICA": settings.CLINICA, "meus_grupos": grupos, "ESTILO_VERSAO": versao_estilo()}

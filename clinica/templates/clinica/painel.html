@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel · {{ nome_clinica }}</title>
-<link rel="stylesheet" href="{% static 'clinica/estilo.css' %}">
+<link rel="stylesheet" href="{% static 'clinica/estilo.css' %}?v={{ ESTILO_VERSAO }}">
 </head>
 <body class="painel">
 <header><span>{{ nome_clinica }}</span><span id="relogio"></span></header>
