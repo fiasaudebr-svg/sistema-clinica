@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (122 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (125 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -227,10 +227,12 @@ Meta para `/webhooks/whatsapp/`.
   (aba "Realizado por unidade").
 - Agendas com intervalo "A confirmar" e a avaliação interna ficam fora do agendamento online.
 - "Procedimentos" vira uma unidade desativada: a recepção marca, o paciente não vê.
+- Psicologia (adulto) é só on-line: os horários vão para "Atendimento on-line" (o espaço
+  Vivace Kids continua presencial).
 - Nº do conselho fica "a preencher"; o que a planilha diz e não tem campo próprio vai em
   **Observações** do profissional. Rodar de novo atualiza, não duplica.
 
-**Convênios já cadastrados** (planilha "Orientações de autorização 2026"): 72 convênios, com os
+**Convênios já cadastrados** (planilha "Orientações de autorização 2026"): 67 convênios, com os
 nomes repetidos unificados (ex.: "STF MED", "STF-MED" e "STF" viram **STF-Med**), em quais
 especialidades a clínica atende cada um e as regras de autorização (prazo, contrato, tipo de guia,
 requisitos, sessões, validade do pedido, códigos, limite semanal, prazo de retorno), em
@@ -241,6 +243,8 @@ requisitos, sessões, validade do pedido, códigos, limite semanal, prazo de ret
 - Avisos aparecem na hora da escolha: Bradesco (não atende Nacional Flex), Mediservice (não
   atende Branco), Cassi (não atende Cassi Vida), Unimed VTRP (só carteirinha 0029).
 - Convênio cadastrado à mão, sem especialidade marcada, aparece em todas.
+- Convênios que só aparecem em abas sem agenda on-line (GEAP, Asete, Ceam Brasil, Ideal Saúde,
+  Intermédica) foram descartados; se algum já estiver em uso, é só desativado.
 - **As senhas e logins dos portais que estão na planilha NÃO são importados**: a coluna
   "Orientações para autorização" e a aba "Faturamento" nunca são lidas.
 

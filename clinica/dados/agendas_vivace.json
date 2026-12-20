@@ -883,7 +883,7 @@
   "motivo_fora_do_online": "intervalo a confirmar",
   "horarios": [
    {
-    "unidade": "Vicente Pires",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "14:00",
     "fim": "17:00",
@@ -1371,7 +1371,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "14:00",
     "fim": "17:00",
@@ -1379,7 +1379,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "18:00",
     "fim": "21:00",
@@ -1387,7 +1387,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "13:30",
     "fim": "20:00",
@@ -1395,7 +1395,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "08:30",
     "fim": "12:30",
@@ -1403,7 +1403,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "14:30",
     "fim": "19:30",
@@ -1411,7 +1411,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "13:30",
     "fim": "15:30",
@@ -1419,7 +1419,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "16:00",
     "fim": "18:00",
@@ -1760,7 +1760,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "14:00",
     "fim": "18:00",
@@ -1768,7 +1768,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "14:00",
     "fim": "19:20",
@@ -1776,7 +1776,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "09:20",
     "fim": "12:00",
@@ -1784,7 +1784,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "14:20",
     "fim": "19:00",
@@ -1792,7 +1792,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "13:20",
     "fim": "21:20",
@@ -1900,7 +1900,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "13:00",
     "fim": "19:00",
@@ -1908,7 +1908,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "13:20",
     "fim": "18:40",
@@ -1934,7 +1934,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "07:00",
     "fim": "11:30",
@@ -1942,7 +1942,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "07:00",
     "fim": "11:30",
@@ -1950,7 +1950,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 4,
     "inicio": "07:00",
     "fim": "11:30",
@@ -2116,7 +2116,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "14:00",
     "fim": "19:30",
@@ -2124,7 +2124,7 @@
     "vagas": 2
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "07:00",
     "fim": "12:00",
@@ -2132,7 +2132,7 @@
     "vagas": 2
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "07:00",
     "fim": "12:00",
@@ -2409,7 +2409,7 @@
   "motivo_fora_do_online": "intervalo a confirmar",
   "horarios": [
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "07:00",
     "fim": "20:30",
@@ -2689,7 +2689,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Albany",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "08:00",
     "fim": "11:20",
@@ -2697,7 +2697,7 @@
     "vagas": 2
    },
    {
-    "unidade": "Águas Claras · Albany",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "13:20",
     "fim": "18:00",
@@ -2705,7 +2705,7 @@
     "vagas": 2
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "14:00",
     "fim": "18:40",
@@ -2713,7 +2713,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "08:00",
     "fim": "12:00",
@@ -2721,7 +2721,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "13:20",
     "fim": "18:00",
@@ -2816,7 +2816,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "19:00",
     "fim": "21:00",
@@ -2824,7 +2824,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "18:20",
     "fim": "21:40",
@@ -2832,7 +2832,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "19:00",
     "fim": "21:00",
@@ -2840,7 +2840,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "19:00",
     "fim": "21:40",
@@ -2848,7 +2848,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Albany",
+    "unidade": "Atendimento on-line",
     "dia_semana": 5,
     "inicio": "08:00",
     "fim": "12:40",
@@ -2910,15 +2910,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Águas Claras · Big Center",
-    "dia_semana": 0,
-    "inicio": "13:00",
-    "fim": "17:00",
-    "duracao_minutos": 40,
-    "vagas": 1
-   },
-   {
-    "unidade": "Vicente Pires",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "08:00",
     "fim": "11:20",
@@ -2926,7 +2918,15 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
+    "dia_semana": 0,
+    "inicio": "13:00",
+    "fim": "17:00",
+    "duracao_minutos": 40,
+    "vagas": 1
+   },
+   {
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "20:30",
     "fim": "23:10",
@@ -2934,7 +2934,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "08:00",
     "fim": "12:00",
@@ -2942,7 +2942,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "13:20",
     "fim": "20:00",
@@ -2950,7 +2950,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "13:00",
     "fim": "19:40",
@@ -2958,7 +2958,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 3,
     "inicio": "20:00",
     "fim": "20:40",
@@ -2966,7 +2966,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 4,
     "inicio": "08:00",
     "fim": "12:40",
@@ -2974,7 +2974,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 4,
     "inicio": "13:20",
     "fim": "18:00",
@@ -2982,7 +2982,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Big Center",
+    "unidade": "Atendimento on-line",
     "dia_semana": 5,
     "inicio": "08:00",
     "fim": "12:40",
@@ -3153,7 +3153,7 @@
   "motivo_fora_do_online": "",
   "horarios": [
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 0,
     "inicio": "07:20",
     "fim": "12:40",
@@ -3161,7 +3161,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 1,
     "inicio": "07:20",
     "fim": "18:00",
@@ -3169,7 +3169,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Procedimentos",
+    "unidade": "Atendimento on-line",
     "dia_semana": 2,
     "inicio": "07:20",
     "fim": "18:00",
@@ -3177,7 +3177,7 @@
     "vagas": 1
    },
    {
-    "unidade": "Águas Claras · Albany",
+    "unidade": "Atendimento on-line",
     "dia_semana": 5,
     "inicio": "08:00",
     "fim": "13:20",

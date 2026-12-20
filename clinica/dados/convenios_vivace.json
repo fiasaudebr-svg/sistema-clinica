@@ -979,26 +979,6 @@
    ]
   },
   {
-   "nome": "Asete (ASTE)",
-   "aviso": "",
-   "especialidades": [],
-   "nomes_na_planilha": [
-    "ASETE (ASTE)"
-   ],
-   "orientacoes": [
-    {
-     "aba": "Pediatra",
-     "especialidade": "",
-     "codigos": "00.01.001-4",
-     "contrato": "AMHPDF",
-     "prazo_retorno": "30 DIAS",
-     "requisitos": "NT",
-     "tipo_guia": "PACIENTE TRAZ A GUIA DO CONVÊNIO",
-     "unidades": "ALBANY"
-    }
-   ]
-  },
-  {
    "nome": "BACEN",
    "aviso": "",
    "especialidades": [
@@ -2930,26 +2910,6 @@
    ]
   },
   {
-   "nome": "Ceam Brasil",
-   "aviso": "",
-   "especialidades": [],
-   "nomes_na_planilha": [
-    "CEAM BRASIL"
-   ],
-   "orientacoes": [
-    {
-     "aba": "Pediatra",
-     "especialidade": "",
-     "codigos": "10101012",
-     "contrato": "ALBANY, BIG CENTER E VICENTE PIRES",
-     "prazo_retorno": "15 DIAS",
-     "requisitos": "NO SITE",
-     "tipo_guia": "CONSULTA",
-     "unidades": "ALBANY, BIG CENTER E VICENTE PIRES"
-    }
-   ]
-  },
-  {
    "nome": "CNTI",
    "aviso": "",
    "especialidades": [
@@ -4563,35 +4523,6 @@
    ]
   },
   {
-   "nome": "GEAP",
-   "aviso": "",
-   "especialidades": [],
-   "nomes_na_planilha": [
-    "GEAP"
-   ],
-   "orientacoes": [
-    {
-     "aba": "Endoscopia",
-     "especialidade": "",
-     "codigos": "40202038",
-     "contrato": "AMHPDF",
-     "prazo_agendamento": "24H",
-     "requisitos": "PEDIDO MEDICO",
-     "unidades": "ALBANY"
-    },
-    {
-     "aba": "Pediatra",
-     "especialidade": "",
-     "codigos": "10101012",
-     "contrato": "AMHPDF",
-     "prazo_retorno": "15 DIAS",
-     "requisitos": "NT",
-     "tipo_guia": "CONSULTA",
-     "unidades": "ALBANY"
-    }
-   ]
-  },
-  {
    "nome": "Golden Cross",
    "aviso": "",
    "especialidades": [
@@ -4818,24 +4749,6 @@
    ]
   },
   {
-   "nome": "Ideal Saúde",
-   "aviso": "",
-   "especialidades": [],
-   "nomes_na_planilha": [
-    "IDEAL SAUDE"
-   ],
-   "orientacoes": [
-    {
-     "aba": "Endoscopia",
-     "especialidade": "",
-     "codigos": "40202038",
-     "contrato": "DIRETO",
-     "requisitos": "PEDIDO MEDICO",
-     "unidades": "ALBANY"
-    }
-   ]
-  },
-  {
    "nome": "Infraero",
    "aviso": "",
    "especialidades": [
@@ -5021,25 +4934,6 @@
      "prazo_agendamento": "IMEDIATO",
      "requisitos": "ENCAMINHAMENTO MÉDICO",
      "validade_pedido": "30 DIAS"
-    }
-   ]
-  },
-  {
-   "nome": "Intermédica",
-   "aviso": "",
-   "especialidades": [],
-   "nomes_na_planilha": [
-    "INTERMEDICA"
-   ],
-   "orientacoes": [
-    {
-     "aba": "Endoscopia",
-     "especialidade": "",
-     "codigos": "40202038",
-     "contrato": "AMAI",
-     "prazo_agendamento": "24H",
-     "requisitos": "PEDIDO MEDICO",
-     "unidades": "ALBANY"
     }
    ]
   },

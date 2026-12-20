@@ -256,6 +256,10 @@ def ler_planilha(caminho):
     lista = []
     for nome in sorted(convenios, key=chave):
         c = convenios[nome]
+        if not c["especialidades"]:
+            # Só aparece em abas sem agenda (endoscopia, pediatria...): a clínica pediu para descartar
+            avisos.append(f"{nome}: só em abas sem agenda on-line; descartado.")
+            continue
         orient = []
         for (n, aba), dados in sorted(orientacoes.items()):
             if n != nome or not dados:
@@ -290,6 +294,17 @@ def _mesmo_profissional(nome_planilha, nome_sistema):
     if not a or not b or a[0] != b[0] or a[-1] != b[-1]:
         return False
     return set(a) <= set(b)
+
+
+def _em_uso(convenio):
+    """True se algum paciente, agendamento, guia etc. aponta para o convênio."""
+    ignorar = {"orientacoes", "especialidades"}
+    for rel in convenio._meta.related_objects:
+        if rel.get_accessor_name() in ignorar or rel.many_to_many:
+            continue
+        if rel.related_model.objects.filter(**{rel.field.name: convenio}).exists():
+            return True
+    return False
 
 
 def aplicar(dados):
@@ -328,6 +343,18 @@ def aplicar(dados):
                     convenio=conv, aba=o["aba"][:60],
                     especialidade=especialidades.get(o.get("especialidade") or ""), **campos)
                 resumo["orientacoes"] += 1
+
+        # Convênios que vieram da planilha e saíram dela: apaga se ninguém usa; se já foi usado, desativa
+        origens = {f"planilha:{chave(i['nome'])}"[:60] for i in dados["convenios"]}
+        resumo["descartados"] = []
+        for conv in Convenio.objects.filter(codigo_origem__startswith="planilha:").exclude(codigo_origem__in=origens):
+            if _em_uso(conv):
+                if conv.ativo:
+                    conv.ativo = False
+                    conv.save(update_fields=["ativo"])
+            else:
+                conv.delete()
+            resumo["descartados"].append(conv.nome)
 
         # Nº do conselho que a planilha informa, só para quem ainda está "a preencher"
         for p in dados.get("profissionais", []):

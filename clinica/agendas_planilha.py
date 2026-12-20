@@ -36,6 +36,11 @@ UNIDADE_INFORMADA = {
     "ERIKA DINIZ": {"PROCEDIMENTOS": "ON-LINE"},  # atende só on-line (informado pela clínica)
 }
 
+# Especialidades que a clínica informou atender só on-line: todos os horários vão para o
+# "Atendimento on-line", menos os do espaço infantil (Vivace Kids), que continuam presenciais.
+SO_ONLINE = {"Psicologia"}
+PRESENCIAL_SEMPRE = {"Águas Claras · Albany · Vivace Kids"}
+
 # Endereço das unidades sem endereço físico
 ENDERECOS = {"Atendimento on-line": "Consulta por vídeo"}
 
@@ -215,6 +220,26 @@ def _fim_da_faixa(inicio, fim, duracao):
     return inicio + max(vagas, 1) * duracao
 
 
+def _para_online(horarios):
+    """Leva os horários para o atendimento on-line, juntando faixas do mesmo dia que se encostam."""
+    online = UNIDADES["ON-LINE"][0]
+    ficam = [h for h in horarios if h["unidade"] in PRESENCIAL_SEMPRE]
+    por_dia = defaultdict(list)
+    for h in horarios:
+        if h["unidade"] not in PRESENCIAL_SEMPRE:
+            por_dia[h["dia_semana"]].append(dict(h, unidade=online))
+    for d in sorted(por_dia):
+        juntos = []
+        for h in sorted(por_dia[d], key=lambda h: h["inicio"]):
+            if juntos and h["inicio"] <= juntos[-1]["fim"]:
+                juntos[-1]["fim"] = max(juntos[-1]["fim"], h["fim"])
+                juntos[-1]["vagas"] = max(juntos[-1]["vagas"], h["vagas"])
+            else:
+                juntos.append(h)
+        ficam += juntos
+    return sorted(ficam, key=lambda h: (h["dia_semana"], h["inicio"], h["unidade"]))
+
+
 def planejar(cadastro, realizado):
     """Monta o plano: uma agenda por linha da 'Agenda revisada', com os horários por unidade."""
     por_nome = defaultdict(list)
@@ -301,6 +326,9 @@ def planejar(cadastro, realizado):
                     "unidade": UNIDADES[unidade][0], "dia_semana": d, "inicio": _hora(ini), "fim": _hora(fim),
                     "duracao_minutos": duracao, "vagas": u["vagas"],
                 })
+
+        if especialidade in SO_ONLINE:
+            agenda["horarios"] = _para_online(agenda["horarios"])
 
         # Mesma agenda em duas unidades no mesmo horário: avisa
         por_dia = defaultdict(list)

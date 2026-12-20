@@ -2022,8 +2022,8 @@ class ConveniosPlanilhaTest(TestCase):
         for segredo in ("Segredo#2026", "segredo2", "OutraSenha99", "faturista", "VIVACE e senha"):
             self.assertNotIn(segredo, texto)
         nomes = [c["nome"] for c in dados["convenios"]]
-        self.assertEqual(nomes, ["Bradesco Saúde", "GEAP", "Saúde Caixa"])
-        caixa = dados["convenios"][2]
+        self.assertEqual(nomes, ["Bradesco Saúde", "Saúde Caixa"])  # GEAP só em aba sem agenda: descartado
+        caixa = dados["convenios"][1]
         self.assertEqual(caixa["especialidades"], ["Pilates"])
         orient = caixa["orientacoes"][0]
         self.assertEqual(orient["codigos"], "50000144\n50000160")  # linha de continuação somada
@@ -2043,17 +2043,31 @@ class ConveniosPlanilhaTest(TestCase):
         dados, _ = convenios_planilha.ler_planilha(self._planilha())
         resumo = convenios_planilha.aplicar(dados)
         convenios_planilha.aplicar(dados)  # de novo: não duplica
-        self.assertEqual(resumo["criados"], 3)
-        self.assertEqual(Convenio.objects.count(), 4)
-        self.assertEqual(OrientacaoConvenio.objects.count(), 3)
+        self.assertEqual(resumo["criados"], 2)
+        self.assertEqual(Convenio.objects.count(), 3)
+        self.assertEqual(OrientacaoConvenio.objects.count(), 2)
         nomes = lambda esp: [c.nome for c in servicos.convenios_aceitos(esp)]
-        # GEAP só tem orientação de endoscopia (sem agenda): não aparece; o cadastrado à mão vale para todas
+        # o cadastrado à mão vale para todas
         self.assertEqual(nomes(pilates), ["Bradesco Saúde", "Convênio da Recepção", "Saúde Caixa"])
         self.assertEqual(nomes(outra), ["Convênio da Recepção"])
         self.assertIn("Nacional Flex", Convenio.objects.get(nome="Bradesco Saúde").aviso_paciente)
         prof.refresh_from_db()
         self.assertEqual(prof.numero_conselho, "14116")
         self.assertIn(manual, servicos.convenios_aceitos(None))
+
+    def test_descarta_convenio_que_saiu_da_planilha(self):
+        from . import convenios_planilha
+        sobra = Convenio.objects.create(nome="GEAP", codigo_origem="planilha:GEAP")
+        usado = Convenio.objects.create(nome="Intermédica", codigo_origem="planilha:INTERMEDICA")
+        Paciente.objects.create(nome="Paciente Teste", cpf="52998224725", convenio=usado)
+        manual = Convenio.objects.create(nome="Convênio da Recepção")
+        dados, _ = convenios_planilha.ler_planilha(self._planilha())
+        resumo = convenios_planilha.aplicar(dados)
+        self.assertEqual(sorted(resumo["descartados"]), ["GEAP", "Intermédica"])
+        self.assertFalse(Convenio.objects.filter(pk=sobra.pk).exists())  # ninguém usava: apagado
+        usado.refresh_from_db()
+        self.assertFalse(usado.ativo)  # já tem paciente: só desativado
+        self.assertTrue(Convenio.objects.get(pk=manual.pk).ativo)
 
     def test_dados_do_repositorio_sem_credenciais(self):
         caminho = Path(__file__).resolve().parent / "dados" / "convenios_vivace.json"
@@ -2129,3 +2143,27 @@ class ConvenioNoAgendamentoTest(TestCase):
         self.assertIn("Pilates", self.ultimas[0]["texto"])
         self._diz("particular")
         self.assertIn("documento com foto", self.ultimas[-1]["texto"])
+
+
+class PsicologiaOnlineTest(TestCase):
+    """A clínica informou: psicologia (adulto) é só on-line; o espaço infantil continua presencial."""
+
+    def test_juntar_faixas_no_online(self):
+        from .agendas_planilha import _para_online
+        h = lambda u, ini, fim, vagas=1: {"unidade": u, "dia_semana": 0, "inicio": ini, "fim": fim,
+                                         "duracao_minutos": 50, "vagas": vagas}
+        kids = "Águas Claras · Albany · Vivace Kids"
+        r = _para_online([h("Vicente Pires", "08:00", "10:00"), h("Águas Claras · Big Center", "09:40", "12:00", 2),
+                          h("Procedimentos", "14:00", "15:00"), h(kids, "16:00", "17:00")])
+        self.assertEqual([(x["unidade"], x["inicio"], x["fim"], x["vagas"]) for x in r], [
+            ("Atendimento on-line", "08:00", "12:00", 2), ("Atendimento on-line", "14:00", "15:00", 1),
+            (kids, "16:00", "17:00", 1)])
+
+    def test_agendas_da_clinica(self):
+        from .agendas_planilha import ler_json
+        caminho = _Path(__file__).resolve().parent / "dados" / "agendas_vivace.json"
+        for a in ler_json(caminho):
+            if a["especialidade"] == "Psicologia":
+                unidades = {h["unidade"] for h in a["horarios"]}
+                self.assertTrue(unidades <= {"Atendimento on-line", "Águas Claras · Albany · Vivace Kids"},
+                                (a["nome"], unidades))

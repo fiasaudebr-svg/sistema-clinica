@@ -46,5 +46,7 @@ class Command(BaseCommand):
             f"Convênios criados: {resumo['criados']}, atualizados: {resumo['atualizados']}, "
             f"orientações: {resumo['orientacoes']}."
         ))
+        if resumo["descartados"]:
+            self.stdout.write("Convênios descartados: " + ", ".join(resumo["descartados"]))
         for linha in resumo["conselhos"]:
             self.stdout.write(f"Nº do conselho preenchido: {linha}")
