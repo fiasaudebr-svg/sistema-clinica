@@ -239,6 +239,25 @@ class BloqueioAgenda(models.Model):
             raise ValidationError("O fim precisa ser depois do início.")
 
 
+class RecessoClinica(models.Model):
+    """Recesso ou feriado da clínica inteira: nenhum profissional atende e nada pode ser marcado."""
+    inicio = models.DateField("primeiro dia sem atendimento")
+    fim = models.DateField("último dia sem atendimento")
+    motivo = models.CharField(max_length=120, default="Recesso de fim de ano")
+
+    class Meta:
+        ordering = ["inicio"]
+        verbose_name = "recesso / feriado da clínica"
+        verbose_name_plural = "recessos e feriados da clínica"
+
+    def clean(self):
+        if self.inicio and self.fim and self.fim < self.inicio:
+            raise ValidationError("O último dia precisa ser igual ou depois do primeiro.")
+
+    def __str__(self):
+        return f"{self.motivo}: {self.inicio:%d/%m/%Y} a {self.fim:%d/%m/%Y}"
+
+
 # ---------------------------------------------------------------------------
 # 3. Pacientes
 # ---------------------------------------------------------------------------

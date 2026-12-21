@@ -31,4 +31,12 @@ def clinica(request):
         else:
             grupos = set(request.user.groups.values_list("name", flat=True))
     return {"CLINICA": settings.CLINICA, "meus_grupos": grupos, "ESTILO_VERSAO": versao_estilo(),
-            "passos_nomes": PASSOS_AGENDAR}
+            "passos_nomes": PASSOS_AGENDAR, "AVISO_RECESSO": _aviso_recesso()}
+
+
+def _aviso_recesso():
+    from .servicos import aviso_recesso
+    try:
+        return aviso_recesso()
+    except Exception:  # banco ainda sem a tabela (antes do migrate): não derruba a página
+        return ""

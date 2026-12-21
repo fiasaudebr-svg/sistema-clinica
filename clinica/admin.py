@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, DocumentoPaciente, EnvioAutomatico,
-    ConversaWhatsApp, Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, OrientacaoConvenio, Paciente,
+    ConversaWhatsApp, Especialidade, Evolucao, Guia, HorarioAtendimento, ItemGuia, ListaEspera, Lote, ModeloEvolucao, OrientacaoConvenio, Paciente, RecessoClinica,
     PesquisaSatisfacao, Procedimento, Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade, ValorConvenio,
 )
 
@@ -60,6 +60,17 @@ class ConvenioAdmin(admin.ModelAdmin):
     @admin.display(description="webservice", boolean=True)
     def tem_webservice(self, obj):
         return bool(obj.ws_url_lote)
+
+
+@admin.register(RecessoClinica)
+class RecessoClinicaAdmin(admin.ModelAdmin):
+    list_display = ["motivo", "inicio", "fim", "marcados_no_periodo"]
+    date_hierarchy = "inicio"
+
+    @admin.display(description="consultas já marcadas no período")
+    def marcados_no_periodo(self, obj):
+        return Agendamento.objects.filter(inicio__date__gte=obj.inicio, inicio__date__lte=obj.fim).exclude(
+            status=Agendamento.CANCELADO).count()
 
 
 @admin.register(OrientacaoConvenio)

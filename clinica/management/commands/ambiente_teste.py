@@ -9,13 +9,14 @@ A senha dos usuários vem da variável SENHA_TESTE (o Render gera uma sozinho).
 Pode rodar quantas vezes quiser: não duplica nada e não troca senhas já criadas.
 """
 import os
+from datetime import date
 from pathlib import Path
 
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand, CommandError
 
 from clinica import agendas_planilha, convenios_planilha
-from clinica.models import Convenio, Especialidade, Procedimento, Profissional, Unidade, ValorConvenio
+from clinica.models import RecessoClinica, Convenio, Especialidade, Procedimento, Profissional, Unidade, ValorConvenio
 
 from .configurar_grupos import configurar, criar_modelos_padrao
 
@@ -91,6 +92,10 @@ class Command(BaseCommand):
                 prof.save(update_fields=["usuario"])
         # A "Dra. Brunna" era só um teste e não está na planilha: sai da agenda (o histórico fica)
         Profissional.objects.filter(nome="Dra. Brunna").update(ativo=False, agendamento_online=False)
+
+        # Recesso de fim de ano informado pela clínica: 21/12/2026 a 03/01/2027, volta em 04/01
+        RecessoClinica.objects.get_or_create(inicio=date(2026, 12, 21), fim=date(2027, 1, 3),
+                                             defaults={"motivo": "Recesso de fim de ano"})
 
         # Convênios atendidos, por especialidade (planilha de orientações de autorização, sem senhas).
         # O "Convênio Teste" não tem especialidade marcada: aparece em todas.

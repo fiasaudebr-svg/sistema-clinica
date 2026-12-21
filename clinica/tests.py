@@ -2167,3 +2167,41 @@ class PsicologiaOnlineTest(TestCase):
                 unidades = {h["unidade"] for h in a["horarios"]}
                 self.assertTrue(unidades <= {"Atendimento on-line", "Águas Claras · Albany · Vivace Kids"},
                                 (a["nome"], unidades))
+
+
+class RecessoClinicaTest(Base):
+    """Recesso da clínica inteira: ninguém atende, nada é marcado, o paciente é avisado."""
+
+    def setUp(self):
+        super().setUp()
+        from .models import RecessoClinica
+        self.recesso = RecessoClinica.objects.create(inicio=self.seg, fim=self.seg + timedelta(days=1),
+                                                     motivo="Recesso de fim de ano")
+
+    def test_sem_horarios_no_recesso_e_volta_depois(self):
+        self.assertEqual(servicos.horarios_livres(self.ana, self.seg), [])
+        self.assertEqual(servicos.horarios_livres(self.ana, self.seg + timedelta(days=1)), [])
+        proxima = self.seg + timedelta(days=7)
+        self.assertTrue(servicos.horarios_livres(self.ana, proxima))
+        with self.assertRaises(servicos.HorarioIndisponivel):
+            servicos.agendar(self.paciente, self.ana, em(self.seg, 8))
+        dias = [d for d, _h in servicos.dias_com_horario(self.ana)]
+        self.assertNotIn(self.seg, dias)
+
+    def test_aviso_ao_paciente(self):
+        antes = servicos.aviso_recesso(hoje=self.seg - timedelta(days=3))
+        self.assertIn("estará fechada", antes)
+        self.assertIn((self.seg + timedelta(days=2)).strftime("%d/%m"), antes)  # dia da volta
+        durante = servicos.aviso_recesso(hoje=self.seg)
+        self.assertIn("está fechada até", durante)
+        self.assertEqual(servicos.aviso_recesso(hoje=self.seg + timedelta(days=2)), "")
+        self.assertEqual(servicos.aviso_recesso(hoje=self.seg - timedelta(days=60)), "")
+
+    def test_aviso_no_site_e_no_whatsapp(self):
+        from . import conversa
+        with mock.patch.object(servicos, "aviso_recesso", return_value="Recesso de teste: volta em 04/01."):
+            r = self.client.get(reverse("agendar"))
+            self.assertContains(r, "Recesso de teste")
+            with override_settings(AMBIENTE_TESTE=True):
+                msgs = conversa.processar("5561900099999", {"tipo": "texto", "valor": "Oi"}, simulada=True)
+        self.assertIn("Recesso de teste", msgs[-1]["texto"])

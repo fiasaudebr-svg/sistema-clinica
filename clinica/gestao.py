@@ -89,6 +89,8 @@ def minutos_disponiveis(profissional, inicio, fim):
     fim_dt = timezone.make_aware(datetime.combine(fim + timedelta(days=1), datetime.min.time()), tz)
     bloqueios = list(BloqueioAgenda.objects.filter(profissional=profissional, inicio__lt=fim_dt, fim__gt=ini_dt)
                      .values_list("inicio", "fim"))
+    from .servicos import recessos_entre
+    bloqueios += recessos_entre(ini_dt, fim_dt)
     total = 0
     dia = inicio
     while dia <= fim:

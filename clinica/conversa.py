@@ -129,8 +129,10 @@ def perguntar(conv, etapa, aviso=None):
 
 
 def p_menu(conv):
+    recesso = servicos.aviso_recesso()
     return botoes(
         f"Olá! Aqui é a {settings.CLINICA['nome']}. Como podemos ajudar?\n"
+        + (f"📅 {recesso}\n" if recesso else "") +
         "A qualquer momento, escreva *menu* para recomeçar ou *voltar* para a etapa anterior.",
         [("c:marcar", "Marcar consulta"), ("c:minhas", "Minhas consultas"), ("c:atendente", "Falar com atendente")],
     )

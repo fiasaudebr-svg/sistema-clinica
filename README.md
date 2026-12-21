@@ -150,7 +150,7 @@ Tudo abaixo funciona sozinho. Sem a conta externa configurada, a automação fic
 ### Comandos úteis (com o ambiente ativado: `.venv\Scripts\activate` no Windows, `source .venv/bin/activate` no Mac/Linux)
 | Comando | Para quê |
 |---|---|
-| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (125 testes) |
+| `python manage.py test clinica` | Confere se nada quebrou depois de mexer (128 testes) |
 | `python manage.py importar_backup pasta/` | Simula a importação do sistema anterior (`--confirmar` grava) |
 | `python manage.py converter_gbk backup.gbk` | Lê o backup do Konsist e simula (`--confirmar` grava) |
 | `python manage.py rotinas` | Roda todas as automações uma vez (`--repetir 15` fica rodando) |
@@ -231,6 +231,11 @@ Meta para `/webhooks/whatsapp/`.
   Vivace Kids continua presencial).
 - Nº do conselho fica "a preencher"; o que a planilha diz e não tem campo próprio vai em
   **Observações** do profissional. Rodar de novo atualiza, não duplica.
+
+**Recesso e feriados da clínica** (**Cadastros → Recessos e feriados da clínica**): no período
+ninguém consegue marcar (site, WhatsApp, recepção), e o paciente vê o aviso com o dia da volta
+desde 30 dias antes. A lista mostra quantas consultas já estavam marcadas no período, para
+remarcar. Cadastrado: **recesso de fim de ano de 21/12/2026 a 03/01/2027, volta em 04/01/2027**.
 
 **Convênios já cadastrados** (planilha "Orientações de autorização 2026"): 67 convênios, com os
 nomes repetidos unificados (ex.: "STF MED", "STF-MED" e "STF" viram **STF-Med**), em quais

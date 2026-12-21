@@ -19,7 +19,7 @@ from django.db.models import Count, Q
 
 from .models import (
     Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, Evolucao, Guia, ItemGuia, ListaEspera, Lote,
-    Paciente, PesquisaSatisfacao, Profissional, RecursoGlosa, SolicitacaoAutorizacao,
+    Paciente, PesquisaSatisfacao, Profissional, RecessoClinica, RecursoGlosa, SolicitacaoAutorizacao,
 )
 
 log = logging.getLogger(__name__)
@@ -91,7 +91,7 @@ def horarios_com_vagas(profissional, dia, agora=None, unidade=None, sem_antecede
     bloqueios = list(
         BloqueioAgenda.objects.filter(profissional=profissional, inicio__lt=fim_dia, fim__gt=inicio_dia)
         .values_list("inicio", "fim")
-    )
+    ) + recessos_entre(inicio_dia, fim_dia)
 
     livres = []
     for ini in sorted(candidatos):
@@ -104,6 +104,31 @@ def horarios_com_vagas(profissional, dia, agora=None, unidade=None, sem_antecede
         if restantes > 0:
             livres.append((ini, fim, restantes))
     return livres
+
+
+def recessos_entre(inicio, fim):
+    """Recessos da clínica (como intervalos de data e hora) que tocam o período [inicio, fim)."""
+    tz = timezone.get_current_timezone()
+    ini_local, fim_local = timezone.localtime(inicio, tz).date(), timezone.localtime(fim, tz).date()
+    return [
+        (timezone.make_aware(datetime.combine(r.inicio, datetime.min.time()), tz),
+         timezone.make_aware(datetime.combine(r.fim + timedelta(days=1), datetime.min.time()), tz))
+        for r in RecessoClinica.objects.filter(inicio__lte=fim_local, fim__gte=ini_local)
+    ]
+
+
+def aviso_recesso(hoje=None, antecedencia_dias=30):
+    """Texto para o paciente quando a clínica está (ou vai entrar) em recesso; '' se não houver."""
+    hoje = hoje or timezone.localdate()
+    r = RecessoClinica.objects.filter(fim__gte=hoje, inicio__lte=hoje + timedelta(days=antecedencia_dias)).first()
+    if r is None:
+        return ""
+    volta = r.fim + timedelta(days=1)
+    if r.inicio <= hoje:
+        return (f"{r.motivo}: a clínica está fechada até {r.fim:%d/%m}. "
+                f"Os atendimentos voltam em {volta:%d/%m}. Já dá para marcar a partir dessa data.")
+    return (f"{r.motivo}: a clínica estará fechada de {r.inicio:%d/%m} a {r.fim:%d/%m}. "
+            f"Os atendimentos voltam em {volta:%d/%m}.")
 
 
 def horarios_livres(profissional, dia, agora=None, unidade=None, sem_antecedencia=False, online=False):
