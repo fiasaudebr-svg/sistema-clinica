@@ -1,6 +1,7 @@
 {% extends "clinica/base.html" %}
 {% block conteudo %}
 <h1>Trazer dados do sistema anterior</h1>
+<p><a href="{% url 'bloquear_horarios' %}">Bloquear horários já marcados no Konsist →</a></p>
 
 {% if relatorio %}
   {% if relatorio.simulacao %}

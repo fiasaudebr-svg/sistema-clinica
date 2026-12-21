@@ -1,0 +1,37 @@
+{% extends "clinica/base.html" %}
+{% block conteudo %}
+<h1>Bloquear horários já marcados no Konsist</h1>
+<p class="sub">Envie a planilha de atendimentos agendados (com data e hora). Cada horário ocupado fica bloqueado
+  para novas marcações. Nenhum paciente ou agendamento é cadastrado.</p>
+
+{% if previa %}
+  <div class="aviso warning"><strong>Prévia:</strong> nada foi gravado ainda. Confira e clique em <strong>Bloquear horários</strong>.</div>
+  <div class="caixa">
+    <div class="numeros">
+      <div class="numero"><span>Linhas da planilha</span><strong>{{ linhas }}</strong></div>
+      <div class="numero"><span>Horários a bloquear</span><strong>{{ total }}</strong></div>
+      <div class="numero"><span>Agendas</span><strong>{{ agendas }}</strong></div>
+    </div>
+    <details><summary>Por dia ({{ dias|length }} dias)</summary>
+      <ul>{% for dia, n in dias %}<li>{{ dia|date:"D d/m/Y" }}: {{ n }}</li>{% endfor %}</ul>
+    </details>
+  </div>
+  {% for a in avisos %}<div class="aviso warning">{{ a }}</div>{% endfor %}
+  <form method="post">{% csrf_token %}
+    <button class="botao" name="acao" value="aplicar">Bloquear horários</button>
+    <button class="botao secundario" name="acao" value="descartar">Cancelar</button>
+  </form>
+{% else %}
+  <form method="post" enctype="multipart/form-data" class="caixa">{% csrf_token %}
+    <label>Planilha (.xlsx) <input type="file" name="arquivo" accept=".xlsx" required></label>
+    <button class="botao" name="acao" value="enviar">Ver prévia</button>
+  </form>
+{% endif %}
+
+{% if ja_bloqueados %}
+  <form method="post" class="caixa" onsubmit="return confirm('Apagar os {{ ja_bloqueados }} bloqueios vindos do Konsist?');">{% csrf_token %}
+    <p>Há <strong>{{ ja_bloqueados }}</strong> horário(s) bloqueado(s) por esta tela.</p>
+    <button class="botao secundario" name="acao" value="desfazer">Desfazer todos esses bloqueios</button>
+  </form>
+{% endif %}
+{% endblock %}

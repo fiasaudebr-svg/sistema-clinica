@@ -2205,3 +2205,69 @@ class RecessoClinicaTest(Base):
             with override_settings(AMBIENTE_TESTE=True):
                 msgs = conversa.processar("5561900099999", {"tipo": "texto", "valor": "Oi"}, simulada=True)
         self.assertIn("Recesso de teste", msgs[-1]["texto"])
+
+
+class BloquearHorariosPlanilhaTest(Base):
+    def planilha(self, linhas, cabecalho=("nom_convenio", "nom_medico", "dat_agenda", "hor_agenda", "status_at")):
+        import openpyxl
+        wb = openpyxl.Workbook()
+        wb.active.append(list(cabecalho))
+        for linha in linhas:
+            wb.active.append(list(linha))
+        caminho = f"{TMP}/agendados.xlsx"
+        wb.save(caminho)
+        return caminho
+
+    def test_sem_hora_recusa(self):
+        from . import bloqueios_planilha
+        caminho = self.planilha([("X", "Ana Souza", datetime.combine(self.seg, time(0)))],
+                                cabecalho=("nom_convenio", "nom_medico", "dat_agenda"))
+        with self.assertRaises(bloqueios_planilha.PlanilhaSemHorario):
+            bloqueios_planilha.ler_planilha(caminho)
+
+    def test_bloqueia_horarios_e_nao_duplica(self):
+        caminho = self.planilha([
+            ("X", "ANA SOUZA", self.seg, "08:00", "Agendado"),
+            ("X", "Ana Souza", self.seg, "08:00", "Agendado"),   # mesmo horário, outro procedimento
+            ("X", "Ana Souza", self.seg, time(8, 50), "Agendado"),  # cai no horário das 8:40
+            ("X", "Ana Souza", self.seg, "14:00", "Cancelado"),
+            ("X", "Fulano Inexistente", self.seg, "09:00", "Agendado"),
+        ])
+        saida = io.StringIO()
+        call_command("bloquear_horarios", caminho, stdout=saida)
+        self.assertEqual(BloqueioAgenda.objects.count(), 0)  # sem --aplicar não grava
+        self.assertIn("Fulano Inexistente", saida.getvalue())
+
+        call_command("bloquear_horarios", caminho, "--aplicar", stdout=io.StringIO())
+        call_command("bloquear_horarios", caminho, "--aplicar", stdout=io.StringIO())
+        inicios = sorted(BloqueioAgenda.objects.values_list("inicio", "fim"))
+        self.assertEqual(inicios, [(em(self.seg, 8), em(self.seg, 8, 40)), (em(self.seg, 8, 40), em(self.seg, 9, 20))])
+        livres = [i for i, _ in servicos.horarios_livres(self.ana, self.seg)]
+        self.assertNotIn(em(self.seg, 8), livres)
+        self.assertNotIn(em(self.seg, 8, 40), livres)
+        self.assertIn(em(self.seg, 14), livres)
+
+        call_command("bloquear_horarios", "--desfazer", stdout=io.StringIO())
+        self.assertEqual(BloqueioAgenda.objects.count(), 0)
+
+    def test_tela_envia_previa_aplica_e_desfaz(self):
+        caminho = self.planilha([("X", "Ana Souza", self.seg, "08:00", "Agendado")])
+        self.client.force_login(User.objects.create_superuser("chefe-bloq", "b@b.test", "x"))
+        url = reverse("bloquear_horarios")
+        with open(caminho, "rb") as f:
+            r = self.client.post(url, {"acao": "enviar", "arquivo": f})
+        self.assertContains(r, "Prévia")
+        self.assertEqual(BloqueioAgenda.objects.count(), 0)
+        self.client.post(url, {"acao": "aplicar"})
+        self.assertEqual(BloqueioAgenda.objects.count(), 1)
+        self.client.post(url, {"acao": "desfazer"})
+        self.assertEqual(BloqueioAgenda.objects.count(), 0)
+
+    def test_tela_recusa_planilha_sem_hora(self):
+        caminho = self.planilha([("X", "Ana Souza", datetime.combine(self.seg, time(0)))],
+                                cabecalho=("nom_convenio", "nom_medico", "dat_agenda"))
+        self.client.force_login(User.objects.create_superuser("chefe-bloq2", "b2@b.test", "x"))
+        with open(caminho, "rb") as f:
+            r = self.client.post(reverse("bloquear_horarios"), {"acao": "enviar", "arquivo": f}, follow=True)
+        self.assertContains(r, "sem o horário")
+        self.assertEqual(BloqueioAgenda.objects.count(), 0)

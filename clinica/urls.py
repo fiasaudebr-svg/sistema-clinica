@@ -60,6 +60,7 @@ urlpatterns = [
 
     # Trazer dados do sistema anterior (administrador)
     path("importar/", views.importar_dados, name="importar_dados"),
+    path("importar/bloqueios/", views.bloquear_horarios, name="bloquear_horarios"),
     path("importar/modelo/<str:tipo>.csv", views.modelo_planilha, name="modelo_planilha"),
     path("faturamento/recurso/<int:pk>/", views.ver_recurso, name="ver_recurso"),
 ]

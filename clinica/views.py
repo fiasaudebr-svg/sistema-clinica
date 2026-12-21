@@ -24,7 +24,7 @@ from .forms import (
 )
 from .integracoes import asaas, ia, tiss, whatsapp
 from .models import (
-    Agendamento, Autorizacao, Cobranca, Convenio, ConversaWhatsApp, DocumentoPaciente, EnvioAutomatico, Especialidade,
+    Agendamento, Autorizacao, BloqueioAgenda, Cobranca, Convenio, ConversaWhatsApp, DocumentoPaciente, EnvioAutomatico, Especialidade,
     Evolucao, Guia, HorarioAtendimento, ListaEspera, Lote, ModeloEvolucao, Paciente, PesquisaSatisfacao,
     Profissional, RecursoGlosa, SolicitacaoAutorizacao, Unidade,
 )
@@ -1271,6 +1271,62 @@ def _ler_pasta(pasta):
         except importacao.ImportacaoErro as erro:
             erros.append(str(erro))
     return pacote, erros
+
+
+@_so_admin
+def bloquear_horarios(request):
+    """Envia a planilha de agendados do Konsist e bloqueia esses horários para novas marcações."""
+    import uuid
+    from . import bloqueios_planilha as bp
+
+    token = request.session.get("bloqueios_planilha")
+    arquivo = (_pasta_importacao(token) / "agendados.xlsx") if token else None
+    contexto = {"ja_bloqueados": BloqueioAgenda.objects.filter(motivo=bp.MOTIVO).count()}
+
+    if request.method == "POST":
+        acao = request.POST.get("acao")
+        if acao == "desfazer":
+            n = bp.desfazer()
+            messages.success(request, f"{n} bloqueio(s) apagado(s).")
+            return redirect("bloquear_horarios")
+        if acao == "descartar" and arquivo is not None:
+            arquivo.unlink(missing_ok=True)
+            request.session.pop("bloqueios_planilha", None)
+            return redirect("bloquear_horarios")
+        if acao == "enviar":
+            enviado = request.FILES.get("arquivo")
+            if not enviado or not enviado.name.lower().endswith(".xlsx"):
+                messages.error(request, "Escolha a planilha .xlsx exportada do Konsist.")
+                return redirect("bloquear_horarios")
+            token = uuid.uuid4().hex
+            arquivo = _pasta_importacao(token) / "agendados.xlsx"
+            arquivo.parent.mkdir(parents=True)
+            with open(arquivo, "wb") as destino:
+                for pedaco in enviado.chunks():
+                    destino.write(pedaco)
+            request.session["bloqueios_planilha"] = token
+        if arquivo is None or not arquivo.exists():
+            messages.error(request, "Envie a planilha de novo.")
+            return redirect("bloquear_horarios")
+        try:
+            itens = bp.ler_planilha(arquivo)
+        except Exception as erro:  # planilha sem hora, colunas erradas, arquivo corrompido
+            arquivo.unlink(missing_ok=True)
+            request.session.pop("bloqueios_planilha", None)
+            messages.error(request, str(erro) if isinstance(erro, ValueError) else "Não consegui ler a planilha.")
+            return redirect("bloquear_horarios")
+        bloqueios, avisos = bp.planejar(itens)
+        if acao == "aplicar":
+            criados = bp.aplicar(bloqueios)
+            arquivo.unlink(missing_ok=True)
+            request.session.pop("bloqueios_planilha", None)
+            messages.success(request, f"Pronto: {criados} horário(s) bloqueado(s) "
+                                      f"({len(bloqueios) - criados} já estavam bloqueados).")
+            return redirect("bloquear_horarios")
+        dias, agendas = bp.resumo(bloqueios)
+        contexto.update({"previa": True, "linhas": len(itens), "total": len(bloqueios),
+                         "agendas": agendas, "dias": dias, "avisos": avisos})
+    return render(request, "clinica/bloquear_horarios.html", contexto)
 
 
 @_so_admin
