@@ -130,7 +130,7 @@
   </header>
   {% endif %}
   <main>
-    {% if AVISO_RECESSO %}<div class="aviso warning aviso-recesso" role="status">📅 {{ AVISO_RECESSO }}</div>{% endif %}
+    {% if AVISO_RECESSO %}<div class="aviso warning aviso-recesso" role="status">{{ AVISO_RECESSO }}</div>{% endif %}
     {% for m in messages %}<div class="aviso {{ m.tags }}">{{ m }}</div>{% endfor %}
     {% block conteudo %}{% endblock %}
   </main>
